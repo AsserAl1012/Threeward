@@ -297,7 +297,9 @@ These sound protective and aren't. Each was considered and dropped on purpose:
 Enter your 12 words on a machine you still have. The app mints a brand-new master key, a
 new USB secret and a new 12-word phrase, writes them to a fresh stick, and bumps the epoch.
 The new keyfile goes on first and the new vault last: a stick pulled out in between still holds
-the old vault, which the 12 words already written down still open. The old stick is a dead key
+the old vault, which the 12 words already written down still open. Pulled out between the
+keyfile's own two moves, the new keyfile is put in place, just as a save cut short is finished,
+and it comes to the same. The old stick is a dead key
 from the moment the new vault lands. The app then shows you every entry that was
 on the stolen stick with a tick-box, so you can work through changing those passwords —
 because the honest truth is a thief who held your stick may have copied the ciphertext,
@@ -439,7 +441,7 @@ from the re-key check and the damaged PIN slot check.)
   (`KeyWrap.CanTry`, which needs no PIN): no PIN opens it, so the PIN box was a dead end, and on
   Windows, which has no `forget`, the PC could never be set up again.
 - **The re-key check reads the vault file's header and the keyfile, and nothing else.** Reading
-  the vault the full way also finishes a save left half-done — and asked every two seconds, it
+  either the full way also finishes a write left half-done — and asked every two seconds, it
   finished another app's save in the middle of it, which that app then reported as failed. A
   keyfile that is not the one this PC was set up with counts as re-keyed too: a re-key stopped
   between its two writes leaves that, and the PIN unlock refuses it before a try is counted.
