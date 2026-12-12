@@ -51,8 +51,12 @@ public static class VaultStorage
         var (file, masterKey, phrase) = VaultFile.Create();
         var keyfile = Keyfile.Create();
 
-        WriteFileSafely(VaultPathOn(root), file);
+        // The keyfile first, the vault last, as Replace stick does. Pulled out in between, the stick has
+        // a keyfile and no vault, which counts as empty, so it can simply be set up again. The other way
+        // round left a vault with no keyfile, which the check above refused to touch - and its 12 words
+        // had never reached the screen.
         WriteFileSafely(KeyfilePathOn(root), keyfile.ToBytes());
+        WriteFileSafely(VaultPathOn(root), file);
 
         Array.Clear(masterKey);
         return (phrase, keyfile);
@@ -103,8 +107,9 @@ public static class VaultStorage
     /// than this machine has already seen, and the rollback check then accuses the user of
     /// putting an old copy back. Two safety features were fighting each other.
     ///
-    /// The .tmp is only ever consulted when the real file is missing, and it is written in
-    /// full before either move happens - so it cannot be a half-written file.
+    /// The .tmp is only ever consulted when the real file is missing, and nothing moves until it
+    /// is written in full - so it is complete. A half-written one can only be a very first write
+    /// cut short, when there is nothing else to read anyway.
     /// </summary>
     private static void FinishInterruptedWrite(string path)
     {
@@ -122,13 +127,28 @@ public static class VaultStorage
     public const string TempSuffix = ".tmp";
 
     /// <summary>
+    /// Where a new vault from Replace stick is written before it moves in. No read ever finishes it:
+    /// its 12 words reach the screen only once the move is done, so a vault left here by a cut is one
+    /// nobody can open. The old vault under .bak is read instead, and the words written down open it.
+    /// </summary>
+    public const string NewKeysSuffix = ".new";
+
+    /// <summary>
     /// Never write straight over the vault. Write a new file first, move the old one aside,
     /// then put the new one in place - so pulling the stick out at the wrong moment leaves
     /// you with one good copy instead of half a file.
+    ///
+    /// Not one rename over the old file: on Windows that is refused whenever anything else has the
+    /// file open for a moment - an Explorer window, say. With a test looking at the file over and
+    /// over, about one save in nine failed.
     /// </summary>
-    public static void WriteFileSafely(string path, byte[] bytes)
+    public static void WriteFileSafely(string path, byte[] bytes, string tempSuffix = TempSuffix)
     {
-        var temp = path + TempSuffix;
+        // A .tmp a cut write left complete is the newest copy, so it goes in place first: the write
+        // below starts the .tmp again, and cut while it did, a half-written one went in place instead.
+        FinishInterruptedWrite(path);
+
+        var temp = path + tempSuffix;
         var backup = path + BackupSuffix;
 
         File.WriteAllBytes(temp, bytes);

@@ -45,6 +45,9 @@ public partial class App : Application
         base.OnExit(e);
     }
 
+    /// <summary>Set once the last net below is telling the user. The vault's idle lock stops: see MainWindow.Countdown.</summary>
+    internal static bool Failing { get; private set; }
+
     /// <summary>
     /// The last net under everything. A password manager that vanishes silently is worse
     /// than one that admits it broke: the user is left wondering whether their vault went
@@ -53,6 +56,7 @@ public partial class App : Application
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         e.Handled = true;
+        Failing = true;
         ClipboardGuard.ClearNow();
 
         MessageBox.Show(
