@@ -92,8 +92,9 @@ public static class Recovery
         var header = VaultFile.ReadHeader(currentVault);
 
         // Never write over somebody else's vault. Writing onto the same vault's stick is
-        // fine - that is just re-keying in place.
-        if (VaultStorage.IsSetUp(newStickRoot))
+        // fine - that is just re-keying in place. A vault whose keyfile is gone counts: its
+        // 12 words still open it. Asking IsSetUp, which wants both files, wrote over it.
+        if (VaultStorage.VaultExists(newStickRoot))
         {
             var alreadyThere = VaultFile.ReadHeader(VaultStorage.ReadVault(newStickRoot));
             if (alreadyThere.VaultId != header.VaultId)
@@ -117,10 +118,11 @@ public static class Recovery
                 // The keyfile first, the vault last. Stopped in between - the stick pulled - the vault is
                 // still the old one, and the 12 words already written down still open it; a PC set up
                 // before sees the keyfile changed and asks to be set up again. The other way round left
-                // a new vault behind, under new words that never reached the screen.
+                // a new vault behind, under new words that never reached the screen. The vault goes in
+                // under a name no read finishes: stopped between its own two moves, the old one is read.
                 Directory.CreateDirectory(VaultStorage.FolderOn(newStickRoot));
                 VaultStorage.WriteFileSafely(VaultStorage.KeyfilePathOn(newStickRoot), Keyfile.Create().ToBytes());
-                VaultStorage.WriteVault(newStickRoot, fresh);
+                VaultStorage.WriteFileSafely(VaultStorage.VaultPathOn(newStickRoot), fresh, VaultStorage.NewKeysSuffix);
 
                 return (fresh, newPhrase, toChange);
             }

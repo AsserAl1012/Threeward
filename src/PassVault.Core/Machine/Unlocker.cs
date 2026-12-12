@@ -139,12 +139,16 @@ public static class Unlocker
     /// Reads the main files and nothing else: ReadVault and ReadKeyfile also finish a write left
     /// half-done, and asked every two seconds that finished another app's save in the middle of it,
     /// which that app then reported as failed although the stick held it. The Windows app asks this too.
+    /// With no vault.pv - a re-key cut between its vault's two moves - the copy under .bak is the one a
+    /// read opens, so that is the one looked at. Without it this said "not re-keyed", and the PIN box
+    /// stayed up while every try said "set this PC up again".
     /// </summary>
     public static bool RekeyedSinceSetUp(string stickRoot, MachineFile machine)
     {
         try
         {
             var path = VaultStorage.VaultPathOn(stickRoot);
+            if (!File.Exists(path)) path += VaultStorage.BackupSuffix;
             if (!File.Exists(path)) return false;
             var header = VaultFile.ReadHeader(File.ReadAllBytes(path));
             return header.VaultId == machine.VaultId
