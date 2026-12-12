@@ -12,7 +12,8 @@ namespace PassVault.Linux;
 
 public partial class App : Application
 {
-    private bool _failing;
+    /// <summary>Set once the last net below is telling the user. The vault's own timers stop: see VaultView.Watch.</summary>
+    internal static bool Failing { get; private set; }
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -45,8 +46,8 @@ public partial class App : Application
     private void OnUnhandled(object? sender, DispatcherUnhandledExceptionEventArgs e)
     {
         e.Handled = true;
-        if (_failing) return;   // a second one while the first is being told
-        _failing = true;
+        if (Failing) return;   // a second one while the first is being told
+        Failing = true;
         var wiping = GuiClipboard.Wipe();   // now, while the window is still in front: see GuiClipboard.Wipe
 
         // Avalonia calls a button's Click handler through reflection, which wraps what it throws: the

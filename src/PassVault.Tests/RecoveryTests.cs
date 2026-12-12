@@ -178,6 +178,21 @@ public class RecoveryTests : IDisposable
         Assert.Contains("already holds a different Threeward vault", error.Message);
     }
 
+    /// <summary>A vault whose keyfile is gone is still somebody's vault, and its 12 words still open it.</summary>
+    [Fact]
+    public void It_refuses_to_write_over_somebody_elses_vault_with_no_keyfile()
+    {
+        VaultStorage.Initialise(_newStick);
+        File.Delete(VaultStorage.KeyfilePathOn(_newStick));
+        var theirs = VaultStorage.ReadVault(_newStick);
+        var vault = Recovery.FindVault(_pc, _oldStick).Vault;
+
+        var error = Assert.Throws<UnlockException>(() => Recovery.ReplaceStick(vault, _phrase, _newStick));
+
+        Assert.Contains("already holds a different Threeward vault", error.Message);
+        Assert.Equal(theirs, VaultStorage.ReadVault(_newStick));
+    }
+
     [Fact]
     public void Re_keying_onto_the_same_stick_is_allowed()
     {
@@ -198,7 +213,7 @@ public class RecoveryTests : IDisposable
     public void A_re_key_cut_short_after_the_keyfile_asks_for_set_up_with_the_old_words()
     {
         var vault = Recovery.FindVault(_pc, _oldStick).Vault;
-        Directory.CreateDirectory(VaultStorage.VaultPathOn(_oldStick) + VaultStorage.TempSuffix);   // the new vault cannot land
+        Directory.CreateDirectory(VaultStorage.VaultPathOn(_oldStick) + VaultStorage.NewKeysSuffix);   // the new vault cannot land
 
         var failed = Record.Exception(() => Recovery.ReplaceStick(vault, _phrase, _oldStick));
         Assert.True(failed is IOException or UnauthorizedAccessException, failed?.ToString());
@@ -241,6 +256,27 @@ public class RecoveryTests : IDisposable
 
         Enrolment.Enrol(_pc, _oldStick, _phrase, Pin, _deviceSecret, DeviceProtection.Tpm);
         Assert.NotNull(Enrolment.UnlockWithPin(_pc, _oldStick, Pin, _deviceSecret).MasterKey);
+    }
+
+    /// <summary>
+    /// Pulled out between the new vault's own two moves: the old vault under .bak, the new one beside it
+    /// under words that never reached the screen. That one used to be put in place, and the words
+    /// written down no longer opened the stick.
+    /// </summary>
+    [Fact]
+    public void A_re_key_cut_between_the_vaults_two_moves_still_opens_with_the_old_words()
+    {
+        var vault = Recovery.FindVault(_pc, _oldStick).Vault;
+        var path = VaultStorage.VaultPathOn(_oldStick);
+        VaultStorage.WriteFileSafely(VaultStorage.KeyfilePathOn(_oldStick), Keyfile.Create().ToBytes());
+        File.WriteAllBytes(path + VaultStorage.NewKeysSuffix, VaultFile.ReKey(vault, VaultFile.UnlockWithPhrase(vault, _phrase)).File);
+        File.Move(path, path + VaultStorage.BackupSuffix, overwrite: true);
+
+        Assert.Equal(Situation.Rekeyed, Unlocker.Look(_pc, [new UsbStick(_oldStick, "old", 0)]).Situation);
+        Assert.NotNull(Enrolment.UnlockWithPhrase(_pc, _oldStick, _phrase));
+
+        var (_, newPhrase, _) = Recovery.ReplaceStick(Recovery.FindVault(_pc, _oldStick).Vault, _phrase, _oldStick);
+        Assert.NotNull(VaultFile.UnlockWithPhrase(VaultStorage.ReadVault(_oldStick), newPhrase));
     }
 
     [Fact]

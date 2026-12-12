@@ -131,6 +131,26 @@ public class UsbTests : IDisposable
         Assert.True(File.Exists(path), "the .tmp should have been put in place");
     }
 
+    /// <summary>
+    /// Pulled out between the two files, set-up used to leave a vault with no keyfile - which it then
+    /// refused to touch, "your 12 words still open it", words that never reached the screen.
+    /// </summary>
+    [Theory]
+    [InlineData(VaultStorage.KeyfileName)]
+    [InlineData(VaultStorage.VaultName)]
+    public void A_set_up_cut_short_can_be_done_again(string cut)
+    {
+        var blocker = Path.Combine(VaultStorage.FolderOn(_stick), cut + VaultStorage.TempSuffix);
+        Directory.CreateDirectory(blocker);   // that file cannot land
+
+        Assert.ThrowsAny<Exception>(() => VaultStorage.Initialise(_stick));
+        Assert.False(VaultStorage.IsSetUp(_stick));
+
+        Directory.Delete(blocker);
+        var (phrase, _) = VaultStorage.Initialise(_stick);
+        Assert.NotNull(VaultFile.UnlockWithPhrase(VaultStorage.ReadVault(_stick), phrase));
+    }
+
     [Fact]
     public void An_empty_drive_is_not_set_up()
     {
@@ -195,6 +215,23 @@ public class UsbTests : IDisposable
         VaultStorage.WriteVault(_stick, VaultFile.Save(vault, masterKey, [new Entry { Name = "one" }]));
 
         Assert.False(File.Exists(VaultStorage.VaultPathOn(_stick) + ".tmp"));
+    }
+
+    /// <summary>
+    /// A .tmp left complete by a cut write is the newest copy. The next write used to start it again,
+    /// and pulled out while it did, a half-written .tmp was what got put in place.
+    /// </summary>
+    [Fact]
+    public void A_write_after_a_cut_one_keeps_the_cut_ones_copy_first()
+    {
+        var path = Path.Combine(_stick, "file");
+        File.WriteAllBytes(path + ".bak", [1]);
+        File.WriteAllBytes(path + ".tmp", [2]);   // cut after the old file moved aside, before the new one landed
+
+        VaultStorage.WriteFileSafely(path, [3]);
+
+        Assert.Equal([3], File.ReadAllBytes(path));
+        Assert.Equal([2], File.ReadAllBytes(path + ".bak"));
     }
 
     // ---- finding sticks ----

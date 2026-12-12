@@ -28,8 +28,8 @@ gets you. **[LICENSE](LICENSE)** — the GPL-3.0, the terms the code is shared u
 
 | For | File | |
 |---|---|---|
-| Windows 10 or 11 | `Threeward-1.1.0-setup.exe` | Installs for you alone, no admin. Installs over PassVault 1.0.2 and removes the old program and shortcuts. |
-| Linux, 64-bit Intel or AMD (x64) | `threeward-1.1.0-linux-x64.tar.gz` | Unpack it and run `./install.sh`. For you alone, no root. Needs glibc 2.27 or newer. |
+| Windows 10 or 11 | `Threeward-1.2.0-setup.exe` | Installs for you alone, no admin. Installs over PassVault 1.0.2 and removes the old program and shortcuts. |
+| Linux, 64-bit Intel or AMD (x64) | `threeward-1.2.0-linux-x64.tar.gz` | Unpack it and run `./install.sh`. For you alone, no root. Needs glibc 2.27 or newer. |
 
 Both are self-contained: .NET is inside, so there is nothing else to install first. A Microsoft
 Store version is planned. [MANUAL.md](MANUAL.md) has the steps for both, and what Linux needs.
