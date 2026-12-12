@@ -840,6 +840,9 @@ public partial class MainWindow : Window
     /// </summary>
     private void Countdown()
     {
+        // The message box behind App.OnUnhandled keeps the timers ticking, and locking saves what is
+        // being edited - from a state nobody understands.
+        if (App.Failing) return;
         var left = LockAfterIdle - (DateTime.UtcNow - _lastActive);
 
         if (left <= TimeSpan.Zero) { LockOnIdle(); return; }

@@ -304,7 +304,7 @@ and nothing to agree to. Single-file with compression takes it from 136MB across
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\PassVault.iss
 ```
 
-Out comes `dist/Threeward-1.1.0-setup.exe`, about 55MB. It installs for the current user only,
+Out comes `dist/Threeward-1.2.0-setup.exe`, about 55MB. It installs for the current user only,
 so there is no administrator prompt.
 
 > Inno Setup installs per-user via winget, so it is under `%LOCALAPPDATA%\Programs`, not
@@ -313,7 +313,7 @@ so there is no administrator prompt.
 ### Testing the installer without clicking through it
 
 ```bash
-.\dist\Threeward-1.1.0-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+.\dist\Threeward-1.2.0-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 ```
 ```bash
 & "$env:LOCALAPPDATA\Programs\Threeward\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES
