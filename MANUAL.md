@@ -109,7 +109,7 @@ first. Installing Threeward itself needs no admin or root. (On Linux, the system
 
 ### On Windows
 
-Download **`Threeward-1.1.0-setup.exe`** and run it.
+Download **`Threeward-1.2.0-setup.exe`** and run it.
 
 - It installs for you alone, so Windows does not ask for an administrator.
 - It puts **Threeward** and **Threeward (screen sharing allowed)** in your Start menu, and a
@@ -121,11 +121,11 @@ A Microsoft Store version is planned.
 
 ### On Linux
 
-Download **`threeward-1.1.0-linux-x64.tar.gz`**, then in a terminal:
+Download **`threeward-1.2.0-linux-x64.tar.gz`**, then in a terminal:
 
 ```
-tar xzf threeward-1.1.0-linux-x64.tar.gz
-cd threeward-1.1.0-linux-x64
+tar xzf threeward-1.2.0-linux-x64.tar.gz
+cd threeward-1.2.0-linux-x64
 ./install.sh
 ```
 
