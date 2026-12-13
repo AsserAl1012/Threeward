@@ -161,5 +161,5 @@ switch ($Step) {
     "domain"  { Set-Domain $Value }
     "winget"  { Send-Winget }
     "store"   { Build-Store $Value $Publisher $PublisherName }
-    default   { Get-Content $PSCommandPath -TotalCount 13 | Select-Object -Skip 2 }
+    default   { Get-Content $PSCommandPath -TotalCount 12 | Select-Object -Skip 2 }
 }
