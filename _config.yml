@@ -1,0 +1,32 @@
+# The website, built by GitHub Pages from main (Settings > Pages: "Deploy from a branch", main, / root).
+# The home page is index.md; every other page is one of the repository's own documents - MANUAL.md
+# becomes MANUAL.html and so on - so the site can never say something the repository does not.
+# Leave baseurl and url unset: GitHub fills them in, for asseral1012.github.io/Threeward now and for
+# your own domain later.
+title: Threeward
+description: Your passwords, opened only with your USB stick, your PC's security chip and your PIN.
+theme: jekyll-theme-cayman
+
+include:
+  - .well-known   # security.txt - folders starting with a dot are left out unless named here
+  - LICENCE.md    # left out by default too, because its name looks like a licence file
+
+# Naming anything here replaces Jekyll's own list, so CNAME and Gemfile are restated.
+exclude:
+  - CNAME
+  - Gemfile
+  - Gemfile.lock
+  - LAUNCH.md     # the launch plan, for us, not for visitors
+  - README.md     # index.md is the home page
+  - PassVault.sln
+  - installer
+  - ios/App
+  - ios/PassVaultKit
+  - packaging
+  - src
+  - tests
+  - tools
+
+# Each document's first heading becomes the big title at the top of its page, not shown twice.
+titles_from_headings:
+  strip_title: true
