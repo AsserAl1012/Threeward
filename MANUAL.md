@@ -235,10 +235,13 @@ Nothing is deleted. Ever.
 The band counts down — `locks in 4:12` — so it never surprises you. In the Windows app it is at
 the bottom and turns brass in the last minute; in the Linux window app it is at the top.
 
-It also locks the moment you **pull the stick out**, and the unlock screen says that is why.
+It also locks:
 
-**On Linux it also locks** when your desktop **locks the screen** (GNOME and KDE both say when
-they do). On Linux the time, and both of these, can be changed in the [settings](#settings-linux).
+- the moment you **pull the stick out** — and the unlock screen says that is why
+- when your computer **locks the screen**: Win+L on Windows; on Linux, GNOME and KDE both say
+  when they do
+
+On Linux the time, and both of these, can be changed in the [settings](#settings-linux).
 
 If you have changes you have not saved when it locks itself, it saves them first — as long as
 your stick is still plugged in and the credential has a name. With the stick pulled out there is
