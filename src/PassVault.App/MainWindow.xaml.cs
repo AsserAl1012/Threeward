@@ -806,15 +806,16 @@ public partial class MainWindow : Window
 
     private void OnLock(object sender, RoutedEventArgs e)
     {
-        if (Settled(Lock)) Lock();
+        if (Settled(() => Lock())) Lock();
     }
 
-    private void Lock()
+    /// <param name="notice">Why it locked, if the unlock screen should say - it stays until the user acts.</param>
+    private void Lock((string Text, bool Bad)? notice = null)
     {
         if (_locking) return;
         _locking = true;
 
-        var unlock = new UnlockWindow();
+        var unlock = new UnlockWindow { Notice = notice };
         Application.Current.MainWindow = unlock;
         unlock.Show();
         Close();
@@ -843,6 +844,18 @@ public partial class MainWindow : Window
         // The message box behind App.OnUnhandled keeps the timers ticking, and locking saves what is
         // being edited - from a state nobody understands.
         if (App.Failing) return;
+
+        // The stick pulled out: lock now, as the Linux app does. The vault used to stay open on screen
+        // until the idle lock, five minutes later. No save first - there is nothing to save to. While a
+        // file picker is up this timer waits, so it locks the moment the picker closes.
+        if (!VaultStorage.IsSetUp(_stickRoot))
+        {
+            Lock(Dirty ? ("Locked - your stick was taken out. What you were editing was not saved: plug the "
+                          + "stick back in, unlock, and make the change again.", true)
+                       : ("Locked - your stick was taken out.", false));
+            return;
+        }
+
         var left = LockAfterIdle - (DateTime.UtcNow - _lastActive);
 
         if (left <= TimeSpan.Zero) { LockOnIdle(); return; }
