@@ -44,10 +44,14 @@ public partial class UnlockWindow : Window
         ScreenGuard.Protect(this);
     }
 
+    /// <summary>Why the vault just locked, said once on this screen - see MainWindow.Lock.</summary>
+    public (string Text, bool Bad)? Notice { get; init; }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         DarkTitleBar.Apply(this);
         Refresh();
+        if (Notice is { } notice) Say(notice.Text, notice.Bad);
         _watchStick.Tick += (_, _) => { if (!_midFlow) Refresh(); };
         _watchStick.Start();
     }
