@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration "app": signs Threeward.exe in the published app (.github/workflows/build.yml,
+     "Sign Threeward.exe"). The WPF files beside it are Microsoft's: their own signature is checked, never replaced.
+     Paste this into SignPath under the project's artifact configurations, with the slug "app". -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="Threeward.exe" product-name="Threeward" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file-set>
+      <include path="D3DCompiler_47_cor3.dll" min-matches="0" />
+      <include path="PenImc_cor3.dll" min-matches="0" />
+      <include path="PresentationNative_cor3.dll" min-matches="0" />
+      <include path="vcruntime140_cor3.dll" min-matches="0" />
+      <include path="wpfgfx_cor3.dll" min-matches="0" />
+      <for-each>
+        <authenticode-verify />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>
