@@ -16,7 +16,8 @@ $github = "AsserAl1012/Threeward"
 $site = "185.199.108.153", "185.199.109.153", "185.199.110.153", "185.199.111.153"   # GitHub Pages
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-function Write-Line([bool]$done, [string]$what, [string]$next) {
+function Write-Line($done, [string]$what, [string]$next) {
+    if ($null -eq $done) { Write-Host "  [?] $what - could not check just now" -ForegroundColor Yellow; return }
     if ($done) { Write-Host "  [x] $what" -ForegroundColor Green; return }
     Write-Host "  [ ] $what" -ForegroundColor Yellow
     if ($next) { Write-Host "        next: $next" }
@@ -25,10 +26,13 @@ function Write-Line([bool]$done, [string]$what, [string]$next) {
 # gh writes "not found" to stderr. Windows PowerShell would turn that into an error; this keeps it quiet.
 function Invoke-GitHub { $ErrorActionPreference = "Continue"; gh.exe @args 2>$null }
 
-# Asks the registry itself (RDAP). A domain nobody holds comes back "not found".
+# Asks the domain's own registry (RDAP, through rdap.org, which knows the registry for every ending). A domain
+# nobody holds comes back "not found". $null when no registry answered: "not sure" must never read as "free".
 function Test-Registered([string]$domain) {
-    $rdap = if ($domain -like "*.uk") { "https://rdap.nominet.uk/uk/domain/$domain" } else { "https://rdap.verisign.com/com/v1/domain/$domain" }
-    try { $null = Invoke-RestMethod $rdap -Headers @{ Accept = "application/rdap+json" }; $true } catch { $false }
+    try { $null = Invoke-RestMethod "https://rdap.org/domain/$domain" -Headers @{ Accept = "application/rdap+json" }; return $true }
+    catch [Net.WebException] { if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 404) { return $false } }
+    catch { }
+    return $null
 }
 
 function Get-Version { ([xml](Get-Content "$repo\src\Directory.Build.props")).Project.PropertyGroup.Version }
@@ -87,9 +91,14 @@ function Publish-Release([string]$version) {
             return
         }
         git commit -qam "Threeward $version"
+        if ($LASTEXITCODE) { throw "The commit failed. Nothing was tagged or pushed." }
         git tag "v$version"
-        git push origin main "v$version"
-        if ($LASTEXITCODE) { throw "The push failed. Nothing was released; fix it and push main and v$version again." }
+        if ($LASTEXITCODE) { throw "Tagging failed - is there a v$version already? The commit is here; nothing was pushed." }
+        git push --atomic origin main "v$version"   # both or neither: a tag alone would start a release
+        if ($LASTEXITCODE) {
+            throw ("The push failed, so nothing reached GitHub. The commit and the tag v$version are still here. If main " +
+                   "moved on GitHub: git pull --rebase origin main, git tag -f v$version, then git push --atomic origin main v$version")
+        }
         Write-Host "Building: https://github.com/$github/actions"
         Write-Host "When it is green, the draft is at https://github.com/$github/releases - write the notes, check the files, publish."
     }
@@ -98,13 +107,17 @@ function Publish-Release([string]$version) {
 
 function Set-Domain([string]$domain) {
     if (-not $domain) { throw "Give the domain, like: launch.ps1 domain threeward.com" }
-    if (-not (Test-Registered $domain)) { throw "$domain is not registered yet. Buy it first (LAUNCH.md, step 1)." }
+    $registered = Test-Registered $domain
+    if ($null -eq $registered) { throw "Could not reach the registry for $domain. Try again in a minute." }
+    if (-not $registered) { throw "$domain is not registered yet. Buy it first (LAUNCH.md, step 1)." }
     $a = @(Resolve-DnsName $domain -Type A -DnsOnly -ErrorAction SilentlyContinue | Where-Object Type -eq "A" | ForEach-Object IPAddress)
     if ($a.Count -eq 0 -or @($a | Where-Object { $site -notcontains $_ }).Count -gt 0) {
         Write-Host "$domain does not point at GitHub yet. At your registrar, add:"
         foreach ($ip in $site) { Write-Host "    $domain  A     $ip" }
         foreach ($n in 0..3) { Write-Host "    $domain  AAAA  2606:50c0:800$($n)::153" }
         Write-Host "    www.$domain  CNAME  asseral1012.github.io"
+        Write-Host "At Cloudflare, set each of these to 'DNS only' (the grey cloud). Through Cloudflare's proxy the domain"
+        Write-Host "does not point at GitHub, and GitHub cannot make its HTTPS certificate."
         Write-Host "Also verify the domain at https://github.com/settings/pages (Add a domain), so nobody else can use it"
         Write-Host "on GitHub Pages: it shows a TXT record to add. Then run this again - DNS can take a few hours."
         return
@@ -124,7 +137,8 @@ function Set-Domain([string]$domain) {
 }
 
 # winget takes a new package as a pull request on microsoft/winget-pkgs. Komac writes the manifest from the
-# installer itself (Inno Setup, per user), shows it, and opens the pull request from your GitHub account.
+# installer itself (Inno Setup, per user), shows it, then asks Submit / Edit / Exit: only Submit opens the
+# pull request, from your GitHub account. One run, so what you see is what is sent.
 function Send-Winget {
     if (-not (Get-Command komac -ErrorAction SilentlyContinue)) { throw "Install Komac first:  winget install RussellBanks.Komac" }
     $tag = Invoke-GitHub release view --repo $github --json tagName --jq ".tagName"
@@ -139,12 +153,10 @@ function Send-Winget {
                      "--publisher-url", "https://github.com/AsserAl1012", "--publisher-support-url", "https://github.com/$github/issues",
                      "--short-description", "A password manager that opens only with your USB stick, your PC's security chip and your PIN.") }
     $env:GITHUB_TOKEN = Invoke-GitHub auth token
-    komac @send --dry-run
-    if ($LASTEXITCODE) { throw "Komac could not make the manifest." }
-    if ((Read-Host "That goes to winget as a pull request on microsoft/winget-pkgs, from your GitHub account. Send it? (yes/no)") -ne "yes") { return }
-    komac @send --submit
-    if ($LASTEXITCODE) { throw "Komac could not send it." }
-    Write-Host "The first time only: on that pull request, comment  @microsoft-github-policy-service agree  to sign Microsoft's CLA."
+    komac @send
+    if ($LASTEXITCODE) { throw "Komac stopped with an error." }
+    Write-Host "If you sent it, the first time only: on that pull request, comment  @microsoft-github-policy-service agree"
+    Write-Host "to sign Microsoft's contributor licence agreement."
 }
 
 function Build-Store([string]$name, [string]$publisher, [string]$publisherName) {
@@ -161,5 +173,5 @@ switch ($Step) {
     "domain"  { Set-Domain $Value }
     "winget"  { Send-Winget }
     "store"   { Build-Store $Value $Publisher $PublisherName }
-    default   { Get-Content $PSCommandPath -TotalCount 12 | Select-Object -Skip 2 }
+    default   { Get-Content $PSCommandPath -TotalCount 11 | Select-Object -Skip 2 }
 }

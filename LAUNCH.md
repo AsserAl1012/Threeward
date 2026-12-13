@@ -346,8 +346,9 @@ drafts the release (DEVELOPING.md, "Building on GitHub").
 2. **You, then Run: put the website on the domain.** First verify the domain at
    https://github.com/settings/pages ("Add a domain"), so nobody else can point GitHub Pages at
    it. Then `launch.ps1 domain threeward.com`: the first time it lists the DNS records to add at
-   your registrar; once they are in, run it again and it moves the site to https://threeward.com
-   and turns on HTTPS. From then `security.txt` counts too. Its `Expires` line (1 December 2027)
+   your registrar - at Cloudflare, set each to "DNS only" (the grey cloud), or the domain points at
+   Cloudflare instead of GitHub and GitHub cannot make its HTTPS certificate. Once they are in, run
+   it again and it moves the site to https://threeward.com and turns on HTTPS. From then `security.txt` counts too. Its `Expires` line (1 December 2027)
    must be moved on once a year.
 3. **You: rewrite the home page in your own words.** `index.md` is a stand-in made from README.md,
    facts only. On Hacker News, AI-written copy gets mocked.
@@ -381,8 +382,9 @@ drafts the release (DEVELOPING.md, "Building on GitHub").
 10. **You: before selling** - a Paddle account (it is the seller, and handles the VAT), and your
     name, a geographic address and an email on the website (decision 5).
 11. **Run: `launch.ps1 winget`**, once a release is published. Komac (`winget install
-    RussellBanks.Komac`) writes the winget manifest from the installer, shows it, and only after
-    your "yes" opens the pull request on microsoft/winget-pkgs from your GitHub account. The first
+    RussellBanks.Komac`) writes the winget manifest from the installer, shows it, then asks Submit,
+    Edit or Exit: only Submit opens the pull request on microsoft/winget-pkgs, from your GitHub
+    account. The first
     time, comment `@microsoft-github-policy-service agree` on that pull request to sign Microsoft's
     licence agreement. For later versions the same command sends an update.
 12. **You: the launch posts**, in your own words, in the places in
@@ -419,7 +421,8 @@ drafts the release (DEVELOPING.md, "Building on GitHub").
     ```
 
     From the next release on, the build asks SignPath to sign the app and the installer, and
-    waits for you to approve each.
+    waits for you to approve each. Its draft release notes start with a link to that "Code
+    signing policy", which SignPath wants on every download page too.
 
 **Every release:** `launch.ps1 release <version>` when the next version is ready. GitHub builds
 the downloads from the tag and drafts the release; write the notes, check the files, publish,

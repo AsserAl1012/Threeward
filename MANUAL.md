@@ -815,7 +815,7 @@ else in your terminal.
 
 **Threeward is free and open source**, under the GNU General Public License, version 3
 (GPL-3.0), from version 1.1.0. Anyone can use it, read every line, build it, change it and share
-it. The terms are in [LICENSE](LICENSE).
+it. The terms are in [LICENSE](https://github.com/AsserAl1012/Threeward/blob/main/LICENSE).
 
 **The free version is complete and safe.** Unlimited credentials, the full encryption, your
 12 words, backups, re-keying, importing from other password managers — none of that ever

@@ -134,17 +134,16 @@ jobs:
           if ((Get-AuthenticodeSignature dist/setup-signed/$setup).Status -ne 'Valid') { throw "$setup came back without a valid signature" }
           Copy-Item dist/setup-signed/$setup dist/$setup -Force
 
-      # For the Microsoft Store, which signs it itself. Not part of the GitHub release.
-      - name: Build the Store package
+      # Only shows the Store package still builds: this one has the local test identity. The package for
+      # Partner Center is built with packaging\launch.ps1 store and the Store's own identity (LAUNCH.md).
+      - name: Check the Store package builds
         shell: powershell
         run: .\packaging\windows\make-msix.ps1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-download
-          path: |
-            dist/Threeward-*-setup.exe
-            dist/Threeward-*.msix
+          path: dist/Threeward-*-setup.exe
           if-no-files-found: error
 
   linux:
@@ -214,14 +213,18 @@ jobs:
           path: dist
           merge-multiple: true
 
-      # A draft: nobody sees it until you have written the notes, checked it and pressed Publish.
+      # A draft: nobody sees it until you have written the notes, checked it and pressed Publish. Once releases
+      # are signed, SignPath wants a "Code signing policy" on every download page, so the notes link to it.
       - name: Draft the release
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
+          SIGNED: ${{ vars.SIGNPATH_PROJECT_SLUG }}
         run: |
           sha256sum Threeward-*-setup.exe threeward-*-linux-x64.tar.gz > SHA256SUMS.txt
           cat SHA256SUMS.txt
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes \
+          notes=""
+          if [ -n "$SIGNED" ]; then notes="[Code signing policy](https://asseral1012.github.io/Threeward/#code-signing-policy)"; fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes --notes "$notes" \
             --title "Threeward ${TAG#v}" Threeward-*-setup.exe threeward-*-linux-x64.tar.gz SHA256SUMS.txt

@@ -353,7 +353,7 @@ copy.
 version tag, on GitHub's own Windows and Linux machines:
 
 - **Windows:** builds everything, runs the tests, publishes the app, builds the installer with
-  Inno Setup and the Store package with `make-msix.ps1`. Three `DeviceSecretTests` are left
+  Inno Setup, and checks the Store package still builds with `make-msix.ps1`. Three `DeviceSecretTests` are left
   out: they only check something on a PC with a TPM chip, the machines have none, and they
   would show as passed without checking anything.
 - **Linux:** installs swtpm and tpm2-tools first, so the chip tests really run (on Ubuntu 24.04
@@ -363,8 +363,9 @@ version tag, on GitHub's own Windows and Linux machines:
   here first.
 - **A version tag** (`v1.3.0`) also drafts the GitHub release: the installer, the tarball and
   `SHA256SUMS.txt`, with notes listing the pull requests since the last release. Nobody sees a
-  draft until you publish it. The Store package is not in the release; it is in the run's
-  `windows-download` artifact, for Partner Center.
+  draft until you publish it. Not the Store package: the one the build makes has the local test
+  identity, so Partner Center would refuse it. The package for Partner Center is built with
+  `packaging\launch.ps1 store` and the Store's own identity (LAUNCH.md, the checklist).
 
 The downloads are built on every run, not only for releases, so a release is never the first
 time they are built. Each run's files can be downloaded from its page under Actions.
@@ -426,7 +427,7 @@ default, and triggered by a button - and the Store route already covers it for f
 
 ## Licences
 
-Threeward is open source under the GPL-3.0 from 1.1.0 ([LICENSE](LICENSE)), and the free
+Threeward is open source under the GPL-3.0 from 1.1.0 ([LICENSE](https://github.com/AsserAl1012/Threeward/blob/main/LICENSE)), and the free
 version is complete. A licence is a one-time purchase (£25) for the paid features and support —
 a sale, not a donation. What it buys is in [LICENCE.md](LICENCE.md). These commands make and
 check licences.
