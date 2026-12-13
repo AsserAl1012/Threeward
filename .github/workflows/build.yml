@@ -1,0 +1,227 @@
+# Builds and tests every change on Windows and Linux, and builds the three downloads every time, so
+# a release can never be the first time they are built. A version tag (v1.3.0) also drafts the GitHub
+# release with them. packaging\launch.ps1 release does the tagging. DEVELOPING.md, "Building on
+# GitHub", says what each part is for.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        id: dotnet
+        with:
+          dotnet-version: '10.0.x'   # the newest .NET 10, so each build carries its security fixes
+
+      # The runner also has SDK 11, which every dotnet command would pick without a global.json.
+      - name: Use that SDK for this run
+        env:
+          SDK: ${{ steps.dotnet.outputs.dotnet-version }}
+        run: |
+          Set-Content global.json "{`"sdk`":{`"version`":`"$env:SDK`"}}"
+          dotnet --version
+
+      - name: Check the version is the same everywhere
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          $props = ([xml](Get-Content src/Directory.Build.props)).Project.PropertyGroup.Version
+          $iss = (Select-String installer/PassVault.iss -Pattern '#define AppVersion\s+"(.+)"').Matches[0].Groups[1].Value
+          if ($props -ne $iss) { throw "src/Directory.Build.props says $props but installer/PassVault.iss says $iss" }
+          if ($env:REF -like 'refs/tags/*' -and $env:REF -ne "refs/tags/v$props") { throw "The tag $env:REF is not version $props" }
+          "VERSION=$props" >> $env:GITHUB_ENV
+
+      - name: Build
+        run: dotnet build PassVault.sln -c Release
+
+      # These three only check something on a PC with a TPM chip, and runners have none: they would
+      # show as passed without checking anything. The rest of DeviceSecretTests runs.
+      - name: Test
+        run: >-
+          dotnet test src/PassVault.Tests -c Release --no-build
+          --filter "FullyQualifiedName!=PassVault.Tests.DeviceSecretTests.Nothing_is_left_behind_in_Windows_key_folder&FullyQualifiedName!=PassVault.Tests.DeviceSecretTests.A_set_up_that_Windows_sealed_moves_to_the_chip_on_the_first_unlock&FullyQualifiedName!=PassVault.Tests.DeviceSecretTests.On_a_PC_with_a_chip_the_chip_is_what_seals_it"
+
+      - name: Publish the app
+        run: dotnet publish src/PassVault.App/PassVault.App.csproj -c Release -r win-x64 --self-contained true -o dist/app -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:SatelliteResourceLanguages=en
+
+      # Code signing through SignPath Foundation, on version tags only, once the repository has the
+      # SignPath variables (LAUNCH.md, the checklist). Until then these steps are skipped. Inno Setup
+      # packs Threeward.exe inside setup.exe, where SignPath cannot reach it, so there are two signing
+      # requests: the app, then the installer built from it. Each waits for your approval in SignPath.
+      - name: Upload the app for signing
+        id: app-unsigned
+        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_PROJECT_SLUG != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-unsigned
+          path: dist/app/
+          if-no-files-found: error
+
+      - name: Sign Threeward.exe
+        if: steps.app-unsigned.outcome == 'success'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.app-unsigned.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: dist/app-signed
+          parameters: |
+            version: "${{ env.VERSION }}"
+
+      - name: Put the signed Threeward.exe in place
+        if: steps.app-unsigned.outcome == 'success'
+        run: |
+          if ((Get-AuthenticodeSignature dist/app-signed/Threeward.exe).Status -ne 'Valid') { throw "Threeward.exe came back without a valid signature" }
+          Copy-Item dist/app-signed/Threeward.exe dist/app/Threeward.exe -Force
+
+      - name: Build the installer
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = (Get-Command iscc -ErrorAction Stop).Source }
+          & $iscc /Q installer\PassVault.iss
+          if ($LASTEXITCODE) { throw "Inno Setup failed" }
+
+      - name: Upload the installer for signing
+        id: setup-unsigned
+        if: steps.app-unsigned.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: setup-unsigned
+          path: dist/Threeward-${{ env.VERSION }}-setup.exe
+          if-no-files-found: error
+
+      - name: Sign the installer
+        if: steps.setup-unsigned.outcome == 'success'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.setup-unsigned.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: dist/setup-signed
+          parameters: |
+            version: "${{ env.VERSION }}"
+
+      - name: Put the signed installer in place
+        if: steps.setup-unsigned.outcome == 'success'
+        run: |
+          $setup = "Threeward-$env:VERSION-setup.exe"
+          if ((Get-AuthenticodeSignature dist/setup-signed/$setup).Status -ne 'Valid') { throw "$setup came back without a valid signature" }
+          Copy-Item dist/setup-signed/$setup dist/$setup -Force
+
+      # For the Microsoft Store, which signs it itself. Not part of the GitHub release.
+      - name: Build the Store package
+        shell: powershell
+        run: .\packaging\windows\make-msix.ps1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-download
+          path: |
+            dist/Threeward-*-setup.exe
+            dist/Threeward-*.msix
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        id: dotnet
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Use that SDK for this run
+        env:
+          SDK: ${{ steps.dotnet.outputs.dotnet-version }}
+        run: |
+          echo "{\"sdk\":{\"version\":\"$SDK\"}}" > global.json
+          dotnet --version
+
+      # Without these the chip tests have nothing to run against and pass without checking anything.
+      - name: A software TPM for the chip tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y swtpm swtpm-tools tpm2-tools libtss2-tcti-swtpm0t64
+
+      - name: Test
+        run: dotnet test src/PassVault.Tests -c Release
+
+      - name: Build the Linux download
+        run: sh packaging/linux/make-tarball.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-download
+          path: dist/threeward-*-linux-x64.tar.gz
+          if-no-files-found: error
+
+  # The website: the same build GitHub Pages runs, so a page that would not build is caught here.
+  site:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1.0.13
+        with:
+          source: ./
+          destination: ./_site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: _site/
+          retention-days: 7
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '*-download'
+          path: dist
+          merge-multiple: true
+
+      # A draft: nobody sees it until you have written the notes, checked it and pressed Publish.
+      - name: Draft the release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum Threeward-*-setup.exe threeward-*-linux-x64.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes \
+            --title "Threeward ${TAG#v}" Threeward-*-setup.exe threeward-*-linux-x64.tar.gz SHA256SUMS.txt
