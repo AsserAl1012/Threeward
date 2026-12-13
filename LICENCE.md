@@ -14,7 +14,7 @@ the paid licence buys. Threeward was called PassVault up to version 1.0.2.
 ## The code is open source
 
 **From version 1.1.0, Threeward is open source, under the GNU General Public License,
-version 3 (GPL-3.0).** The full licence text is in the [LICENSE](LICENSE) file. That file is
+version 3 (GPL-3.0).** The full licence text is in the [LICENSE](https://github.com/AsserAl1012/Threeward/blob/main/LICENSE) file. That file is
 the legal one; this page only puts it in plain words.
 
 In short, the GPL lets anyone:
@@ -129,7 +129,7 @@ otherwise. What you buy is the paid features, ready to use in the copy I publish
 Short list, and none of it will surprise you:
 
 - Do not share Threeward, or a changed version of it, without its source code, or under terms
-  that take away the freedoms the GPL gives. The [LICENSE](LICENSE) file has the exact rules.
+  that take away the freedoms the GPL gives. The [LICENSE](https://github.com/AsserAl1012/Threeward/blob/main/LICENSE) file has the exact rules.
 - Do not share your own version under the name Threeward, or pass it off as mine
 - Do not share your licence key publicly. It has your name in it, and it is for you.
 
@@ -147,7 +147,7 @@ on purpose: changing it would have stopped every licence working.
 Honesty matters more here than in most software, so:
 
 **No warranty.** Threeward is provided as is — the GPL says the same in its own words
-(sections 15 and 16 of [LICENSE](LICENSE)). I have built it carefully, tested it, and had the
+(sections 15 and 16 of [LICENSE](https://github.com/AsserAl1012/Threeward/blob/main/LICENSE)). I have built it carefully, tested it, and had the
 design attacked from several angles — but it has **not had an independent security audit
 yet**, and I am one person.
 
