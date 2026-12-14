@@ -88,11 +88,26 @@ Sources: [how packaged apps see AppData](https://learn.microsoft.com/en-us/windo
 **This cannot be changed after creating it**, so decide first.
 
 - Microsoft says Individual accounts are for things *not* done "in relation to their trade or
-  profession". Selling a licence is trade, so a **Company account is probably required**.
+  profession". Selling a licence is trade, so a **Company account is probably required**. The
+  App Developer Agreement (section 2) makes the choice a formal statement: "By choosing an
+  Individual or Company account type during the Store Account sign-up process, you thereby
+  declare such status." Store policy 10.14 says the same, and adds that a publisher name that
+  sounds like a business needs a Company account - so an Individual account publishes under
+  your own name, not "Threeward".
 - A second reason: policy 10.8.3 says Individual accounts cannot require "financial
   information", and lists "passwords" and "recovery phrases". It is aimed at banking and crypto
   apps, but a reviewer could apply it to a password manager *(unconfirmed)*.
-- **Before creating the account, email `reportapp@microsoft.com` and ask.**
+- **No domain means no Company account.** Its email must be on your own domain: the sign-up
+  refuses Gmail, Outlook, iCloud, Proton and the like. So with no domain (decided 13 December
+  2026), only an Individual account is possible today.
+- **Individual**, as of December 2026: free; sign in with your personal Microsoft account (a
+  Gmail address can be its login); an ID check with a government photo ID and a selfie, taken on
+  your phone (run by AU10TIX); then name, email, phone, address and the publisher display name.
+  The account type, the country and probably the display name cannot be changed later, and an
+  email that has an Individual account cannot open a Company account afterwards.
+- **To ask Microsoft first:** a support ticket at https://aka.ms/windowsdevelopersupport.
+  `storesupport@service.microsoft.com` is only for problems with the free Individual sign-up,
+  and `reportapp@microsoft.com` for the review of an app already submitted.
 
 What a Company account needs, as a UK sole trader:
 
@@ -316,8 +331,8 @@ known until the attorney's search below.
 | | Decision | Where it stands |
 |---|---|---|
 | 1 | **Open source?** | **Decided: yes, GPL-3.0, from 1.1.0.** Like KeePassium: the licence sells the paid features and support. It opens the NLnet audit grant, GitHub Sponsors, maybe free signing (SignPath), and most of the channels above. |
-| 2 | **Rename?** | **Decided: Threeward.** Register threeward.com, .app and .co.uk (free on 4 December 2026), and have a trade mark attorney search classes 9 and 42 before filing. |
-| 3 | **Company Store account?** | **Still yours.** My recommendation stays: yes, after asking Microsoft. It costs one domain — a Threeward domain covers it. |
+| 2 | **Rename?** | **Decided: Threeward.** No domain for now (13 December 2026): the GitHub Pages site is the website. Have a trade mark attorney search classes 9 and 42 before filing. |
+| 3 | **Company Store account?** | **Still yours.** A Company account needs an email on your own domain, so without a domain only an Individual account is possible - and choosing it declares that the Store distribution is not part of a trade. See [The account](#the-account-individual-or-company--still-your-decision). |
 | 4 | **Price** | **Decided: £25**, once. |
 | 5 | **Your address on the website** | **Still yours.** It is the law's requirement, not Microsoft's. |
 
@@ -336,31 +351,34 @@ December 2026. **The website** is at https://asseral1012.github.io/Threeward/. G
 it from this repository: the home page is `index.md`, and every other page is one of the
 repository's own documents, so the site never says something the repository does not.
 **Automatic builds:** every change is built and tested on Windows and Linux, and a version tag
-drafts the release (DEVELOPING.md, "Building on GitHub").
+drafts the release (DEVELOPING.md, "Building on GitHub"). **The home page** is written and
+designed (13 December 2026), in the app's own graphite and brass; its download buttons find the
+newest release by themselves.
 
-1. **You: buy the domains.** threeward.com and threeward.co.uk were still free on 12 December
+1. **Skipped for now - no domain** (decided 13 December 2026); https://asseral1012.github.io/Threeward/
+   is the website. If you buy one later: threeward.com and threeward.co.uk were still free on 12 December
    2026: about $10.50 and $5-6 a year at cost price. Cloudflare Registrar sells at cost, and its
    free Email Routing sends mail for an address like you@threeward.com on to your Gmail. That
    gives the Store's Company account the email on your own domain it needs. threeward.app (about
    $14 a year) is optional.
-2. **You, then Run: put the website on the domain.** First verify the domain at
+2. **Only with a domain - Run: put the website on the domain.** First verify the domain at
    https://github.com/settings/pages ("Add a domain"), so nobody else can point GitHub Pages at
    it. Then `launch.ps1 domain threeward.com`: the first time it lists the DNS records to add at
    your registrar - at Cloudflare, set each to "DNS only" (the grey cloud), or the domain points at
    Cloudflare instead of GitHub and GitHub cannot make its HTTPS certificate. Once they are in, run
    it again and it moves the site to https://threeward.com and turns on HTTPS. From then `security.txt` counts too. Its `Expires` line (1 December 2027)
    must be moved on once a year.
-3. **You: rewrite the home page in your own words.** `index.md` is a stand-in made from README.md,
-   facts only. On Hacker News, AI-written copy gets mocked.
+3. **Done: the home page** (13 December 2026). Change `index.md` whenever you like; the other
+   pages are the documents themselves.
 4. **You: submit to AlternativeTo now**, because its free queue takes months: an alternative to
    KeePass, KeePassXC, Bitwarden and 1Password, on Windows and Linux.
 5. **You: the trade mark.** Search the registers yourself first - the UK register
    (https://trademarks.ipo.gov.uk/ipo-tmtext), TMview (https://www.tmdn.org/tmview/) and WIPO
    (https://branddb.wipo.int/) - then have a trade mark attorney search classes 9 and 42. Filing
    online with the UK IPO costs £205 for one class and £60 for each more: £265 for both.
-6. **You: the Store account.** Email `reportapp@microsoft.com` first: Individual or Company (see
-   Part 1). A Company account is free since May 2026, and needs a D-U-N-S number (free; or upload
-   business documents instead, which is slower) and the email from step 1. Start at
+6. **You: the Store account** - Individual or Company, decided once and for good (see
+   [The account](#the-account-individual-or-company--still-your-decision) in Part 1). A Company
+   account needs a domain's email (step 1), and a D-U-N-S number or business documents. Start at
    https://storedeveloper.microsoft.com, then reserve the name **Threeward**.
 7. **You: test the Store package** on a spare Windows account, never against your real vault.
    Switch Developer Mode on once (Settings → System → For developers), build it with
@@ -375,7 +393,7 @@ drafts the release (DEVELOPING.md, "Building on GitHub").
    is live. Upload the package, then: pricing and availability (free; tick "third-party purchase"
    for the licence, and put the price in the description), the age-rating questionnaire, the
    listing text, screenshots taken with `--allow-screen-capture`, the privacy page
-   (https://threeward.com/PRIVACY.html), why it needs the `runFullTrust` capability, and
+   (https://asseral1012.github.io/Threeward/PRIVACY.html), why it needs the `runFullTrust` capability, and
    certification notes that walk testers through having no stick and no TPM. Submit; expect
    about a week the first time. Later updates can be automated with Microsoft's `msstore` tool,
    but only with an Entra app, which needs the Company account.
