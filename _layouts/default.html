@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Nothing on this site comes from anywhere but this site: no web fonts, no scripts, no trackers. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  {%- if page.url == "/" -%}
+  {%- assign title = "Threeward - three guards for your passwords" -%}
+  {%- else -%}
+  {%- assign title = page.title | append: " - Threeward" -%}
+  {%- endif %}
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ page.description | default: site.description }}">
+  <meta name="theme-color" content="#0E0F12">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ page.description | default: site.description }}">
+  <meta property="og:url" content="{{ page.url | absolute_url }}">
+  <meta property="og:image" content="{{ '/assets/img/threeward-social.png' | absolute_url }}">
+  <link rel="canonical" href="{{ page.url | absolute_url }}">
+  <link rel="icon" type="image/svg+xml" href="{{ '/assets/img/mark.svg' | relative_url }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ '/brand/passvault-32.png' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/css/threeward.css' | relative_url }}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="{{ '/' | relative_url }}">
+        <img src="{{ '/assets/img/mark.svg' | relative_url }}" alt="" width="28" height="28">
+        <span>Threeward</span>
+      </a>
+      <nav aria-label="Main">
+        {%- assign here = page.url -%}
+        <a href="{{ '/MANUAL.html' | relative_url }}"{% if here == "/MANUAL.html" %} aria-current="page"{% endif %}>Manual</a>
+        <a href="{{ '/DESIGN.html' | relative_url }}"{% if here == "/DESIGN.html" %} aria-current="page"{% endif %}>How it works</a>
+        <a href="{{ '/PRIVACY.html' | relative_url }}"{% if here == "/PRIVACY.html" %} aria-current="page"{% endif %}>Privacy</a>
+        <a href="{{ '/SECURITY.html' | relative_url }}"{% if here == "/SECURITY.html" %} aria-current="page"{% endif %}>Security</a>
+        <a href="https://github.com/AsserAl1012/Threeward">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+{{ content }}
+  </main>
+
+  <footer class="foot">
+    <div class="foot-inner">
+      <p class="foot-brand">
+        <img src="{{ '/assets/img/mark.svg' | relative_url }}" alt="" width="20" height="20">
+        Threeward - free and open source, under the GPL-3.0. Made by one developer in the UK.
+      </p>
+      <p class="foot-links">
+        <a href="https://github.com/AsserAl1012/Threeward">Source code</a>
+        <a href="https://github.com/AsserAl1012/Threeward/releases">All releases</a>
+        <a href="{{ '/LICENCE.html' | relative_url }}">The licence</a>
+        <a href="{{ '/SECURITY.html' | relative_url }}">Report a security problem</a>
+      </p>
+      <p class="foot-note">This site loads nothing from anywhere else and sets no cookies. GitHub hosts it.</p>
+    </div>
+  </footer>
+</body>
+</html>

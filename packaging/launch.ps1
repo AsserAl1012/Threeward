@@ -39,15 +39,12 @@ function Get-Version { ([xml](Get-Content "$repo\src\Directory.Build.props")).Pr
 
 function Show-Status {
     Write-Host "Threeward's launch - LAUNCH.md has every step, including the ones only you can do."
-    foreach ($domain in "threeward.com", "threeward.co.uk") {
-        Write-Line (Test-Registered $domain) "$domain is registered - check it is yours" "buy it (LAUNCH.md, step 1)"
-    }
     $pages = Invoke-GitHub api "repos/$github/pages" | ConvertFrom-Json
     if ($LASTEXITCODE) { $pages = $null }   # "Not Found" comes back as JSON too
     Write-Line ($null -ne $pages) "The website is on" "merge the website, then: gh api --method POST repos/$github/pages -f build_type=legacy -f source[branch]=main -f source[path]=/"
     if ($pages) {
         Write-Host "        $($pages.html_url)"
-        Write-Line ([bool]$pages.cname) "It has its own domain" "launch.ps1 domain threeward.com"
+        if ($pages.cname) { Write-Line $true "It has its own domain: $($pages.cname)" "" }   # optional: no domain for now
         Write-Line ([bool]$pages.https_enforced) "It is HTTPS only" "launch.ps1 domain threeward.com"
     }
     $version = Get-Version
