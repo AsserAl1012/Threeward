@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The Microsoft Store package. make-msix.ps1 fills in @VERSION@ and @PUBLISHER@: for the Store,
-  the publisher is the one Partner Center shows for the reserved name; for a local test, any CN.
+  The Microsoft Store package. make-msix.ps1 fills in @VERSION@, @NAME@, @PUBLISHER@ and @PUBLISHERNAME@: for
+  the Store, the Product identity values Partner Center shows for the reserved name; for a local test, any.
   One app only: packages with more than one were refused by certification (see LAUNCH.md), so the
   "screen sharing allowed" tile of the Inno installer is not here.
 -->
@@ -9,10 +9,10 @@
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
          IgnorableNamespaces="uap rescap">
-  <Identity Name="Threeward" Publisher="@PUBLISHER@" Version="@VERSION@.0" ProcessorArchitecture="x64" />
+  <Identity Name="@NAME@" Publisher="@PUBLISHER@" Version="@VERSION@.0" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>Threeward</DisplayName>
-    <PublisherDisplayName>Threeward</PublisherDisplayName>
+    <PublisherDisplayName>@PUBLISHERNAME@</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <Description>Your passwords, opened only with your USB stick, this PC's security chip and your PIN.</Description>
   </Properties>

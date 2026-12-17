@@ -1,0 +1,8 @@
+# How to report a security problem in Threeward. SECURITY.md has the whole policy.
+# This counts only at the root of a domain (RFC 9116), so it starts working once the website has
+# its own domain. Expires must stay less than a year ahead: move it on every year.
+Contact: https://github.com/AsserAl1012/Threeward/security/advisories/new
+Expires: 2027-12-01T00:00:00Z
+Preferred-Languages: en
+Policy: https://github.com/AsserAl1012/Threeward/security/policy
+Acknowledgments: https://github.com/AsserAl1012/Threeward/blob/main/SECURITY.md#thank-you
