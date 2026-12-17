@@ -23,7 +23,7 @@ description: Threeward opens your passwords only when your USB stick, your PC's 
 <a class="btn btn-brass" href="{% if win %}{{ win.browser_download_url }}{% else %}{{ releases }}{% endif %}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download for Windows{% if win %} <small>{{ win.size | divided_by: 1048576 }} MB</small>{% endif %}</a>
 <a class="btn" href="{% if linux %}{{ linux.browser_download_url }}{% else %}{{ releases }}{% endif %}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download for Linux{% if linux %} <small>{{ linux.size | divided_by: 1048576 }} MB</small>{% endif %}</a>
 </div>
-<p class="facts-line">{% if release.tag_name %}Version {{ release.tag_name | remove_first: "v" }} &middot; {% endif %}Windows 10 and 11, 64-bit Linux &middot; free and open source &middot; <a href="{% if sums %}{{ sums.browser_download_url }}{% else %}{{ releases }}{% endif %}">checksums</a></p>
+<p class="facts-line">{% if release.tag_name %}Version {{ release.tag_name | remove_first: "v" }} &middot; {% endif %}Windows 10 and 11, Linux on 64-bit Intel or AMD &middot; free and open source &middot; <a href="{% if sums %}{{ sums.browser_download_url }}{% else %}{{ releases }}{% endif %}">checksums</a></p>
 </div>
 <svg class="lock" viewBox="0 0 400 320" role="img" aria-labelledby="lock-title">
 <title id="lock-title">A lock with three pins: your stick, this PC's chip and your PIN. When all three are right, it opens.</title>
@@ -77,7 +77,7 @@ description: Threeward opens your passwords only when your USB stick, your PC's 
 </div>
 </div>
 <div class="recovery">
-<ol class="words" aria-label="Twelve words, shown once and never stored">
+<ol class="words" role="img" aria-label="Twelve words, shown once and never stored">
 <li><span>01</span>&bull;&bull;&bull;&bull;&bull;</li><li><span>02</span>&bull;&bull;&bull;&bull;</li><li><span>03</span>&bull;&bull;&bull;&bull;&bull;&bull;</li>
 <li><span>04</span>&bull;&bull;&bull;&bull;</li><li><span>05</span>&bull;&bull;&bull;&bull;&bull;</li><li><span>06</span>&bull;&bull;&bull;&bull;&bull;</li>
 <li><span>07</span>&bull;&bull;&bull;&bull;</li><li><span>08</span>&bull;&bull;&bull;&bull;&bull;&bull;</li><li><span>09</span>&bull;&bull;&bull;&bull;</li>
@@ -132,7 +132,7 @@ description: Threeward opens your passwords only when your USB stick, your PC's 
 <div class="card feature">
 <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="5" width="14" height="19" rx="2"/><path d="M11 5V3.5h6V5"/><circle cx="14" cy="15" r="4"/><path d="M14 13v2l1.3 1"/></svg>
 <h3>A careful clipboard</h3>
-<p>A copied password is wiped after 20 seconds, and kept out of clipboard history.</p>
+<p>A copied password is wiped after 20 seconds, and kept out of clipboard history (the Linux terminal app can't mark its copies).</p>
 </div>
 <div class="card feature">
 <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="12" width="16" height="12" rx="2"/><path d="M10 12V8.5a4 4 0 0 1 8 0V12M14 17v2"/></svg>
@@ -167,7 +167,7 @@ description: Threeward opens your passwords only when your USB stick, your PC's 
 <div class="card feature">
 <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="5.5" r="2"/><path d="M6 10l8 2 8-2M14 12v5l-4 7m4-7 4 7"/></svg>
 <h3>Works with screen readers</h3>
-<p>On Windows, every control has a name, and your 12 words read out as "Word 1 of 12". On Linux, under X11.</p>
+<p>On Windows through UI Automation, with your 12 words read out as "Word 1 of 12". On Linux, under X11.</p>
 </div>
 </div>
 </div>
@@ -181,9 +181,10 @@ description: Threeward opens your passwords only when your USB stick, your PC's 
 <ul class="limits">
 <li><strong>No independent security audit yet.</strong> The code is open for anyone to read, but nobody outside has reviewed it.</li>
 <li><strong>Malware on your PC can read an open vault.</strong> No password manager can stop a program already running as you while the vault is open.</li>
-<li><strong>Admin rights on your PC can reset the chip's count</strong> of wrong PINs. Then only the PIN's length protects you, so 6 digits or more is far better.</li>
+<li><strong>The chip's count of wrong PINs can be reset</strong> by admin rights on your PC - or, on Linux, by anyone who can boot another system on it, because Linux usually leaves the chip without a lockout password. Threeward tells you when that is so. Then only the PIN's length protects you, so 6 digits or more is far better.</li>
+<li><strong>No chip, no chip guard.</strong> On a PC without a TPM 2.0, common on older Windows 10 PCs, Threeward still works, but only the app counts wrong PINs and this PC's secret is only as safe as your files. It tells you when this is so.</li>
 <li><strong>No phone app, browser autofill or sync yet.</strong> Today it is Windows and Linux, and you copy and paste.</li>
-<li><strong>The Windows installer is not code-signed yet.</strong> Windows may warn you once: choose "More info", then "Run anyway".</li>
+<li><strong>The Windows installer is not code-signed yet.</strong> SmartScreen warns you for each new version: choose "More info", then "Run anyway". With Smart App Control on (Windows 11), it blocks the installer completely.</li>
 <li><strong>It never checks for updates</strong>, because it never connects to anything. Watch the releases page on GitHub to hear about new versions.</li>
 </ul>
 <a class="btn" href="{{ '/DESIGN.html#honest-limits' | relative_url }}">Read every limit</a>
