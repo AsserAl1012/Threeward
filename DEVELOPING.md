@@ -109,7 +109,7 @@ What to install for them:
 
 | | |
 |---|---|
-| Ubuntu, Debian | `sudo apt install swtpm swtpm-tools tpm2-tools libtss2-tcti-swtpm0` |
+| Ubuntu, Debian | `sudo apt install swtpm swtpm-tools tpm2-tools libtss2-tcti-swtpm0t64` (before Ubuntu 24.04 and Debian 13: `libtss2-tcti-swtpm0`) |
 | Fedora | `sudo dnf install swtpm swtpm-tools tpm2-tools` |
 | Arch | `sudo pacman -S swtpm tpm2-tools` |
 | openSUSE | `sudo zypper install swtpm tpm2.0-tools libtss2-tcti-swtpm0` |
@@ -328,15 +328,55 @@ meant to leave vault data alone, and that is worth re-checking whenever the scri
 
 ### Releasing a new version
 
-Change the version in **two** places or they will disagree:
+```powershell
+powershell -File packaging\launch.ps1 release 1.3.0
+```
+
+It changes the version in the **two** places it lives, and in the download names README, MANUAL
+and DEVELOPING show, then commits, tags `v1.3.0` and pushes. GitHub builds the downloads from
+that tag and drafts the release (see [Building on GitHub](#building-on-github)). By hand, the two
+places are:
 
 - `src/Directory.Build.props` — `Version`. Every program takes its version from here: the
   Windows app (its file and assembly versions follow it), the terminal app, the Linux window
   app, and the Linux tarball's name.
 - `installer/PassVault.iss` — `AppVersion`.
 
+The build refuses to go on if they disagree, or if a tag is not the version they say.
+
 Leave `AppId` alone. It is how Windows knows an install is an upgrade rather than a second
 copy.
+
+### Building on GitHub
+
+`.github/workflows/build.yml` runs on every push to `main`, every pull request and every
+version tag, on GitHub's own Windows and Linux machines:
+
+- **Windows:** builds everything, runs the tests, publishes the app, builds the installer with
+  Inno Setup, and checks the Store package still builds with `make-msix.ps1`. Three `DeviceSecretTests` are left
+  out: they only check something on a PC with a TPM chip, the machines have none, and they
+  would show as passed without checking anything.
+- **Linux:** installs swtpm and tpm2-tools first, so the chip tests really run (on Ubuntu 24.04
+  the swtpm library is called `libtss2-tcti-swtpm0t64`), then runs the tests and builds the
+  tarball.
+- **The website:** builds it the way GitHub Pages does, so a page that would not build shows up
+  here first.
+- **A version tag** (`v1.3.0`) also drafts the GitHub release: the installer, the tarball and
+  `SHA256SUMS.txt`, with notes listing the pull requests since the last release. Nobody sees a
+  draft until you publish it. Not the Store package: the one the build makes has the local test
+  identity, so Partner Center would refuse it. The package for Partner Center is built with
+  `packaging\launch.ps1 store` and the Store's own identity (LAUNCH.md, the checklist).
+
+The downloads are built on every run, not only for releases, so a release is never the first
+time they are built. Each run's files can be downloaded from its page under Actions.
+
+**Code signing.** On a version tag, once the repository has the SignPath variables
+(`SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG`) and secret (`SIGNPATH_API_TOKEN`), the
+build signs `Threeward.exe`, builds the installer from it, then signs the installer: two
+requests, because SignPath cannot reach inside an Inno Setup installer. Each waits up to an hour
+for you to approve it in SignPath. The two artifact configurations SignPath needs are in
+`packaging/signpath/`. Without the variables those steps are skipped, and the downloads are
+unsigned, as before.
 
 ### Upgrades, and what must survive one
 
@@ -387,7 +427,7 @@ default, and triggered by a button - and the Store route already covers it for f
 
 ## Licences
 
-Threeward is open source under the GPL-3.0 from 1.1.0 ([LICENSE](LICENSE)), and the free
+Threeward is open source under the GPL-3.0 from 1.1.0 ([LICENSE](https://github.com/AsserAl1012/Threeward/blob/main/LICENSE)), and the free
 version is complete. A licence is a one-time purchase (£25) for the paid features and support —
 a sale, not a donation. What it buys is in [LICENCE.md](LICENCE.md). These commands make and
 check licences.
@@ -522,7 +562,7 @@ Wayland clipboard rule or Wayland's protection of the window — test those on a
 
 - **Check TPM and USB detection work inside an MSIX package.** This decides whether the free
   Microsoft Store route is possible, and nobody has documented it. Do this before any Store work.
-  A Store package is planned — see [LAUNCH.md](LAUNCH.md).
+  A Store package is planned — see [LAUNCH.md](https://github.com/AsserAl1012/Threeward/blob/main/LAUNCH.md).
 - **The Windows window app does not read `config.toml` yet**, and still has its own copy of the
   unlock rules instead of `Unlocker`.
 - **An independent security audit.** None has been done yet. See [SECURITY.md](SECURITY.md).

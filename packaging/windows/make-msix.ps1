@@ -1,9 +1,11 @@
 # Builds the Microsoft Store package: dist\Threeward-<version>.msix, plus the unpacked folder
 # dist\msix\ that "Add-AppxPackage -Register dist\msix\AppxManifest.xml" installs for a local test
 # (that needs Windows' Developer Mode on). Run it from anywhere in Windows PowerShell:
-#     powershell -File packaging\windows\make-msix.ps1 [-Publisher "CN=..."]
-# For the Store, pass the Publisher Partner Center shows; the Store signs the package itself.
-param([string]$Publisher = "CN=Threeward Local Test")
+#     powershell -File packaging\windows\make-msix.ps1 [-Name ... -Publisher "CN=..." -PublisherName ...]
+# For the Store, pass the three values Partner Center shows under Product identity - Package/Identity/Name,
+# Package/Identity/Publisher and Package/Properties/PublisherDisplayName - exactly, or the upload is refused.
+# packaging\launch.ps1 store does that. The Store signs the package itself.
+param([string]$Publisher = "CN=Threeward Local Test", [string]$Name = "Threeward", [string]$PublisherName = "Threeward")
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 $version = ([xml](Get-Content "$repo\src\Directory.Build.props")).Project.PropertyGroup.Version
@@ -19,8 +21,12 @@ dotnet publish "$repo\src\PassVault.App\PassVault.App.csproj" -c Release -r win-
     -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:SatelliteResourceLanguages=en -p:DebugType=none -nologo -v q
 if ($LASTEXITCODE) { throw "publish failed" }
 
-(Get-Content "$PSScriptRoot\AppxManifest.xml" -Raw).Replace("@VERSION@", $version).Replace("@PUBLISHER@", $Publisher) |
-    Set-Content "$stage\AppxManifest.xml" -Encoding UTF8
+# The values go into XML, so they are escaped.
+$manifest = (Get-Content "$PSScriptRoot\AppxManifest.xml" -Raw).Replace("@VERSION@", $version)
+$manifest = $manifest.Replace("@NAME@", [Security.SecurityElement]::Escape($Name))
+$manifest = $manifest.Replace("@PUBLISHER@", [Security.SecurityElement]::Escape($Publisher))
+$manifest = $manifest.Replace("@PUBLISHERNAME@", [Security.SecurityElement]::Escape($PublisherName))
+$manifest | Set-Content "$stage\AppxManifest.xml" -Encoding UTF8
 
 # The Store's logo sizes, drawn from the 256px icon.
 Add-Type -AssemblyName System.Drawing

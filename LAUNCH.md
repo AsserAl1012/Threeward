@@ -8,7 +8,8 @@ Researched September 2026, then fact-checked: 86 claims confirmed, none disprove
 uncertain. Prices, fees and rules change, so check the linked source before acting on any
 number. Anything marked *(unconfirmed)* is a best reading of thin evidence.
 
-Updated 4 December 2026 with the decisions made since.
+Updated 4 December 2026 with the decisions made since, and 13 December 2026 with the website, the
+automatic builds and one launch checklist - [The launch checklist](#the-launch-checklist), at the end.
 
 ---
 
@@ -40,11 +41,10 @@ Updated 4 December 2026 with the decisions made since.
 | Smart App Control (Windows 11) | Should pass *(unconfirmed — test it)* | Blocks it, and there is no per-app exception |
 | Cost | Free | Certificate every year |
 
-- The cheaper signing service (Azure Artifact Signing, about $10 a month) only takes
-  *individual* developers in the USA and Canada. SignPath signs free, but only for projects
-  that are fully open source. Threeward now is (GPL-3.0), so SignPath may be a way to sign the
-  direct installer too *(unconfirmed — read their conditions first; the paid licence may
-  matter)*.
+- The cheaper signing service (Azure Artifact Signing, about $10 a month) takes companies in the
+  UK, but *individual* developers only in the USA and Canada. SignPath Foundation signs free for
+  open source projects, and Threeward is one (GPL-3.0). The automatic build is ready for it; the
+  conditions, and two doubts, are in [the checklist](#the-launch-checklist), step 13.
 - Once listed, the website's download button can be the Store badge. Visitors get a trusted
   install with no warning. This only works while the Store app is **free** — so sell the
   licence ourselves.
@@ -124,26 +124,17 @@ Always start at **storedeveloper.microsoft.com**. Other routes still show the ol
 - **"Uses all system resources".** The Store shows this for every full desktop app. One line
   in the description should explain it, so it does not put off security-minded buyers.
 - A **privacy policy page** is required, even though Threeward collects nothing. **Written:**
-  [PRIVACY.md](PRIVACY.md), short and plain enough to link from the listing. The listing needs
-  a web address for it: the repository is public, so the GitHub page for PRIVACY.md will do
-  once this branch is merged into `main`. Move it to the website once there is one.
+  [PRIVACY.md](PRIVACY.md), short and plain enough to link from the listing. Its web address is
+  the website's privacy page: https://asseral1012.github.io/Threeward/PRIVACY.html, and
+  https://threeward.com/PRIVACY.html once the site has its domain.
 - An **age rating** questionnaire, about 10 minutes, free.
 
 Certification takes up to three working days. Expect about a week the first time.
 
 ### The steps, in order
 
-1. ~~The two code changes above, with tests~~ — done in 1.0.2.
-2. A script that builds the Store package. The tools are already on this PC; no Visual Studio
-   needed.
-3. **Local test.** Needs Developer Mode switched on once (Settings → System → For
-   developers). Test installing, uninstalling and reinstalling on a spare Windows account, never
-   against the real vault. Check the TPM and USB stick detection work inside the package — nobody
-   has documented it (see DEVELOPING.md, "Still to do").
-4. The website. The privacy page is written ([PRIVACY.md](PRIVACY.md)); see Part 2.
-5. The account, then reserve the app name **Threeward**. The name is decided; register the
-   domains first (see [The name](#the-name--decided-threeward)).
-6. Listing text, screenshots, certification notes. Submit.
+They are in [The launch checklist](#the-launch-checklist), at the end, with everything else, in one
+order: steps 6 to 9 are the Store.
 
 ---
 
@@ -237,7 +228,8 @@ Free things that build trust:
   file, and a thank-you "hall of fame" page instead of money. **Written:**
   [SECURITY.md](SECURITY.md) — private reports, the hall of fame, and no legal threats for
   good-faith research. Private vulnerability reporting is switched on (2026-12-04), so the
-  button shows. Still to do: put a `security.txt` on the website.
+  button shows. `security.txt` is written (`.well-known/security.txt`); it counts once the website
+  has its own domain (checklist, step 2).
 - **Reproducible builds**, so anyone can check the download matches the source. .NET supports
   this.
 - **A free security review:** NLnet's Restack fund gives grants that include audits, and
@@ -329,25 +321,112 @@ known until the attorney's search below.
 | 4 | **Price** | **Decided: £25**, once. |
 | 5 | **Your address on the website** | **Still yours.** It is the law's requirement, not Microsoft's. |
 
-## Order of work
+## The launch checklist
 
-1. ~~**Fix the PIN**~~ — done in 1.0.2.
-2. ~~**The two Store changes**~~ — done in 1.0.2.
-3. ~~**Decide open source, the name and the price**~~ — done: GPL-3.0, Threeward, £25.
-4. ~~**Rename the app**~~ — done in 1.1.0, with the Linux apps.
-5. ~~**Privacy page and security policy**~~ — written: [PRIVACY.md](PRIVACY.md) and
-   [SECURITY.md](SECURITY.md).
-6. **Register the domains** (threeward.com, .app, .co.uk), then the trade mark search. (The
-   GitHub repository is renamed and private vulnerability reporting is on - both done.)
-7. **Your two decisions left** — the Company account (email Microsoft first) and your address
-   on the website.
-8. **Test the Store package.** It is built: `packaging\windows\make-msix.ps1` writes
-   `dist\Threeward-<version>.msix` (one app; the "screen sharing allowed" tile is left out, see
-   above). Still to do, with Developer Mode on once: install the unpacked copy on a spare Windows
-   account (`Add-AppxPackage -Register dist\msix\AppxManifest.xml`), check the TPM and the USB
-   stick work inside it, uninstall and reinstall. For the Store, rebuild with `-Publisher` set to
-   the value Partner Center shows.
-9. **Website and threat model**, with the privacy page and security policy on it.
-   AlternativeTo submission early, because of its queue.
-10. **Store submission.** winget alongside.
-11. **Launch posts**, only once the threat model and website are ready.
+Everything left, in order. **Run** is a command; **You** is something only you can do, because it
+costs money, needs your identity or needs your own words. To see what is done so far:
+
+```powershell
+powershell -File packaging\launch.ps1
+```
+
+**Already done:** the PIN fix and the Store changes (1.0.2); open source, the name and the price
+(1.1.0); the privacy page and the security policy; version 1.2.0, released on GitHub on 12
+December 2026. **The website** is at https://asseral1012.github.io/Threeward/. GitHub Pages builds
+it from this repository: the home page is `index.md`, and every other page is one of the
+repository's own documents, so the site never says something the repository does not.
+**Automatic builds:** every change is built and tested on Windows and Linux, and a version tag
+drafts the release (DEVELOPING.md, "Building on GitHub").
+
+1. **You: buy the domains.** threeward.com and threeward.co.uk were still free on 12 December
+   2026: about $10.50 and $5-6 a year at cost price. Cloudflare Registrar sells at cost, and its
+   free Email Routing sends mail for an address like you@threeward.com on to your Gmail. That
+   gives the Store's Company account the email on your own domain it needs. threeward.app (about
+   $14 a year) is optional.
+2. **You, then Run: put the website on the domain.** First verify the domain at
+   https://github.com/settings/pages ("Add a domain"), so nobody else can point GitHub Pages at
+   it. Then `launch.ps1 domain threeward.com`: the first time it lists the DNS records to add at
+   your registrar - at Cloudflare, set each to "DNS only" (the grey cloud), or the domain points at
+   Cloudflare instead of GitHub and GitHub cannot make its HTTPS certificate. Once they are in, run
+   it again and it moves the site to https://threeward.com and turns on HTTPS. From then `security.txt` counts too. Its `Expires` line (1 December 2027)
+   must be moved on once a year.
+3. **You: rewrite the home page in your own words.** `index.md` is a stand-in made from README.md,
+   facts only. On Hacker News, AI-written copy gets mocked.
+4. **You: submit to AlternativeTo now**, because its free queue takes months: an alternative to
+   KeePass, KeePassXC, Bitwarden and 1Password, on Windows and Linux.
+5. **You: the trade mark.** Search the registers yourself first - the UK register
+   (https://trademarks.ipo.gov.uk/ipo-tmtext), TMview (https://www.tmdn.org/tmview/) and WIPO
+   (https://branddb.wipo.int/) - then have a trade mark attorney search classes 9 and 42. Filing
+   online with the UK IPO costs £205 for one class and £60 for each more: £265 for both.
+6. **You: the Store account.** Email `reportapp@microsoft.com` first: Individual or Company (see
+   Part 1). A Company account is free since May 2026, and needs a D-U-N-S number (free; or upload
+   business documents instead, which is slower) and the email from step 1. Start at
+   https://storedeveloper.microsoft.com, then reserve the name **Threeward**.
+7. **You: test the Store package** on a spare Windows account, never against your real vault.
+   Switch Developer Mode on once (Settings → System → For developers), build it with
+   `powershell -File packaging\windows\make-msix.ps1`, install the unpacked copy with
+   `Add-AppxPackage -Register dist\msix\AppxManifest.xml`, check the TPM and the USB stick work
+   inside the package - nobody has documented that - then uninstall and reinstall.
+8. **Run: the Store package with your Store identity.**
+   `launch.ps1 store "<Name>" "<Publisher>" "<PublisherDisplayName>"`, with the three values
+   Partner Center shows under Product identity. They must match exactly, or the upload is
+   refused.
+9. **You: the first Store submission**, by hand - the Store's tools can only update an app once it
+   is live. Upload the package, then: pricing and availability (free; tick "third-party purchase"
+   for the licence, and put the price in the description), the age-rating questionnaire, the
+   listing text, screenshots taken with `--allow-screen-capture`, the privacy page
+   (https://threeward.com/PRIVACY.html), why it needs the `runFullTrust` capability, and
+   certification notes that walk testers through having no stick and no TPM. Submit; expect
+   about a week the first time. Later updates can be automated with Microsoft's `msstore` tool,
+   but only with an Entra app, which needs the Company account.
+10. **You: before selling** - a Paddle account (it is the seller, and handles the VAT), and your
+    name, a geographic address and an email on the website (decision 5).
+11. **Run: `launch.ps1 winget`**, once a release is published. Komac (`winget install
+    RussellBanks.Komac`) writes the winget manifest from the installer, shows it, then asks Submit,
+    Edit or Exit: only Submit opens the pull request on microsoft/winget-pkgs, from your GitHub
+    account. The first
+    time, comment `@microsoft-github-policy-service agree` on that pull request to sign Microsoft's
+    licence agreement. For later versions the same command sends an update.
+12. **You: the launch posts**, in your own words, in the places in
+    [Where to launch](#where-to-launch-and-each-places-rules): Show HN, r/software, Softpedia,
+    MajorGeeks and Neowin in launch week.
+13. **You: apply for free code signing** at https://signpath.org/apply, once the launch has
+    brought some users. The conditions: an open source licence and public code (done), already
+    released (done), two-factor sign-in on GitHub and on SignPath, every release approved by you,
+    and a "Code signing policy" on the home page and the download page. Two doubts, so say them
+    plainly in the application: they ask for **an established user base**, and Threeward is new;
+    and their terms rule out commercial dual-licensing, while Threeward sells a licence that
+    unlocks features in the same GPL code - ask whether that is all right. Once accepted: in
+    SignPath, add the two artifact configurations in `packaging/signpath/` (slugs `app` and
+    `installer`) and a signing policy called `release-signing`, link the "GitHub.com" trusted
+    build system and install the SignPath GitHub app. Then, in this repository:
+
+    ```powershell
+    gh variable set SIGNPATH_ORGANIZATION_ID --body "<organization id>"
+    gh variable set SIGNPATH_PROJECT_SLUG --body "<project slug>"
+    gh secret set SIGNPATH_API_TOKEN
+    ```
+
+    and add this to `index.md`:
+
+    ```markdown
+    ## Code signing policy
+
+    Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+
+    - Committers, reviewers and approvers: [AsserAl1012](https://github.com/AsserAl1012)
+    - Privacy policy: [PRIVACY.md](PRIVACY.md). This program will not transfer any information to
+      other networked systems unless specifically requested by the user or the person installing
+      or operating it.
+    ```
+
+    From the next release on, the build asks SignPath to sign the app and the installer, and
+    waits for you to approve each. Its draft release notes start with a link to that "Code
+    signing policy", which SignPath wants on every download page too.
+
+**Every release:** `launch.ps1 release <version>` when the next version is ready. GitHub builds
+the downloads from the tag and drafts the release; write the notes, check the files, publish,
+then `launch.ps1 winget`.
+
+GitHub Pages is not meant for running a shop, so the website links to Paddle's checkout rather
+than taking payments itself - the usual way for an open source project.
