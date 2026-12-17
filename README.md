@@ -150,7 +150,8 @@ On Windows and Linux:
 - copy a username, email or password, marked as a secret so clipboard history leaves it out,
   and wiped 20 seconds later - only if it is still what Threeward put there (the Linux terminal
   app cannot mark its copies)
-- lock on demand, and lock itself after 5 minutes idle
+- lock on demand, lock itself after 5 minutes idle, and lock the moment the stick is pulled out
+  or the screen locks
 - make a strong password with one button
 - talk to screen readers (on Linux only from X11 - the manual says what that costs)
 - replace a lost, stolen or broken stick: new keys, new words, old stick dead (the window apps)
@@ -169,7 +170,6 @@ On Linux:
   instead when a screen reader is on, and it says so)
 - one settings file for both, `~/.config/threeward/config.toml`, with every setting explained -
   times, the clipboard, the password maker, the PIN's length, the look, and the protections
-- lock when the stick is pulled out, and when the desktop locks the screen
 - hide its memory from your other programs, leave no crash dumps, and block its own network access -
   the manual says plainly what these do not cover
 - speak to the TPM itself, with no other program in between; without a TPM, keep the secret in a
