@@ -31,7 +31,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { background: var(--void); color-scheme: dark; }
+html { background: var(--void); color-scheme: dark; scroll-padding-top: 80px; }   /* the sticky top bar never covers a jump */
 body {
   margin: 0;
   color: var(--text);
@@ -78,7 +78,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.2; le
 .lead { font-size: 19px; color: var(--muted); max-width: 62ch; margin: 0 0 40px; }
 .muted { color: var(--muted); }
 code, kbd { font-family: var(--mono); font-size: .88em; background: var(--raised); border: 1px solid var(--hair);
-            border-radius: 3px; padding: 1px 6px; }
+            border-radius: 3px; padding: 1px 6px; overflow-wrap: anywhere; }   /* long code never widens a phone page */
 
 .btn {
   display: inline-flex; align-items: center; gap: 10px;
@@ -187,8 +187,9 @@ code, kbd { font-family: var(--mono); font-size: .88em; background: var(--raised
 .feature h3 { font-size: 19px; margin: 14px 0 6px; }
 .feature p { margin: 0; color: var(--muted); font-size: 16px; }
 .feature svg { width: 28px; height: 28px; color: var(--brass); }
-.feature .tag { display: inline-block; font: 600 12px var(--ui); letter-spacing: .8px; text-transform: uppercase;
-                color: var(--muted); border: 1px solid var(--hair-strong); border-radius: 3px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
+/* "Windows" / "Linux": its own line under the title, so it never wraps half-way */
+.feature .tag { display: table; margin-top: 8px; font: 600 12px var(--ui); letter-spacing: .8px; text-transform: uppercase;
+                color: var(--muted); border: 1px solid var(--hair-strong); border-radius: 3px; padding: 1px 7px; }
 
 /* ---- honest limits ---- */
 
@@ -260,11 +261,16 @@ code, kbd { font-family: var(--mono); font-size: .88em; background: var(--raised
   .limits { grid-template-columns: 1fr; }
   .lock { max-width: 380px; }
 }
+@media (max-width: 480px) {
+  .top nav a.gh { display: none; }   /* it is in the footer too: the menu then fits one row on a phone */
+}
 @media (max-width: 620px) {
   body { font-size: 16px; }
   .section { padding: 64px 0; }
   .hero { padding: 44px 0 64px; }
   .guards, .features, .steps { grid-template-columns: 1fr; }
   .recovery { grid-template-columns: 1fr; }
-  .top nav a { padding: 6px 7px; font-size: 14px; }
+  html { scroll-padding-top: 116px; }
+  .top nav { width: 100%; margin: 0 -7px; }
+  .top nav a { padding: 6px 7px; font-size: 14px; white-space: nowrap; }
 }

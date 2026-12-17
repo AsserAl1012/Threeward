@@ -91,9 +91,10 @@ Sources: [how packaged apps see AppData](https://learn.microsoft.com/en-us/windo
   profession". Selling a licence is trade, so a **Company account is probably required**. The
   App Developer Agreement (section 2) makes the choice a formal statement: "By choosing an
   Individual or Company account type during the Store Account sign-up process, you thereby
-  declare such status." Store policy 10.14 says the same, and adds that a publisher name that
-  sounds like a business needs a Company account - so an Individual account publishes under
-  your own name, not "Threeward".
+  declare such status." Store policy 10.14 says the same, and adds that a Company account is needed if a
+  reasonable consumer would take the app's name or the publisher name for a business - so an
+  Individual account publishes under your own name, and even the app name "Threeward" could be
+  questioned *(unconfirmed)*.
 - A second reason: policy 10.8.3 says Individual accounts cannot require "financial
   information", and lists "passwords" and "recovery phrases". It is aimed at banking and crypto
   apps, but a reviewer could apply it to a password manager *(unconfirmed)*.
@@ -115,7 +116,7 @@ What a Company account needs, as a UK sole trader:
 |---|---|
 | Registration | Free (since May 2026) |
 | A D-U-N-S number | Free option exists |
-| An email on your own domain — Gmail is not accepted | A domain, about £10 a year. **The only unavoidable cost in this plan.** One of the Threeward domains (see [The name](#the-name--decided-threeward)) covers it. |
+| An email on your own domain — Gmail is not accepted | A domain, about £10 a year. **Only needed for a Company account.** One of the Threeward domains (see [The name](#the-name--decided-threeward)) covers it. |
 | Phone, address and email shown publicly (EU rules) | A P.O. box or voicemail number is accepted |
 
 Always start at **storedeveloper.microsoft.com**. Other routes still show the old paid sign-up.
@@ -317,8 +318,9 @@ known until the attorney's search below.
   and its shortcuts. On Linux the programs are `threeward` and `threeward-gui`.
 - **Kept from the old name on purpose, so nothing breaks:** the PassVault folder on every
   stick, `%USERPROFILE%\PassVault` on Windows, and the markers in the licence text.
-- **Register the domains now.** threeward.com, threeward.app and threeward.co.uk were all free
-  on 4 December 2026. One of them also gives the email address the Company account needs.
+- **Domains: not for now** (13 December 2026) - the GitHub Pages site is the website.
+  threeward.com, threeward.app and threeward.co.uk were all free on 4 December 2026; one would also
+  give the email a Company account needs (checklist, step 1).
 - **Before filing a UK trade mark**, have a trade mark attorney search classes 9 (software)
   and 42 (software services). Then file with the UKIPO.
 - **The GitHub repository** is renamed: `github.com/AsserAl1012/Threeward` (2026-12-04). GitHub
@@ -332,7 +334,7 @@ known until the attorney's search below.
 |---|---|---|
 | 1 | **Open source?** | **Decided: yes, GPL-3.0, from 1.1.0.** Like KeePassium: the licence sells the paid features and support. It opens the NLnet audit grant, GitHub Sponsors, maybe free signing (SignPath), and most of the channels above. |
 | 2 | **Rename?** | **Decided: Threeward.** No domain for now (13 December 2026): the GitHub Pages site is the website. Have a trade mark attorney search classes 9 and 42 before filing. |
-| 3 | **Company Store account?** | **Still yours.** A Company account needs an email on your own domain, so without a domain only an Individual account is possible - and choosing it declares that the Store distribution is not part of a trade. See [The account](#the-account-individual-or-company--still-your-decision). |
+| 3 | **Company Store account?** | **Decided: Individual, under your own name** (17 December 2026) - without a domain a Company account is not possible, and choosing Individual declares that the Store distribution is not part of a trade. See [The account](#the-account-individual-or-company--still-your-decision). **The Store is on hold** for now: the sign-up needs the ID and selfie check. |
 | 4 | **Price** | **Decided: £25**, once. |
 | 5 | **Your address on the website** | **Still yours.** It is the law's requirement, not Microsoft's. |
 
@@ -371,12 +373,14 @@ newest release by themselves.
 3. **Done: the home page** (13 December 2026). Change `index.md` whenever you like; the other
    pages are the documents themselves.
 4. **You: submit to AlternativeTo now**, because its free queue takes months: an alternative to
-   KeePass, KeePassXC, Bitwarden and 1Password, on Windows and Linux.
+   KeePass, KeePassXC, Bitwarden and 1Password, on Windows and Linux. Every field to paste, the
+   icon and what the paid "Priority review" is: `packaging/listings/alternativeto.md`.
 5. **You: the trade mark.** Search the registers yourself first - the UK register
    (https://trademarks.ipo.gov.uk/ipo-tmtext), TMview (https://www.tmdn.org/tmview/) and WIPO
    (https://branddb.wipo.int/) - then have a trade mark attorney search classes 9 and 42. Filing
    online with the UK IPO costs £205 for one class and £60 for each more: £265 for both.
-6. **You: the Store account** - Individual or Company, decided once and for good (see
+6. **On hold (17 December 2026) - You: the Store account**, when you are ready for the ID and selfie
+   check. Individual, under your own name (decision 3). Individual or Company is decided once and for good (see
    [The account](#the-account-individual-or-company--still-your-decision) in Part 1). A Company
    account needs a domain's email (step 1), and a D-U-N-S number or business documents. Start at
    https://storedeveloper.microsoft.com, then reserve the name **Threeward**.
