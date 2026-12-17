@@ -137,7 +137,7 @@ description: Threeward opens your passwords only when your USB stick, your PC's 
 <div class="card feature">
 <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="12" width="16" height="12" rx="2"/><path d="M10 12V8.5a4 4 0 0 1 8 0V12M14 17v2"/></svg>
 <h3>Locks itself</h3>
-<p>After 5 minutes without use, with a countdown you can see. On Linux, also the moment you pull out the stick or lock the screen.</p>
+<p>After 5 minutes without use, with a countdown you can see - and the moment you pull out the stick or lock the screen.</p>
 </div>
 <div class="card feature">
 <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h18M5 14h18M5 20h10"/><path d="M20 18l1.2 2.6L24 21.8l-2.8 1.2L20 25.6l-1.2-2.6-2.8-1.2 2.8-1.2Z"/></svg>
