@@ -102,7 +102,7 @@ count down at you, and never make itself worse to push you into paying.
 
 ## What buying gets you
 
-**One payment of £25.** Not a subscription. It buys the paid features and support:
+**One payment of £5, including VAT** - about the price of a coffee - or more if you like. Not a subscription. It buys the paid features and support:
 
 - Your name in the app, because you own it
 - Auto-type, when it exists - one key types your login into any window

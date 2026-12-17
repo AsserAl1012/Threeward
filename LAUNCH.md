@@ -8,8 +8,9 @@ Researched September 2026, then fact-checked: 86 claims confirmed, none disprove
 uncertain. Prices, fees and rules change, so check the linked source before acting on any
 number. Anything marked *(unconfirmed)* is a best reading of thin evidence.
 
-Updated 4 December 2026 with the decisions made since, and 13 December 2026 with the website, the
-automatic builds and one launch checklist - [The launch checklist](#the-launch-checklist), at the end.
+Updated 4 December 2026 with the decisions made since, 13 December 2026 with the website, the
+automatic builds and one launch checklist - [The launch checklist](#the-launch-checklist), at the end
+- and 17 December 2026 with the Store account, the £5 price and the tip jar.
 
 ---
 
@@ -22,9 +23,9 @@ automatic builds and one launch checklist - [The launch checklist](#the-launch-c
   AppData, and the TPM key now lives inside `machine.pvm`, so a Store uninstall loses nothing.
 - **The PIN is fixed** (1.0.2): the PC's chip now checks it and counts wrong guesses, so
   someone with the PC and stick together can no longer try every PIN in a few hours.
-- **Three of the five decisions are made** (1.1.0): open source under GPL-3.0, the new name
-  Threeward, and a £25 licence. **Two are still yours**: the Company Store account, and your
-  address on the website. Both are listed at the end.
+- **Four of the five decisions are made**: open source under GPL-3.0 and the new name Threeward
+  (1.1.0), an Individual Store account, and a £5 licence (17 December 2026; it was £25). **One is
+  still yours**: your address on the website. It is listed at the end.
 - **Linux is new in 1.1.0**: a terminal app and a window app, in one download that needs
   nothing else installed. It widens who can use Threeward.
 
@@ -49,7 +50,7 @@ automatic builds and one launch checklist - [The launch checklist](#the-launch-c
   install with no warning. This only works while the Store app is **free** — so sell the
   licence ourselves.
 - **Selling the licence outside the Store is allowed.** Microsoft takes nothing. We tick the
-  "third-party purchase" box in Partner Center and put the price in the Store description.
+  "third-party purchase" box in Partner Center and put the price range in the Store description.
 - winget users get the Store build too, through winget's built-in Store source.
 
 Sources: [signing options](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options),
@@ -202,7 +203,7 @@ do similar things, but you have to know how to set them up. Threeward does it wi
 keeps a spare copy automatically, and has a 12-word way back in. Do not claim it is the only
 tool that can do this.
 
-### Price — decided: £25
+### Price — decided: £5, the price of a coffee
 
 | Product | Price |
 |---|---|
@@ -215,18 +216,33 @@ tool that can do this.
 | KeePassXC | free |
 | Lifetime licences elsewhere | $80–125 (Strongbox, KeePassium, Sticky Password) |
 
-**Decided: £25 at launch**, once — the top of the suggested £19–25 band, pitched as "less than
-one year of 1Password — once". Raise to £29–39 after an outside security review, or once it has
-a reputation. Not below £10: that reads as low value. Stay away from "lifetime deal" resale
-sites: they anchor the price low (Enpass's lifetime licence is resold there for about $25).
+**Decided on 17 December 2026: £5, once — "about the price of a coffee" — and buyers may pay
+more if they like.** It replaces the £25 decided on 4 December: you wanted it cheaper and closer
+to a donation, and a coin toss picked £5 over £10. The September advice was "not below £10: that
+reads as low value"; a coffee-priced licence trades that for more people paying something. What
+£5 leaves you is under [Taking payment](#taking-payment-from-the-uk). Stay away from "lifetime
+deal" resale sites all the same.
 
 Only about 1 in 5 password-manager users pays for one, and the free version is complete, so
-do not plan on large numbers. The price band is a judgement: nobody publishes how many people
+do not plan on large numbers. The price is a judgement: nobody publishes how many people
 buy a one-time licence for a new, unaudited app.
 
-**Always describe the licence as buying the paid features and support — never as a donation or
-"supporting the developer".** Paddle's rules ban donations, and the Store's purchase rules point
-the same way. Donations, if you want them, go through Ko-fi or GitHub Sponsors instead.
+**It is still a sale, not a donation.** The buyer gets something back - the licence - so in law,
+for VAT and under the shops' rules, it is a purchase. So:
+
+- On the checkout and the website, call it a licence, and say the price includes VAT. "Pay more if
+  you like" is Polar's own "pay what you want"; "about the price of a coffee" should be fine, but
+  show Polar the exact wording when you ask about email help. "Donation", "tip" and "supporting
+  the developer" are not fine. Paddle and
+  Polar both ban selling donations (Paddle's acceptable use policy, 13 April 2026; Polar's, in
+  force from 1 October 2026), and the Store's purchase rules point the same way.
+- **Real donations** — money with nothing given back — go in a separate tip jar: GitHub Sponsors
+  (no fee from personal accounts; it needs a W-8BEN tax form, two-step login and Stripe) or Ko-fi
+  (no Ko-fi fee on one-off tips in its "Free" mode, but PayPal or Stripe still take about 3% + 30
+  cents; new creators start in "Standard", which takes 5%, so switch it off under Settings >
+  Payment). Give nothing back for them but thanks: a reward turns a donation into a sale, and then
+  you are the seller, with EU VAT due from the first EU sale. Tips are still taxable income: count
+  them with licence sales.
 
 ### Trust is the real barrier
 
@@ -281,21 +297,35 @@ doing early.**
 - **Always sell through a "merchant of record".** They are legally the seller, and handle UK
   and EU VAT. Selling direct — your own Stripe, or a Ko-fi shop — makes you responsible for
   EU VAT from the very first sale.
-- **Paddle** is the best fit: UK-based, 5% + 50 cents a sale, takes sole traders, handles all
-  the tax. **Stripe Managed Payments** is slightly cheaper for UK cards, but has an
-  eligibility review and shows "LINK.COM" on buyers' statements.
-- On a £20 sale you keep about **£15**; on the £25 licence, about **£19** from a UK buyer, once
-  VAT and the fee are taken off.
+- **Polar** (polar.sh) fits the £5 licence best (checked 17 December 2026): it is the seller of
+  record, shows the price with VAT inside for UK and EU buyers, has "pay what you want" with a
+  minimum built in (set it to £5), makes licence keys, and pays out to UK individuals. Fee: 5% + 50
+  cents, plus 1.5% for cards issued outside the US. Each payout also costs 0.25% + 25 cents, plus
+  0.25% for a UK bank, plus $2 if nothing was paid out in the 30 days before; you can withdraw from
+  $15, so take the money out rarely. Before launch, ask Polar two things: whether it is registered
+  for UK VAT (it says it handles tax "worldwide" and shows an EU VAT number, but no UK one), and
+  whether "email help" as a licence perk is fine - its rules ban selling support services.
+- **Paddle** is a close second. At its standard fee it leaves you about 8p more per sale than
+  Polar, but for prices under $10 it asks you to contact it for special pricing, so its fee on £5
+  is not known until you ask. It takes sole traders and handles all the tax, but has no "pay what
+  you want": offer fixed £5 and £10 prices instead. Gumroad allows the word "donation" but keeps
+  about a quarter of £5 and adds VAT on top. Lemon Squeezy is closing: no new sellers since 16
+  November 2026.
+- On the £5 licence you keep about **£3.45** on Polar from a UK buyer, once VAT (83p) and the sale
+  fee are taken off (before its payout fees), and about £3.53 on Paddle at its standard fee; about
+  £7.30–7.45 on £10. (50 cents taken as about 39p, at $1 = 78.3p on 17 December 2026.)
 - **Licences are emailed by hand.** Threeward's licence is signed and checked offline, and no
   payment service can make one without a server. So: the sale email arrives, run LicenceMaker,
   email the licence back. That is fine at small numbers.
-- **Donations:** Ko-fi — switch off its default 5% fee in settings. GitHub Sponsors takes
-  nothing, and needs open source — which Threeward now is.
+- **Donations:** a separate tip jar, with nothing given back - see
+  [the price](#price--decided-5-the-price-of-a-coffee).
 
 UK basics ([GOV.UK](https://www.gov.uk/guidance/tax-free-allowances-on-property-and-trading-income)):
 
-- Nothing to register until sales pass **£1,000 in a tax year** (6 April to 5 April). Then
-  register for Self Assessment. Keep a simple log of sales from the first one anyway.
+- Nothing to register until licence sales and tips **together** pass **£1,000 in a tax year**
+  (before costs; 6 April to 5 April) - HMRC treats money given to support a business as trading
+  income. Then register for Self Assessment by 5 October after that tax year. Keep a simple log of
+  sales and tips from the first one anyway.
 - VAT registration only above **£90,000** a year.
 - The ICO data protection fee: probably exempt if buyer details are only used for the sale.
   Run the ICO's online checker.
@@ -335,7 +365,7 @@ known until the attorney's search below.
 | 1 | **Open source?** | **Decided: yes, GPL-3.0, from 1.1.0.** Like KeePassium: the licence sells the paid features and support. It opens the NLnet audit grant, GitHub Sponsors, maybe free signing (SignPath), and most of the channels above. |
 | 2 | **Rename?** | **Decided: Threeward.** No domain for now (13 December 2026): the GitHub Pages site is the website. Have a trade mark attorney search classes 9 and 42 before filing. |
 | 3 | **Company Store account?** | **Decided: Individual, under your own name** (17 December 2026) - without a domain a Company account is not possible, and choosing Individual declares that the Store distribution is not part of a trade. See [The account](#the-account-individual-or-company--still-your-decision). **The Store is on hold** for now: the sign-up needs the ID and selfie check. |
-| 4 | **Price** | **Decided: £25**, once. |
+| 4 | **Price** | **Decided: £5, once — about the price of a coffee, pay more if you like** (17 December 2026; was £25). A sale, not a donation; real donations go in a separate tip jar. |
 | 5 | **Your address on the website** | **Still yours.** It is the law's requirement, not Microsoft's. |
 
 ## The launch checklist
@@ -347,8 +377,8 @@ costs money, needs your identity or needs your own words. To see what is done so
 powershell -File packaging\launch.ps1
 ```
 
-**Already done:** the PIN fix and the Store changes (1.0.2); open source, the name and the price
-(1.1.0); the privacy page and the security policy; version 1.2.0, released on GitHub on 12
+**Already done:** the PIN fix and the Store changes (1.0.2); open source and the name (1.1.0); the
+£5 price (17 December 2026); the privacy page and the security policy; version 1.2.0, released on GitHub on 12
 December 2026. **The website** is at https://asseral1012.github.io/Threeward/. GitHub Pages builds
 it from this repository: the home page is `index.md`, and every other page is one of the
 repository's own documents, so the site never says something the repository does not.
@@ -395,14 +425,22 @@ newest release by themselves.
    refused.
 9. **You: the first Store submission**, by hand - the Store's tools can only update an app once it
    is live. Upload the package, then: pricing and availability (free; tick "third-party purchase"
-   for the licence, and put the price in the description), the age-rating questionnaire, the
+   for the licence, and put the price range in the description as plain text with no web address,
+   e.g. "Free. Optional one-time licence, £5 or more, bought on our website through Polar."), the age-rating questionnaire, the
    listing text, screenshots taken with `--allow-screen-capture`, the privacy page
    (https://asseral1012.github.io/Threeward/PRIVACY.html), why it needs the `runFullTrust` capability, and
    certification notes that walk testers through having no stick and no TPM. Submit; expect
    about a week the first time. Later updates can be automated with Microsoft's `msstore` tool,
    but only with an Entra app, which needs the Company account.
-10. **You: before selling** - a Paddle account (it is the seller, and handles the VAT), and your
-    name, a geographic address and an email on the website (decision 5).
+10. **You: before selling** - ask Polar whether it is registered for UK VAT, and whether "email
+    help" and the "price of a coffee" wording are fine. Then a Polar account with the licence at
+    "pay what you want, at least £5". Or Paddle, with fixed £5 and £10 prices, after contacting it
+    (£5 is under $10) - then change "or more if you like" on the website, LICENCE.md, MANUAL.md and
+    the app's licence window to "or £10 if you like". Either shop is the seller and handles the VAT.
+    Check in its dashboard how long after a sale you can still refund: LICENCE.md promises a refund
+    with no time limit. Then a GitHub Sponsors or Ko-fi tip jar if you want one (add it to
+    PRIVACY.md's "Outside Threeward" list when it goes on the website); and your name, a
+    geographic address and an email on the website (decision 5).
 11. **Run: `launch.ps1 winget`**, once a release is published. Komac (`winget install
     RussellBanks.Komac`) writes the winget manifest from the installer, shows it, then asks Submit,
     Edit or Exit: only Submit opens the pull request on microsoft/winget-pkgs, from your GitHub
@@ -450,5 +488,5 @@ newest release by themselves.
 the downloads from the tag and drafts the release; write the notes, check the files, publish,
 then `launch.ps1 winget`.
 
-GitHub Pages is not meant for running a shop, so the website links to Paddle's checkout rather
+GitHub Pages is not meant for running a shop, so the website links to the shop's checkout (Polar or Paddle) rather
 than taking payments itself - the usual way for an open source project.

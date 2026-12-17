@@ -25,7 +25,7 @@ Don't advertise on your profile or ask for likes.
 
 **Source code (Open Source):** https://github.com/AsserAl1012/Threeward - licence **GPL-3.0**
 
-**Cost:** Free. (When the £25 licence goes on sale, change it to "Free with limited functionality
+**Cost:** Free. (When the £5 licence goes on sale, change it to "Free with limited functionality
 (Freemium)", pay once - their rule for apps with a paid edition.)
 
 **Platforms:** Windows, Linux. Not Mac, not iPhone: those don't exist.
