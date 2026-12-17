@@ -823,7 +823,7 @@ it. The terms are in [LICENSE](https://github.com/AsserAl1012/Threeward/blob/mai
 12 words, backups, re-keying, importing from other password managers — none of that ever
 costs money.
 
-**A licence is one payment of £25.** Not a subscription. It buys the paid features and support:
+**A licence is one payment of £5, including VAT** — about the price of a coffee — or more if you like. Not a subscription. It buys the paid features and support:
 
 - your name in the app, because you own it
 - auto-type, more than one vault, the browser extension and sync — each as it is built

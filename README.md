@@ -9,7 +9,7 @@ lose the stick, a **12-word phrase** gets everything back.
 Nothing is ever sent anywhere. No account, no cloud, no telemetry.
 
 **Free and open source** under the [GPL-3.0](LICENSE), from version 1.1.0. The free version is
-complete. A one-time licence (£25) buys the paid features and support. Threeward has **not had
+complete. A one-time licence (£5, about the price of a coffee) buys the paid features and support. Threeward has **not had
 an independent security audit yet**.
 
 > Threeward was called PassVault up to version 1.0.2. It still keeps its files in a folder
