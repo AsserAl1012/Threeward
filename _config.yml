@@ -5,15 +5,10 @@
 # your own domain later.
 title: Threeward
 description: Your passwords, opened only with your USB stick, your PC's security chip and your PIN.
-# Minima loads nothing from anywhere else - no web fonts, no scripts - so visiting the site tells
-# nobody but GitHub. (Cayman loads Google Fonts; Primer a script from a CDN.)
-theme: minima
-header_pages:   # the menu at the top
-  - MANUAL.md
-  - DESIGN.md
-  - PRIVACY.md
-  - SECURITY.md
-github_username: AsserAl1012   # a link in the footer
+# Its own design, in the app's colours: _layouts/ and assets/css/threeward.css. No theme, so nothing is
+# loaded from anywhere else - no web fonts, no scripts - and visiting the site tells nobody but GitHub.
+# The download buttons on the home page find the newest release by themselves (site.github).
+theme: null
 
 include:
   - .well-known   # security.txt - folders starting with a dot are left out unless named here
