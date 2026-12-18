@@ -187,7 +187,7 @@ jobs:
   # here. Its tests read the same tests/vectors.json and fixture vault the C# tests read, so the two
   # cannot drift apart unnoticed.
   ios:
-    runs-on: macos-15
+    runs-on: macos-15-intel   # the Apple-chip Macs (macos-15) were out of capacity: the job was never picked up
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
