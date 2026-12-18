@@ -1,7 +1,7 @@
 <Project>
   <!-- The version of every program, in one place. The installer has its own copy: installer/PassVault.iss. -->
   <PropertyGroup>
-    <Version>1.2.1</Version>
+    <Version>1.2.2</Version>
     <!-- Just "1.2.0" as the product version, not "1.2.0+<commit>": code signing (SignPath) checks it
          against the version being released. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
