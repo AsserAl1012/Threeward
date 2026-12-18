@@ -236,6 +236,21 @@ public class UsbTests : IDisposable
 
     // ---- finding sticks ----
 
+    /// <summary>
+    /// An external USB hard drive counts as a stick on Windows, though Windows calls it "fixed". The
+    /// disk inside the PC, also "fixed", never may - nor anything the bus question cannot answer.
+    /// </summary>
+    [Fact]
+    public void The_disk_inside_the_PC_is_never_a_stick()
+    {
+        var system = Path.GetPathRoot(Environment.SystemDirectory)!;   // C:\ on Windows
+
+        Assert.False(UsbDetect.IsOnUsb(system));
+        if (OperatingSystem.IsWindows()) Assert.False(UsbDetect.IsStick(system, DriveType.Fixed));
+        Assert.False(UsbDetect.IsOnUsb(@"\\nas\share"));
+        Assert.False(UsbDetect.IsOnUsb("Q:\\"));   // no such drive
+    }
+
     [Fact]
     public void Finding_sticks_does_not_blow_up_on_this_machine()
     {

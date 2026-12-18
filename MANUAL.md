@@ -64,7 +64,9 @@ the packet, works on both).
 ## What you need
 
 - **A USB stick.** Any one. It does not need to be special, encrypted or expensive. Threeward
-  uses about 50KB of it and leaves everything else on it alone.
+  uses about 50KB of it and leaves everything else on it alone. An SD card, or an external USB
+  hard drive or SSD, works as well — anything you can carry away from the PC. The disk inside
+  the PC never counts.
 - **A pen and paper**, for the 12 words. Not a photo, not a note on your phone — paper.
 
 **On Windows:** Windows 10 or 11. Nothing else.
