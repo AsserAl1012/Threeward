@@ -183,6 +183,20 @@ jobs:
           path: dist/threeward-*-linux-x64.tar.gz
           if-no-files-found: error
 
+  # The iPhone app's format code (ios/PassVaultKit), built and tested on GitHub's Macs - there is no Mac
+  # here. Its tests read the same tests/vectors.json and fixture vault the C# tests read, so the two
+  # cannot drift apart unnoticed.
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - name: Build and test the format code
+        working-directory: ios/PassVaultKit
+        run: swift test
+
   # The website: the same build GitHub Pages runs, so a page that would not build is caught here.
   site:
     runs-on: ubuntu-24.04
