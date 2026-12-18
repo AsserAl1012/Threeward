@@ -3,7 +3,7 @@
 **Threeward collects nothing.** No account, no telemetry, no network. Your passwords stay on
 your USB stick and on the PCs you set up, and nowhere else.
 
-Last changed 4 December 2026. This covers Threeward 1.1.0 and later, on Windows and Linux.
+Last changed 17 December 2026. This covers Threeward 1.1.0 and later, on Windows and Linux.
 Threeward was called PassVault up to version 1.0.2.
 
 ---
@@ -63,7 +63,7 @@ recordings and screen sharing, so a password on screen does not end up in a reco
 
 You never have to. The free version is complete.
 
-If you do buy one (£25, once), the payment is handled by the **seller of record**: a company
+If you do buy one (£5 or more, once), the payment is handled by the **seller of record**: a company
 that is legally the seller, and takes care of the card payment and the tax. Their own privacy
 policy is shown when you pay. I never see your card details.
 
