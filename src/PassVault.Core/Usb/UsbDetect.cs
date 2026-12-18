@@ -16,7 +16,7 @@ public sealed record UsbStick(string Root, string Label, long FreeBytes)
 public static class UsbDetect
 {
     /// <summary>
-    /// Every removable drive Windows can read. A stick whose filesystem Windows cannot read -
+    /// Every stick Windows can read - see IsStick. A stick whose filesystem Windows cannot read -
     /// a Linux drive, say - has no drive letter and will not show up here at all.
     /// </summary>
     public static List<UsbStick> Find()
@@ -64,18 +64,49 @@ public static class UsbDetect
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries).ToList();
 
     /// <summary>
-    /// Windows says which drives are removable. Linux does not, reliably - but desktops mount USB
-    /// sticks under /media/you (Ubuntu, Debian) or /run/media/you (Fedora, Arch), and that is what
-    /// their file managers show as removable, so that is what counts here. Except a disc (CD, DVD,
-    /// an installer's ISO): mounted there too, it was offered as an empty stick to set up.
+    /// Windows says which drives are removable - but an external USB hard drive or SSD says "fixed",
+    /// as the disk inside the PC does, and was never offered although it is carried like a stick. So
+    /// a fixed drive counts when Windows says it is on USB. Linux does not say which drives are
+    /// removable, reliably - but desktops mount USB sticks and drives under /media/you (Ubuntu,
+    /// Debian) or /run/media/you (Fedora, Arch), and that is what their file managers show as
+    /// removable, so that is what counts here. Except a disc (CD, DVD, an installer's ISO): mounted
+    /// there too, it was offered as an empty stick to set up.
     /// </summary>
     public static bool IsStick(string root, DriveType type)
     {
-        if (OperatingSystem.IsWindows()) return type == DriveType.Removable;
+        if (OperatingSystem.IsWindows())
+            return type == DriveType.Removable || (type == DriveType.Fixed && IsOnUsb(root));
 
         var user = Environment.UserName;
         return type != DriveType.CDRom && (root.StartsWith($"/media/{user}/") || root.StartsWith($"/run/media/{user}/"));
     }
+
+    /// <summary>
+    /// Whether Windows reaches this drive's disk over USB: IOCTL_STORAGE_QUERY_PROPERTY's bus type,
+    /// which needs no admin rights and takes well under a millisecond. Anything it cannot answer
+    /// counts as not on USB, so an internal disk is never offered as a stick.
+    /// </summary>
+    public static bool IsOnUsb(string root)
+    {
+        if (!OperatingSystem.IsWindows() || root.Length < 2 || root[1] != ':') return false;
+
+        using var volume = CreateFile($@"\\.\{root[..2]}", 0, 3 /* share read and write */, IntPtr.Zero, 3 /* open existing */, 0, IntPtr.Zero);
+        if (volume.IsInvalid) return false;
+
+        var query = new int[3];   // StorageDeviceProperty, PropertyStandardQuery, no extra parameters
+        var descriptor = new byte[1024];
+        return DeviceIoControl(volume, 0x2D1400 /* IOCTL_STORAGE_QUERY_PROPERTY */, query, 12, descriptor, descriptor.Length, out var got, IntPtr.Zero)
+               && got >= 32
+               && BitConverter.ToInt32(descriptor, 28) == 7;   // STORAGE_DEVICE_DESCRIPTOR.BusType == BusTypeUsb
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(
+        string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool DeviceIoControl(Microsoft.Win32.SafeHandles.SafeFileHandle device, uint code, int[] input, int inputSize,
+                                               byte[] output, int outputSize, out int returned, IntPtr overlapped);
 
     /// <summary>The plugged-in stick that has a vault on it, if there is exactly one.</summary>
     public static UsbStick? FindTheSetUpOne()

@@ -331,7 +331,10 @@ Both need the user in the `tss` group to reach the chip, and wl-clipboard (Wayla
 | `~/.config/threeward/config.toml` (`$XDG_CONFIG_HOME`) | The settings, if you made the file. `PASSVAULT_CONFIG` points elsewhere. |
 | `PassVault/` on the stick | Exactly as on Windows. |
 
-**Finding sticks.** Windows says which drives are removable. Linux does not, reliably — but
+**Finding sticks.** Windows says which drives are removable. An external USB hard drive or SSD
+says "fixed", as the disk inside the PC does, so a fixed drive counts too when Windows says its
+disk is on USB (`IOCTL_STORAGE_QUERY_PROPERTY`'s bus type; no admin rights needed) — and never
+when it cannot say. Linux does not say which drives are removable, reliably — but
 desktops mount USB sticks under `/media/USER` (Ubuntu, Debian) or `/run/media/USER` (Fedora,
 Arch), and that is what their file managers show as removable, so that is what counts. Discs
 are skipped: a CD, a DVD or an installer's ISO is mounted there too, and was once offered as an
