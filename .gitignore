@@ -21,3 +21,8 @@ licence.txt
 ios/App/Threeward.xcodeproj/
 ios/App/Info.plist
 ios/App/build/
+# the Android project's build output and Gradle's working files
+android/.gradle/
+android/.kotlin/
+android/**/build/
+android/local.properties

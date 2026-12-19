@@ -28,6 +28,7 @@ already uses it. Do not "tidy" any of these to the new name. The full list, and 
 | **swtpm, tpm2-tools** | Linux, for the chip tests | see [The tests on Linux](#the-tests-on-linux) |
 | **A USB stick** | to test properly | any spare one |
 | **A Mac** | only for the iPhone app | see [ios/README.md](ios/README.md) |
+| **JDK 21** | only for the Android format code in `android/` | Temurin 21; Gradle comes with the wrapper |
 
 ---
 
@@ -57,6 +58,13 @@ with a stand-in, as `ChipPinTests` does — or, on Linux, with the software TPM 
 
 Some tests are for one system only. On the other system they return at once and show as passed,
 so a green run on Windows says nothing about Linux. Run them on both.
+
+The Android app's format code (`android/format`, plain Kotlin, no Android SDK needed) has its own
+tests on the same shared files:
+
+```bash
+cd android && ./gradlew test      # gradlew.bat test on Windows
+```
 
 ### Build everything
 
@@ -501,7 +509,8 @@ src/PassVault.Tests/      about 290 tests
 src/PassVault.Sync/       the LAN reachability probe (step 7, unfinished)
 
 ios/                      the iPhone app - built on GitHub's Macs
-tests/                    vectors.json and a fixture vault, shared with the Swift tests
+android/format/           the vault format in Kotlin, for the Android app - reads only
+tests/                    vectors.json and a fixture vault, shared with the Swift and Kotlin tests
 brand/                    the logo, the .ico, the installer artwork
 installer/                the Inno Setup script (Windows)
 packaging/linux/          the Linux tarball: make-tarball.sh, install.sh, uninstall.sh,
@@ -526,7 +535,7 @@ and MDL2 glyphs come out as empty boxes. The `Glyph` style opts back into `Ideal
 **Colours are declared as `<Color>` first, brushes derived from them.** A brush handed out by
 `StaticResource` is shared and frozen, and animating it throws.
 
-**`tests/vectors.json` and `tests/fixture-vault.pv` are read by both the C# and the Swift
+**`tests/vectors.json` and `tests/fixture-vault.pv` are read by the C#, the Swift and the Kotlin
 tests, by path.** Do not copy them anywhere. That would let the two platforms drift apart
 while both test suites stayed green, which is exactly what they exist to prevent.
 
