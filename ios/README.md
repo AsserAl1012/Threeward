@@ -7,7 +7,7 @@ There is no Mac here, so GitHub's Macs do the compiling, on every push and pull 
 - **`ios`** builds the format code (`PassVaultKit`) and runs its tests with `swift test`.
 - **`ios-app`** builds the app for the iPhone Simulator, starts it there, and saves a picture
   of its first screen. Download it as **iphone-screenshot** from the run's page under Actions
-  (kept 7 days). If the app crashes on start, the job fails.
+  (kept 7 days). If the app crashes on start, the job fails and its log shows the crash report.
 
 It has never run on a real iPhone yet.
 
@@ -97,15 +97,12 @@ phone, set your team under Signing & Capabilities first.
 - `Info.plist` and `Threeward.xcodeproj` are made by `xcodegen generate` and are in
   `.gitignore`. Change `project.yml`, never them.
 
-## If the app build fails
+## libsodium
 
-The format code already builds and passes its tests with `swift test`. The app is built by
-Xcode instead, which is stricter in one known place:
-
-- **`import Clibsodium`** in `Kdf.swift`. That module comes along with swift-sodium's `Sodium`
-  product. If Xcode says *"No such module 'Clibsodium'"*, add
-  `.product(name: "Clibsodium", package: "swift-sodium")` to the `PassVaultKit` target's
-  dependencies in `Package.swift`.
+`Kdf.swift` calls libsodium directly with `import Clibsodium`. So `Package.swift` asks
+swift-sodium for its `Clibsodium` product (just libsodium), not its `Sodium` product (a Swift
+wrapper nothing here uses). Asking for `Sodium` would only bring `Clibsodium` in by luck, and
+Xcode would compile the unused wrapper too.
 
 ## Watch the memory units
 

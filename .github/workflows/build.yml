@@ -201,6 +201,7 @@ jobs:
   # saved as the iphone-screenshot download on the run's page. No signing: the Simulator does not need it.
   ios-app:
     runs-on: macos-15-intel
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -209,27 +210,40 @@ jobs:
         working-directory: ios/App
         run: |
           set -euo pipefail
-          brew install xcodegen
-          xcodegen generate
+          # XcodeGen's own release, pinned and checked. Homebrew only has ready-made XcodeGen for
+          # Apple-chip Macs, so on this Intel Mac it would compile it from source every time.
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
           xcodebuild -quiet -project Threeward.xcodeproj -scheme Threeward -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
       - name: Start it in the Simulator and take a screenshot
         working-directory: ios/App
         run: |
           set -euo pipefail
-          udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          # An iOS 18 iPhone, to match Xcode 16's iOS 18 SDK. Without the filter the pick could
+          # change from run to run, as the runner also has iOS 26.
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-18")) | .value[] | select(.name | startswith("iPhone"))][0].udid // empty')
+          [ -n "$udid" ] || { echo "No iOS 18 iPhone Simulator on this runner"; exit 1; }
           xcrun simctl bootstatus "$udid" -b
-          xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/Threeward.app
-          xcrun simctl launch booted io.github.asseral1012.threeward
+          xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/Threeward.app
+          xcrun simctl launch "$udid" io.github.asseral1012.threeward
           sleep 10
-          xcrun simctl io booted screenshot iphone.png
-          pgrep -x Threeward > /dev/null || { echo "Threeward is no longer running: it crashed on start"; exit 1; }
+          xcrun simctl io "$udid" screenshot iphone.png
+          if ! pgrep -x Threeward > /dev/null; then
+            echo "Threeward is no longer running: it crashed on start. Its crash report:"
+            head -n 300 ~/Library/Logs/DiagnosticReports/Threeward*.ips || true
+            exit 1
+          fi
+      # Runs even when a step above failed, so a crash still leaves its screenshot.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
           name: iphone-screenshot
           path: ios/App/iphone.png
           retention-days: 7
-          if-no-files-found: error
+          if-no-files-found: warn
 
   # The website: the same build GitHub Pages runs, so a page that would not build is caught here.
   site:
