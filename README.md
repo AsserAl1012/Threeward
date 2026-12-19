@@ -77,7 +77,7 @@ src/PassVault.App/           the Windows app, Threeward.exe (the window you actu
 src/PassVault.Linux/         threeward-gui, the Linux window app (Avalonia, Wayland first) - the same screens
 src/PassVault.Cli/           threeward, the terminal app - commands, and full screen (Tui.cs)
 src/PassVault.Tests/         the tests
-ios/                         the iPhone app - see ios/README.md (needs a Mac to build)
+ios/                         the iPhone app - see ios/README.md (built on GitHub's Macs)
 brand/                       the logo, the .ico, installer artwork (regenerate with tools/IconMaker)
 installer/PassVault.iss      the Windows installer (Inno Setup)
 packaging/linux/             the Linux tarball: install.sh, uninstall.sh, make-tarball.sh
@@ -100,7 +100,7 @@ dotnet test
 - [x] **Step 3** — the machine file: TPM device secret, PIN setup and unlock, attempt limit
 - [x] **Step 4** — the app window: list, search, add and edit credentials
 - [x] **Step 5** — re-key after a theft, backup export, rollback refusal
-- [~] **Step 6** — iPhone app: written and reviewed, **never compiled**. Needs a Mac. See [ios/README.md](ios/README.md)
+- [~] **Step 6** — iPhone app: written and reviewed. GitHub's Macs test the format code, and build the app and start it in the iPhone Simulator. Not yet on a real iPhone. See [ios/README.md](ios/README.md)
 - [ ] **Step 7** — sync server (LAN version designed and reviewed; blocked on network, see notes)
 - [x] **Brand, installer and licensing** — see LICENCE.md and installer/
 - [x] **Linux** — the terminal app and the window app, settings, Linux's own protections, a

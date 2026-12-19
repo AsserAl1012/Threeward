@@ -350,7 +350,7 @@ copy.
 ### Building on GitHub
 
 `.github/workflows/build.yml` runs on every push to `main`, every pull request and every
-version tag, on GitHub's own Windows and Linux machines:
+version tag, on GitHub's own Windows, Linux and Mac machines:
 
 - **Windows:** builds everything, runs the tests, publishes the app, builds the installer with
   Inno Setup, and checks the Store package still builds with `make-msix.ps1`. Three `DeviceSecretTests` are left
@@ -359,6 +359,10 @@ version tag, on GitHub's own Windows and Linux machines:
 - **Linux:** installs swtpm and tpm2-tools first, so the chip tests really run (on Ubuntu 24.04
   the swtpm library is called `libtss2-tcti-swtpm0t64`), then runs the tests and builds the
   tarball.
+- **The iPhone app, on Macs:** `ios` builds the format code in `ios/PassVaultKit` and runs its
+  tests, which read the same `tests/vectors.json` and fixture vault the C# tests read. `ios-app`
+  builds the app for the iPhone Simulator, starts it, and saves a picture of its first screen
+  (the `iphone-screenshot` download, kept 7 days). See [ios/README.md](ios/README.md).
 - **The website:** builds it the way GitHub Pages does, so a page that would not build shows up
   here first.
 - **A version tag** (`v1.3.0`) also drafts the GitHub release: the installer, the tarball and
@@ -496,7 +500,7 @@ src/PassVault.Linux/      the Linux window app (Avalonia, Wayland first) - three
 src/PassVault.Tests/      about 290 tests
 src/PassVault.Sync/       the LAN reachability probe (step 7, unfinished)
 
-ios/                      the iPhone app - never compiled, needs a Mac
+ios/                      the iPhone app - built on GitHub's Macs
 tests/                    vectors.json and a fixture vault, shared with the Swift tests
 brand/                    the logo, the .ico, the installer artwork
 installer/                the Inno Setup script (Windows)
@@ -566,8 +570,8 @@ Wayland clipboard rule or Wayland's protection of the window — test those on a
 - **The Windows window app does not read `config.toml` yet**, and still has its own copy of the
   unlock rules instead of `Unlocker`.
 - **An independent security audit.** None has been done yet. See [SECURITY.md](SECURITY.md).
-- **Compile the iPhone app.** Needs a Mac. Run `swift test` in `ios/PassVaultKit` first — if
-  that passes, the format agreement is proven and the rest is app code.
+- **Run the iPhone app on a real iPhone.** GitHub's Macs build it and start it in the
+  Simulator; a real phone needs an Apple developer account. See [ios/README.md](ios/README.md).
 - **Sync.** Designed and reviewed, blocked on a network that isolates its clients. See the
   notes in `src/PassVault.Sync`.
 - Three small UI items listed at the end of [UI.md](UI.md).

@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct PassVaultApp: App {
+struct ThreewardApp: App {
     @StateObject private var vault = PhoneVault()
     @Environment(\.scenePhase) private var scenePhase
     @State private var covered = false

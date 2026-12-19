@@ -34,7 +34,7 @@ struct VaultView: View {
                 }
             }
             .searchable(text: $vault.search, prompt: "Search your credentials")
-            .navigationTitle("PassVault")
+            .navigationTitle("Threeward")
             .toolbar {
                 // .topBarTrailing is iOS 17 only.
                 ToolbarItem(placement: .navigationBarTrailing) {

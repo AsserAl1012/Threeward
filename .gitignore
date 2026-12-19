@@ -16,3 +16,8 @@ brand/_sizes.png
 # the licence signing key must never be committed
 .passvault-signing-key
 licence.txt
+
+# the iPhone app: xcodegen makes these from ios/App/project.yml, xcodebuild makes build/
+ios/App/Threeward.xcodeproj/
+ios/App/Info.plist
+ios/App/build/

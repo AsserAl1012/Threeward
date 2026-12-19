@@ -30,7 +30,7 @@ enum PhoneError: LocalizedError {
 /// biometrics on it, used only as one half of the PIN key - so a PIN alone, without this
 /// phone, is worth nothing.
 enum Keychain {
-    private static let service = "com.passvault.app"
+    private static let service = "io.github.asseral1012.threeward"
     private static let masterKeyAccount = "master-key"
     private static let deviceSecretAccount = "device-secret"
 
