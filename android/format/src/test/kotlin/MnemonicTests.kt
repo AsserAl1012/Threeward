@@ -16,18 +16,12 @@ class MnemonicTests {
     }
 
     @Test
-    fun `A phrase survives a round trip`() {
-        val entropy = hex("0f1e2d3c4b5a69788796a5b4c3d2e1f0")
-        assertArrayEquals(entropy, Mnemonic.parse(Mnemonic.fromEntropy(entropy)))
-    }
-
-    @Test
     fun `Each kind of mistake is named`() {
         fun problem(phrase: String) = assertThrows<PhraseException> { Mnemonic.parse(phrase) }.message
 
         assertEquals("A recovery phrase is 12 words. You typed 3.", problem("abandon abandon about"))
 
-        val words = Mnemonic.fromEntropy(ByteArray(16)).split(' ').toMutableList()
+        val words = (List(11) { "abandon" } + "about").toMutableList()   // all-zero entropy
         assertEquals("Word 7 (\"banananana\") is not one of the 2048 words.",
             problem(words.toMutableList().also { it[6] = "banananana" }.joinToString(" ")))
 

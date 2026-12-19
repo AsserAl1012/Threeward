@@ -5,3 +5,4 @@ src/PassVault.Core/Resources/english.txt -text
 *.desktop text eol=lf
 # The Gradle wrapper script runs on Linux and macOS too.
 android/gradlew text eol=lf
+android/gradlew.bat text eol=crlf

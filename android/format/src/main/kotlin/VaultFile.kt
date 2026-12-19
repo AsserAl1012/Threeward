@@ -57,7 +57,12 @@ object VaultFile {
     fun readEntries(file: ByteArray, masterKey: ByteArray): List<Entry> {
         val parts = unpack(file)
         val plaintext = Aead.open(masterKey, parts.body, parts.headerBytes)
-        return json.decodeFromString<List<Entry>?>(plaintext.decodeToString()) ?: emptyList()
+        // No cause passed on: kotlinx's message quotes the decrypted JSON - every password in it.
+        return try {
+            json.decodeFromString<List<Entry>?>(plaintext.decodeToString()) ?: emptyList()
+        } catch (e: SerializationException) {
+            throw VaultFileException("This vault file is damaged - the credentials inside could not be read.")
+        }
     }
 
     /** True if this vault is older than one this device has already seen - an old copy put back. */

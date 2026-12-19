@@ -12,23 +12,12 @@ object Mnemonic {
     private val allowedWordCounts = setOf(12, 15, 18, 21, 24)
 
     /** The 2048 words. The build packs in the Windows app's own copy (src/PassVault.Core/Resources). */
-    val wordList: List<String> = Mnemonic::class.java.getResourceAsStream("english.txt")!!
+    val wordList: List<String> = (Mnemonic::class.java.getResourceAsStream("english.txt") ?: error("The BIP-39 word list is missing from the build."))
         .use { it.readBytes().decodeToString() }
         .split('\n').map { it.trim() }.filter { it.isNotEmpty() }
         .also { check(it.size == 2048) { "The word list should have 2048 words, it has ${it.size}." } }
 
     private val index = wordList.withIndex().associate { (i, word) -> word to i }
-
-    /** Turn raw entropy into words. Used by the tests to check the official vectors. */
-    fun fromEntropy(entropy: ByteArray): String {
-        require(entropy.size % 4 == 0 && entropy.size in 16..32) { "Entropy must be 16, 20, 24, 28 or 32 bytes." }
-
-        val bits = bitsOf(entropy + sha256(entropy))
-        val totalBits = entropy.size * 8 * 33 / 32
-        return (0 until totalBits step 11).joinToString(" ") { start ->
-            wordList[(0 until 11).fold(0) { n, b -> (n shl 1) or (if (bits[start + b]) 1 else 0) }]
-        }
-    }
 
     /**
      * Check a typed phrase and hand back its entropy. On failure the PhraseException says exactly

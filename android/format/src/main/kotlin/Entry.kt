@@ -22,4 +22,7 @@ data class Entry(
     /** Unix time in milliseconds. */
     val updatedAt: Long = System.currentTimeMillis(),
     val deleted: Boolean = false,
-)
+) {
+    /** The name and login only, as in C#: a data class would print the password. */
+    override fun toString() = listOfNotNull(name, username ?: email).joinToString(", ")
+}

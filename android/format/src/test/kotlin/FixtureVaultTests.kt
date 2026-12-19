@@ -1,6 +1,12 @@
 package io.github.asseral1012.threeward.format
 
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.security.SecureRandom
 import javax.crypto.AEADBadTagException
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
@@ -10,6 +16,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -106,6 +113,30 @@ class FixtureVaultTests {
         assertThrows<AEADBadTagException> { VaultFile.readEntries(vault.copyOf().also { it[it.size - 20]++ }, masterKey) }
         assertThrows<AEADBadTagException> { VaultFile.readEntries(edit(vault, "\"epoch\":1", "\"epoch\":9"), masterKey) }
         assertThrows<AEADBadTagException> { VaultFile.readEntries(edit(vault, "\"memoryKiB\":65536", "\"memoryKiB\":8    "), masterKey) }
+    }
+
+    /**
+     * The body opens, but what is inside is not a list of credentials. The error must say "damaged"
+     * and nothing more: the JSON library's own message quotes the decrypted text, passwords and all.
+     */
+    @Test
+    fun `A damaged credential list does not leak what it holds`() {
+        val headerEnd = 10 + ByteBuffer.wrap(vault, 6, 4).order(ByteOrder.LITTLE_ENDIAN).int
+        val nonce = ByteArray(Aead.NONCE_SIZE).also { SecureRandom().nextBytes(it) }
+        val gcm = Cipher.getInstance("AES/GCM/NoPadding")
+        gcm.init(Cipher.ENCRYPT_MODE, SecretKeySpec(masterKey, "AES"), GCMParameterSpec(Aead.TAG_SIZE * 8, nonce))
+        gcm.updateAAD(vault, 10, headerEnd - 10)   // the header text, as readEntries authenticates it
+        val body = gcm.doFinal("""[{"id":"x","name":"bank","password":"hunter2-SECRET","updatedAt":"not a number"}]""".toByteArray())
+
+        val error = assertThrows<VaultFileException> { VaultFile.readEntries(vault.copyOfRange(0, headerEnd) + nonce + body, masterKey) }
+        assertEquals("This vault file is damaged - the credentials inside could not be read.", error.message)
+        assertNull(error.cause)
+    }
+
+    @Test
+    fun `Printing a credential never prints its password`() {
+        val entry = Entry(name = "bank", username = "me", password = "hunter2-SECRET", notes = "pin 1234")
+        assertEquals("bank, me", entry.toString())
     }
 
     @Test
