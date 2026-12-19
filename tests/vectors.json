@@ -1,5 +1,5 @@
 {
-  "note": "Frozen cross-platform test vectors. The C# tests and the Swift tests both read this file. If the two apps ever drift apart, these catch it. Do not regenerate - that would mean the format changed.",
+  "note": "Frozen cross-platform test vectors. The C#, Swift and Kotlin tests all read this file. If the apps ever drift apart, these catch it. Do not regenerate - that would mean the format changed.",
   "kdf": {
     "algo": "argon2id",
     "iterations": 3,

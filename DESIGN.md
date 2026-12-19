@@ -1,6 +1,6 @@
 # Threeward — how it works
 
-Plain-words spec. Every app — Windows, Linux and the iPhone — must follow the file format here
+Plain-words spec. Every app — Windows, Linux, the iPhone and Android — must follow the file format here
 exactly, or a vault saved on one won't open on another. **The file format is frozen** — changing
 it later means breaking every app at once, at the worst possible moment (someone's recovery).
 The Linux part near the end describes how this PC's side works there; that can change with the
@@ -672,5 +672,5 @@ How to run them is in [DEVELOPING.md](DEVELOPING.md#the-tests-on-linux).
   the whole merge problem until real sync is built.
 - Every entry carries a UUID, a last-changed time in milliseconds, and deletions are kept
   as tombstones rather than removed — so sync can be added later without a format change.
-- `tests/vectors.json` holds fixed inputs and expected outputs. Both the C# tests and the
-  Swift tests read that same file. If the two platforms ever drift apart, that file catches it.
+- `tests/vectors.json` holds fixed inputs and expected outputs. The C#, Swift and Kotlin
+  tests all read that same file. If the platforms ever drift apart, that file catches it.

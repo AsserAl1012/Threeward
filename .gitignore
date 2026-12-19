@@ -16,3 +16,9 @@ brand/_sizes.png
 # the licence signing key must never be committed
 .passvault-signing-key
 licence.txt
+
+# the Android project's build output and Gradle's working files
+android/.gradle/
+android/.kotlin/
+android/**/build/
+android/local.properties
