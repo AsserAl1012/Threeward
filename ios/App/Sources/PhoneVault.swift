@@ -45,7 +45,7 @@ final class PhoneVault: ObservableObject {
 
     init() {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        folder = support.appendingPathComponent("PassVault", isDirectory: true)
+        folder = support.appendingPathComponent("Threeward", isDirectory: true)
         vaultPath = folder.appendingPathComponent("vault.pv")
         statePath = folder.appendingPathComponent("phone.json")
 
@@ -55,7 +55,7 @@ final class PhoneVault: ObservableObject {
         var excluded = folder
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
-        try? excluded.setResourceValues(&values)
+        try? excluded.setResourceValues(values)
 
         state = loadState()
     }
@@ -146,7 +146,7 @@ final class PhoneVault: ObservableObject {
         let g = generation
 
         let key = try await Task.detached(priority: .userInitiated) {
-            try Keychain.masterKeyWithFaceId(reason: "Open your PassVault")
+            try Keychain.masterKeyWithFaceId(reason: "Open Threeward")
         }.value
 
         try finishOpening(vault: try Data(contentsOf: vaultPath), key: key, generation: g)

@@ -17,7 +17,8 @@ let package = Package(
     targets: [
         .target(
             name: "PassVaultKit",
-            dependencies: [.product(name: "Sodium", package: "swift-sodium")],
+            // Only libsodium itself (Kdf.swift does `import Clibsodium`), not the Sodium wrapper.
+            dependencies: [.product(name: "Clibsodium", package: "swift-sodium")],
             resources: [.process("Resources/english.txt")]
         ),
         // The shared vectors and the fixture vault are NOT copied in here. The tests read

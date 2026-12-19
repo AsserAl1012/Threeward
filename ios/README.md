@@ -1,8 +1,15 @@
 # The iPhone app
 
-Written on Windows against the frozen format in [../DESIGN.md](../DESIGN.md). **None of it
-has been compiled** — there is no Swift compiler on Windows. Everything here is ready for a
-Mac, and the first thing to do on one is run the tests.
+Threeward for iPhone. Written on Windows against the frozen format in [../DESIGN.md](../DESIGN.md).
+There is no Mac here, so GitHub's Macs do the compiling, on every push and pull request
+(`.github/workflows/build.yml`):
+
+- **`ios`** builds the format code (`PassVaultKit`) and runs its tests with `swift test`.
+- **`ios-app`** builds the app for the iPhone Simulator, starts it there, and saves a picture
+  of its first screen. Download it as **iphone-screenshot** from the run's page under Actions
+  (kept 7 days). If the app crashes on start, the job fails and its log shows the crash report.
+
+It has never run on a real iPhone yet.
 
 ## What it does
 
@@ -27,13 +34,22 @@ The USB secret never touches the phone. That is deliberate: the phone is a secon
 door into the same vault, so it gets its own protections (Secure Enclave-backed Keychain,
 Face ID, device passcode) instead of a copy of the Windows ones.
 
+## Names
+
+- On the phone it is **Threeward**: the app name, the screen titles, the Face ID prompt.
+- App id (bundle id): **`io.github.asseral1012.threeward`**. It cannot change after the
+  first upload to Apple, so check it before then.
+- The Keychain items use the same id as their service name, and the files live in
+  `Application Support/Threeward`. No phone has the old PassVault names, so nothing moves.
+- The format package keeps the folder and module name `PassVaultKit`. Nobody sees it.
+
 ## Layout
 
 ```
 PassVaultKit/            a Swift package - the format, and nothing to do with screens
   Sources/PassVaultKit/
     Aead.swift           AES-256-GCM via CryptoKit
-    Kdf.swift            Argon2id via libsodium      <- check this first on a Mac
+    Kdf.swift            Argon2id via libsodium
     Mnemonic.swift       the 12-word phrase
     KeyWrap.swift        unlocking the master key
     VaultFile.swift      reading vault.pv
@@ -42,7 +58,7 @@ PassVaultKit/            a Swift package - the format, and nothing to do with sc
 
 App/                     the SwiftUI app
   Sources/
-    PassVaultApp.swift   locks itself the moment the app goes to the background
+    ThreewardApp.swift   locks itself the moment the app goes to the background
     Keychain.swift       the master key behind Face ID, plus this phone's own secret
     PhoneVault.swift     importing a vault, the three ways in, the rollback check
     UnlockView.swift     first run, Face ID, PIN, 12 words
@@ -50,67 +66,57 @@ App/                     the SwiftUI app
   project.yml            XcodeGen spec - there is no .xcodeproj in the repo on purpose
 ```
 
-## Getting it running on a Mac
+## On a Mac
 
 ```bash
-# 1. The part that proves the format matches. Do this first.
+# 1. The format code and its tests. No Xcode project and no iPhone needed.
 cd ios/PassVaultKit
 swift test
 ```
 
-That needs no Xcode project and no iPhone. It opens `tests/fixture-vault.pv` — a real vault
-written by the Windows app — and checks every credential comes back exactly, plus the shared
-`vectors.json`. **If that passes, the hard part is done.**
+That opens `tests/fixture-vault.pv` — a real vault written by the Windows app — and checks
+every credential comes back exactly, plus the shared `vectors.json`.
 
 ```bash
 # 2. The app itself.
 brew install xcodegen
 cd ios/App
-xcodegen
-open PassVault.xcodeproj
+xcodegen generate
+open Threeward.xcodeproj
 ```
 
-Then set your own team under Signing & Capabilities and run it on your phone.
+Pick an iPhone Simulator and press Run; the Simulator needs no Apple account. For your own
+phone, set your team under Signing & Capabilities first.
 
-## What to check first, in order
+## Settings worth knowing
 
-This code has never been compiled. A three-way review went over it and fixed everything it
-could prove from Windows, but four things genuinely cannot be settled without a Mac. They
-are all in `Kdf.swift` or `Package.swift`, and all are a few lines:
+- **iOS 16** and up, iPhone only, portrait only.
+- **Swift 5 language mode** (`SWIFT_VERSION: "5.0"`). Swift 6 mode turns every concurrency
+  warning into an error. Move to it once the app has built cleanly in 5. (Xcode only takes
+  4.0, 4.2, 5.0 or 6.0 there, which is why the old "5.9" had to go.)
+- `Info.plist` and `Threeward.xcodeproj` are made by `xcodegen generate` and are in
+  `.gitignore`. Change `project.yml`, never them.
 
-1. **`import Clibsodium`** — `Package.swift` depends on swift-sodium's `Sodium` product, and
-   `Clibsodium` comes along with it. That works today, but Xcode 16's explicit-module builds
-   can reject it with *"No such module 'Clibsodium'"*. If so, add `Clibsodium` to the
-   target's dependencies too.
-2. **`crypto_pwhash_ALG_ARGON2ID13`** — a macro pointing at another macro in libsodium's
-   headers. Swift usually imports that chain, not always. If it will not resolve, the value
-   is `2`; swift-sodium hard-codes it in its own enum for the same reason.
-3. **The libsodium xcframework slices** — `swift test` builds for macOS, and `Package.swift`
-   declares `.macOS(.v13)`. A missing slice shows up as a *link* error, not a compile error,
-   so do not go looking in the Swift.
-4. **The concurrency rewrite** — `PhoneVault`'s unlock methods are `async` and push only the
-   slow call off the main actor. Under Swift 6 strict concurrency this may want extra
-   `Sendable` annotations. `Data`, `String`, `KeySlot` and `KdfSettings` are all already
-   `Sendable`, so anything it complains about should be small.
+## libsodium
 
-## The one thing most likely to break
+`Kdf.swift` calls libsodium directly with `import Clibsodium`. So `Package.swift` asks
+swift-sodium for its `Clibsodium` product (just libsodium), not its `Sodium` product (a Swift
+wrapper nothing here uses). Asking for `Sodium` would only bring `Clibsodium` in by luck, and
+Xcode would compile the unused wrapper too.
 
-`Kdf.swift` calls libsodium's `crypto_pwhash` through swift-sodium. If the package's product
-name or the C symbol import has moved, that file is where it will complain, and it is about
-ten lines. The test `testArgon2idGivesTheSameKeyAsTheFrozenVector` tells you immediately
-whether it is right — it derives a key from fixed bytes and compares against the hex the
-Windows side produced.
+## Watch the memory units
 
-**Watch the memory units.** libsodium takes memory in **bytes** (67108864). The header
-stores **KiB** (65536), because that is what the Windows library wants. Mixing them up still
-"works" on both sides while being a thousand times weaker, so it is converted in exactly one
-place: `KdfSettings.memoryBytes`.
+libsodium takes memory in **bytes** (67108864). The header stores **KiB** (65536), because
+that is what the Windows library wants. Mixing them up still "works" on both sides while
+being a thousand times weaker, so it is converted in exactly one place:
+`KdfSettings.memoryBytes`. The test `testArgon2idGivesTheSameKeyAsTheFrozenVector` checks it.
 
 ## Costs, honestly
 
-You need a Mac only at this point. Cheapest real options:
+Building and the Simulator are free on GitHub. A real iPhone is where money starts:
 
-- **Rent one by the hour** — Scaleway M1 is roughly €0.10/hour. A few hours covers this.
-- **A used Mac mini M1** — around $300–400 if you will keep updating the app for years.
 - A free Apple ID signs the app onto your own phone for 7 days at a time. A paid developer
-  account ($99/year) makes that permanent and is the only way to reach the App Store.
+  account ($99/year) makes that permanent and is the only way to TestFlight and the App Store.
+- **Rent a Mac by the hour** — Scaleway M1 is roughly €0.10/hour — for anything that needs
+  Xcode in front of you.
+- **A used Mac mini M1** — around $300–400 if you will keep updating the app for years.

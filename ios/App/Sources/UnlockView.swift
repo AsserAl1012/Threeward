@@ -22,7 +22,7 @@ struct UnlockView: View {
             Image(systemName: "lock.shield")
                 .font(.system(size: 44))
                 .foregroundStyle(.tint)
-            Text("PassVault").font(.largeTitle.weight(.semibold))
+            Text("Threeward").font(.largeTitle.weight(.semibold))
 
             if busy {
                 ProgressView("Opening...").padding(.top, 30)
@@ -151,7 +151,7 @@ struct UnlockView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .frame(height: 96)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(.secondary.opacity(0.4)))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.4)))
 
             Button("Open my vault") {
                 let typed = phrase
