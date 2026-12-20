@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace PassVault.Core.Model;
@@ -25,6 +26,14 @@ public sealed class Entry
     public long UpdatedAt { get; set; } = Now();
 
     public bool Deleted { get; set; }
+
+    /// <summary>
+    /// Fields this version does not know, kept exactly as read and written back unchanged. Without
+    /// it, a vault saved by a newer version (files on a credential, say) lost them the first time
+    /// this one saved it. Only ever replaced, never changed in place, so a copy can share it.
+    /// </summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; set; }
 
     public static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 

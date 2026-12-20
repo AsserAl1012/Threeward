@@ -493,10 +493,12 @@ public partial class MainWindow : Window
         var before = Snapshot(target);
 
         // Kept as a tombstone rather than removed, so a deleted entry cannot come
-        // back from another device once sync exists.
+        // back from another device once sync exists. Fields from a newer version go too:
+        // a deleted credential's files must not stay in the vault, unseen.
         target.Deleted = true;
         target.Name = "";
         target.Username = target.Email = target.Password = target.Notes = null;
+        target.Extra = null;
         target.UpdatedAt = Entry.Now();
 
         if (!Persist())
@@ -612,7 +614,7 @@ public partial class MainWindow : Window
     private static Entry Snapshot(Entry e) => new()
     {
         Id = e.Id, Name = e.Name, Username = e.Username, Email = e.Email,
-        Password = e.Password, Notes = e.Notes, UpdatedAt = e.UpdatedAt, Deleted = e.Deleted,
+        Password = e.Password, Notes = e.Notes, UpdatedAt = e.UpdatedAt, Deleted = e.Deleted, Extra = e.Extra,
     };
 
     private static void Restore(Entry into, Entry from)
@@ -624,6 +626,7 @@ public partial class MainWindow : Window
         into.Notes = from.Notes;
         into.UpdatedAt = from.UpdatedAt;
         into.Deleted = from.Deleted;
+        into.Extra = from.Extra;
     }
 
     // ---- copying ----
