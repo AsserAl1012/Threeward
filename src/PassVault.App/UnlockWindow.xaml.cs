@@ -58,7 +58,10 @@ public partial class UnlockWindow : Window
         if (!_toldSettings && App.Settings.Problems.Count > 0)
         {
             _toldSettings = true;
-            SayMore("Settings: " + string.Join(" ", App.Settings.Problems));
+
+            // First, which settings count here. On its own "clear_after_seconds = 2 ... Using 5." was
+            // not true: this app always clears the clipboard after 20 seconds.
+            SayMore("Settings: this app uses only look.list_side and look.band so far. " + string.Join(" ", App.Settings.Problems));
         }
         _watchStick.Tick += (_, _) => { if (!_midFlow) Refresh(); };
         _watchStick.Start();
