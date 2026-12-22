@@ -66,6 +66,7 @@ public class SettingsTests : IDisposable
             [chip]
             use = "off"
             [look]
+            scheme = "midnight"
             theme = "light"
             font_size = 16
             list_side = "right"
@@ -77,16 +78,52 @@ public class SettingsTests : IDisposable
                      (s.LockAfterMinutes, s.LockWhenStickRemoved, s.LockWhenScreenLocks, s.ClearClipboardAfterSeconds,
                       s.GeneratorLength, s.GeneratorSymbols, s.MinPinLength, s.UseChip, s.Theme, s.FontSize));
         Assert.Equal(["/mnt/usb", "/media/C:\\odd"], s.ExtraStickPlaces);
-        Assert.Equal(("right", "top"), (s.ListSide, s.Band));
+        Assert.Equal(("midnight", "right", "top"), (s.Scheme, s.ListSide, s.Band));
     }
 
-    /// <summary>Left out of the template, both would still read as their defaults above - and nobody would learn they exist.</summary>
+    /// <summary>Left out of the template, these would still read as their defaults above - and nobody would learn they exist.</summary>
     [Fact]
-    public void The_template_has_the_list_side_and_the_band()
+    public void The_template_has_the_list_side_the_band_and_every_scheme()
     {
         Assert.Contains("list_side = \"left\"", Settings.Template);
         Assert.Contains("band = \"bottom\"", Settings.Template);
+        Assert.Contains("scheme = \"default\"", Settings.Template);
+        Assert.All(Look.Schemes, s => Assert.Contains($"\"{s.Name}\"", Settings.Template));
     }
+
+    [Theory]
+    [InlineData("scheme = \"ember\"", "ember")]
+    [InlineData("scheme = \"#2FA37C\"   # my green", "#2FA37C")]
+    [InlineData("scheme = \"light #c2456b\"", "light #c2456b")]
+    public void A_scheme_is_a_name_or_a_colour(string line, string expected)
+    {
+        var s = Load($"[look]\n{line}\n");
+
+        Assert.Empty(s.Problems);
+        Assert.Equal(expected, s.Scheme);
+    }
+
+    /// <summary>The third is the likely slip: with no quotes the # starts a comment, and nothing is left of the colour.</summary>
+    [Theory]
+    [InlineData("scheme = \"plaid\"")]
+    [InlineData("scheme = \"#2FA3\"")]
+    [InlineData("scheme = #2FA37C")]
+    public void A_scheme_it_does_not_know_keeps_the_default_and_says_what_there_is(string line)
+    {
+        var s = Load($"[look]\n{line}\n");
+
+        Assert.Equal("default", s.Scheme);
+        var said = Assert.Single(s.Problems);
+        Assert.Contains("line 2: look.scheme should be one of \"default\", \"paper\"", said);
+        Assert.All(Look.Schemes, scheme => Assert.Contains($"\"{scheme.Name}\"", said));
+        Assert.Contains("in quotes: \"#2FA37C\"", said);
+        Assert.EndsWith("Using \"default\".", said);
+    }
+
+    /// <summary>Bare on a command line, where nobody types the inner quotes.</summary>
+    [Fact]
+    public void A_colour_works_on_the_command_line_too()
+        => Assert.Equal("light #C2456B", Load("", "look.scheme=light #C2456B").Scheme);
 
     [Fact]
     public void A_list_side_or_band_it_does_not_know_keeps_the_default_and_says_so()

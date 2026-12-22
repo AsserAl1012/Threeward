@@ -124,6 +124,7 @@ static int Config(string what)
         pin.min_length                = {s.MinPinLength}
         sticks.extra_places           = [{string.Join(", ", s.ExtraStickPlaces.Select(p => $"\"{p}\""))}]
         chip.use                      = "{(s.UseChip ? "auto" : "off")}"
+        look.scheme                   = "{s.Scheme}"
         look.theme                    = "{s.Theme}"
         look.font_size                = {s.FontSize}
         look.backend                  = "{s.Backend}"

@@ -35,6 +35,10 @@ public sealed class Settings
     /// <summary>False only when the user turned the chip off: then the secret is kept in a file only they can read. Weaker.</summary>
     public bool UseChip { get; private set; } = true;
 
+    /// <summary>The colours of the window apps: "default" for each app's own, the name of a scheme, or a colour to make one from - see Look.For.</summary>
+    public string Scheme { get; private set; } = "default";
+
+    /// <summary>Linux window app, with the default scheme: "system" follows the desktop. Any other scheme is dark or light itself.</summary>
     public string Theme { get; private set; } = "system";
     public int FontSize { get; private set; } = 13;
 
@@ -102,6 +106,7 @@ public sealed class Settings
         MinPinLength = Number(values, "pin.min_length", MinPinLength, Crypto.KeyWrap.MinPinLength, Crypto.KeyWrap.MaxPinLength);
         ExtraStickPlaces = Texts(values, "sticks.extra_places") ?? ExtraStickPlaces;
         UseChip = Choice(values, "chip.use", "auto", ["auto", "off"]) == "auto";
+        Scheme = Choice(values, "look.scheme", Scheme, ["default", .. Look.Schemes.Select(s => s.Name)], orColour: true);
         Theme = Choice(values, "look.theme", Theme, ["system", "dark", "light"]);
         FontSize = Number(values, "look.font_size", FontSize, 9, 32);
         Backend = Choice(values, "look.backend", Backend, ["auto", "wayland", "x11"]);
@@ -139,12 +144,15 @@ public sealed class Settings
         return fallback;
     }
 
-    private string Choice(Dictionary<string, (string Raw, string Where)> values, string key, string fallback, string[] allowed)
+    /// <param name="orColour">A colour of your own counts too - as Look.For reads it.</param>
+    private string Choice(Dictionary<string, (string Raw, string Where)> values, string key, string fallback, string[] allowed, bool orColour = false)
     {
         if (!values.Remove(key, out var v)) return fallback;
         // Quoted as TOML has it, or bare: on a command line nobody types --set look.theme='"dark"'.
-        if ((Text(v.Raw) ?? v.Raw.Trim()) is var s && allowed.Contains(s)) return s;
-        Problems.Add($"{v.Where}: {key} should be one of {string.Join(", ", allowed.Select(a => $"\"{a}\""))}. Using \"{fallback}\".");
+        if ((Text(v.Raw) ?? v.Raw.Trim()) is var s && (allowed.Contains(s) || (orColour && Look.For(s) is not null))) return s;
+        // The quotes matter in the file: without them a # starts a comment, and the colour is gone.
+        var colour = orColour ? ", or a colour of your own, in quotes: \"#2FA37C\" or \"light #2FA37C\"" : "";
+        Problems.Add($"{v.Where}: {key} should be one of {string.Join(", ", allowed.Select(a => $"\"{a}\""))}{colour}. Using \"{fallback}\".");
         return fallback;
     }
 
@@ -276,7 +284,10 @@ public sealed class Settings
                                       # "off": never use it - your secret is then only as safe as your files
 
         [look]
-        theme = "system"              # "system", "dark" or "light"
+        scheme = "default"            # the colours of the window apps: "default", "paper", "contrast", "midnight",
+                                      # "forest", "rose", "ocean", "lavender", "sand", "ember" or "mono" - or made from
+                                      # one colour you like: "#2FA37C", or "light #2FA37C" for a light window
+        theme = "system"              # the Linux window app, while scheme is "default": "system", "dark" or "light"
         font_size = 13                # 9 to 32
         backend = "auto"              # the Linux window app: "auto" is Wayland, which keeps other programs from
                                       # seeing its window and your keys - unless a screen reader is on, which can

@@ -1,0 +1,177 @@
+using System.Globalization;
+
+namespace PassVault.Core.Config;
+
+/// <summary>One colour, written #RRGGBB.</summary>
+public readonly record struct Rgb(byte R, byte G, byte B)
+{
+    public static readonly Rgb Black = new(0x000000), White = new(0xFFFFFF);
+
+    public Rgb(int rgb) : this((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb) { }
+
+    /// <summary>"#2FA37C", or null for anything else.</summary>
+    public static Rgb? Parse(string text)
+        => text.Length == 7 && text[0] == '#' && int.TryParse(text[1..], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int rgb)
+            ? new Rgb(rgb) : null;
+
+    public override string ToString() => $"#{R:X2}{G:X2}{B:X2}";
+
+    /// <summary>With some of another colour mixed in: 0 is none of the other one, 1 is only the other one.</summary>
+    public Rgb Mix(Rgb other, double part)
+    {
+        byte Channel(byte a, byte b) => (byte)Math.Round(a + (b - a) * part);
+        return new(Channel(R, other.R), Channel(G, other.G), Channel(B, other.B));
+    }
+
+    /// <summary>How light it looks to an eye, 0 to 1, as WCAG works it out.</summary>
+    public double Luminance => 0.2126 * Light(R) + 0.7152 * Light(G) + 0.0722 * Light(B);
+
+    private static double Light(byte c) => c <= 10 ? c / 255.0 / 12.92 : Math.Pow((c / 255.0 + 0.055) / 1.055, 2.4);
+
+    /// <summary>How well it reads on another colour, 1 to 21. WCAG asks 4.5 of small text.</summary>
+    public double Contrast(Rgb other)
+        => (Math.Max(Luminance, other.Luminance) + 0.05) / (Math.Min(Luminance, other.Luminance) + 0.05);
+
+    /// <summary>
+    /// This colour, moved just far enough to read well on all of these: lighter when they are dark, darker when
+    /// they are light. Lighter is brighter first and paler only after that, so navy turns blue and not grey.
+    /// </summary>
+    public Rgb ReadableOn(double contrast, params Rgb[] backgrounds)
+    {
+        Rgb[] way = backgrounds[0].Luminance < 0.18 ? [this, Brightest, White] : [this, Black, Black];
+        for (int i = 0; i < 200; i++)
+        {
+            var moved = way[i / 100].Mix(way[i / 100 + 1], i % 100 / 100.0);
+            if (backgrounds.All(b => moved.Contrast(b) >= contrast)) return moved;
+        }
+        return way[2];
+    }
+
+    private int Top => Math.Max(R, Math.Max(G, B));
+
+    /// <summary>The same colour with all the light it can have. For black that is white.</summary>
+    public Rgb Brightest => Top == 0 ? White : new((byte)(R * 255 / Top), (byte)(G * 255 / Top), (byte)(B * 255 / Top));
+
+    /// <summary>Where it is on the colour wheel, in degrees: 0 red, 120 green, 240 blue. Null when it is too grey to say.</summary>
+    public double? Hue
+    {
+        get
+        {
+            double range = Top - Math.Min(R, Math.Min(G, B));
+            if (range <= Top / 10.0) return null;
+            return 60 * (Top == R ? (G - B) / range + 6 : Top == G ? (B - R) / range + 2 : (R - G) / range + 4) % 360;
+        }
+    }
+
+    /// <summary>The colour at this place on the wheel, with this strength and lightness from 0 to 1.</summary>
+    public static Rgb FromHsl(double hue, double strength, double lightness)
+    {
+        byte Channel(int n)
+        {
+            var k = (n + (hue + 360) / 30) % 12;
+            return (byte)Math.Round(255 * (lightness - strength * Math.Min(lightness, 1 - lightness) * Math.Clamp(Math.Min(k - 3, 9 - k), -1, 1)));
+        }
+        return new(Channel(0), Channel(8), Channel(4));
+    }
+}
+
+/// <summary>
+/// Every colour in a window, by the names App.xaml has for them. look.scheme picks the set. A scheme is only five
+/// colours. The rest is worked out here, and so is that all of it can be read - in the schemes below, and in one
+/// made from any colour somebody types.
+/// </summary>
+public sealed record Look(
+    bool Dark,
+    Rgb Void, Rgb Surface, Rgb Raised, Rgb Active, Rgb Press,
+    Rgb Hairline, Rgb HairStrong, Rgb Bevel,
+    Rgb TextPrimary, Rgb TextSecondary, Rgb TextDisabled,
+    Rgb Accent, Rgb AccentHover, Rgb AccentPress, Rgb AccentBevel, Rgb InkOnAccent,
+    Rgb Danger, Rgb Success,
+    Rgb IdleWash, Rgb WorkWash, Rgb GoodWash, Rgb BadWash)
+{
+    /// <param name="Free">Not one of the extras a licence will add. Nothing looks at it yet.</param>
+    public sealed record Scheme(string Name, bool Free, int Background, int Text, int Accent, int Danger, int Success);
+
+    public static readonly Scheme[] Schemes =
+    [
+        //  name       free   background text      accent    danger    success
+        new("paper",    true,  0xF3EDE1, 0x2B261E, 0x7E560F, 0xB3261E, 0x2C6B46),   // light: warm paper, dark brass
+        new("contrast", true,  0x000000, 0xFFFFFF, 0xFFD60A, 0xFF6B6B, 0x3DDC84),   // black, white and yellow
+        new("midnight", false, 0x0B1020, 0xE6EBF7, 0x8CB4FF, 0xFF7A85, 0x5FCB9A),   // deep navy, soft blue
+        new("forest",   false, 0x0D1511, 0xE7ECE4, 0xCDBB5E, 0xEE7063, 0x5CBF86),   // green-black, lichen gold: green means success
+        new("rose",     false, 0x170E15, 0xF4E9F0, 0xF08DB5, 0xFF7A59, 0x5FC598),   // plum-black, pink
+        new("ocean",    false, 0x07161A, 0xE3F0F2, 0x4FD1D9, 0xFF7B72, 0x6CCB7E),   // teal-black, aqua
+        new("lavender", false, 0xEFECF8, 0x25203A, 0x6B46C1, 0xB42341, 0x1E6D46),   // light: violet
+        new("sand",     false, 0xEFE2CB, 0x33261A, 0x99400C, 0xA3123A, 0x2B6638),   // light: desert sand, burnt orange
+        new("ember",    false, 0x16100C, 0xF4EBE4, 0xFF8C42, 0xFF6B81, 0x6CC08B),   // warm black, orange
+        new("mono",     false, 0x111111, 0xDEDEDE, 0xFFFFFF, 0xEC6A60, 0x4FB286),   // greys: only danger and success have a colour
+    ];
+
+    /// <summary>
+    /// The colours for a look.scheme value: the name of a scheme, "#RRGGBB" for a dark one made from that colour,
+    /// or "light #RRGGBB". Null means the app keeps its own - for "default", and for anything else.
+    /// </summary>
+    public static Look? For(string scheme)
+    {
+        if (Schemes.FirstOrDefault(s => s.Name == scheme) is { } s)
+            return From(new(s.Background), new(s.Text), new(s.Accent), new(s.Danger), new(s.Success));
+        if (Rgb.Parse(scheme) is { } onDark) return FromOne(onDark, dark: true);
+        if (scheme.StartsWith("light ") && Rgb.Parse(scheme[6..].Trim()) is { } onLight) return FromOne(onLight, dark: false);
+        return null;
+    }
+
+    /// <summary>A scheme from one colour. It becomes the accent, with a breath of it in the background and the text.</summary>
+    private static Look FromOne(Rgb colour, bool dark)
+    {
+        // Red still means danger and green still means success. When the colour is red or green itself, they step
+        // aside: a red Save beside a red Delete is asking for the wrong click.
+        double Clear(double hue)
+        {
+            if (colour.Hue is not { } own) return hue;
+            var apart = (hue - own + 540) % 360 - 180;
+            return Math.Abs(apart) >= 35 ? hue : own + (apart < 0 ? -35 : 35);
+        }
+
+        return dark
+            ? From(new Rgb(0x0B0C0E).Mix(colour.Brightest, 0.07), new Rgb(0xE8EAED).Mix(colour.Brightest, 0.05), colour,
+                   Rgb.FromHsl(Clear(5), 0.78, 0.65), Rgb.FromHsl(Clear(145), 0.40, 0.52))
+            : From(new Rgb(0xF6F5F3).Mix(colour.Brightest, 0.07), new Rgb(0x1E1F22).Mix(colour, 0.10), colour,
+                   Rgb.FromHsl(Clear(5), 0.72, 0.40), Rgb.FromHsl(Clear(145), 0.45, 0.28));
+    }
+
+    private static Look From(Rgb background, Rgb text, Rgb accent, Rgb danger, Rgb success)
+    {
+        bool dark = background.Luminance < 0.18;       // darker than this, white reads better on it than black
+        bool strong = background.Contrast(text) > 20;  // black and white themselves: "contrast", whose edges must show too
+
+        // Steps from the background towards the text, measured off the default look. On a light background a panel
+        // goes the other way, towards white: a step darker looks dirty there, not raised.
+        Rgb Step(double part) => background.Mix(text, part);
+        var surface = dark ? Step(0.036) : background.Mix(Rgb.White, 0.55);
+        var raised = dark ? Step(0.073) : background.Mix(Rgb.White, 0.9);
+        var active = dark ? Step(strong ? 0.18 : 0.11) : Step(0.035).Mix(accent, 0.06);
+        var line = strong ? 0.45 : dark ? 0.143 : 0.17;
+
+        Rgb Wash(Rgb of) => dark ? background.Mix(Rgb.Black, 0.5).Mix(of.Brightest, 0.14) : surface.Mix(of.Brightest, 0.12);
+        Rgb idle = surface.Mix(raised, 0.5), work = Wash(accent), good = Wash(success), bad = Wash(danger);
+
+        // Whatever is written has to read on whatever it is written on.
+        Rgb[] under = [background, surface, raised, active, idle, work, good, bad];
+        text = text.ReadableOn(7, under);
+        accent = accent.ReadableOn(4.5, under);
+
+        // The label on the accent: near-black or white, whichever reads better. Hover moves away from it, so it only reads better.
+        Rgb nearBlack = new(0x0E0F12);
+        bool darkInk = nearBlack.Contrast(accent) > Rgb.White.Contrast(accent);
+        var ink = darkInk ? nearBlack : Rgb.White;
+
+        return new Look(dark,
+            background, surface, raised, active, Press: Step(dark ? 0.024 : 0.12),
+            Hairline: Step(line), HairStrong: Step(line * 1.35), Bevel: Step(line * (dark ? 1.7 : 0.6)),
+            text, TextSecondary: Step(strong ? 0.85 : 0.67).ReadableOn(4.5, under), TextDisabled: Step(0.39).ReadableOn(2.5, under),
+            accent, AccentHover: accent.Mix(darkInk ? Rgb.White : Rgb.Black, 0.13),
+            AccentPress: accent.Mix(Rgb.Black, darkInk ? 0.15 : 0.25).ReadableOn(4.5, ink), AccentBevel: accent.Mix(Rgb.White, 0.24), ink,
+            danger.ReadableOn(4.5, under), success.ReadableOn(4.5, under),
+            idle, work, good, bad);
+    }
+}
