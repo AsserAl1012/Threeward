@@ -48,7 +48,8 @@ DESIGN.md                    how it works - frozen, every app follows it
 tests/vectors.json           fixed inputs and answers, read by the C# AND Swift tests
 tests/fixture-vault.pv       a real vault file every app must open (fake data, public phrase)
 src/PassVault.Core/          all the logic, no screens - shared by Windows and Linux
-  Config/Settings.cs         the settings: config.toml and --set key=value (the Windows app uses only two so far)
+  Config/Settings.cs         the settings: config.toml and --set key=value (the Windows app uses only three so far)
+  Config/Look.cs             the colour schemes: five colours each, the rest worked out so that it can be read
   Crypto/Aead.cs             AES-256-GCM
   Crypto/Kdf.cs              Argon2id settings and derivation
   Crypto/Mnemonic.cs         the 12-word phrase
