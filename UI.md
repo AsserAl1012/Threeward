@@ -114,8 +114,10 @@ look too.
 manual, run the tests, and then look at it — the tests say it can be read, not that it is beautiful.
 
 **The rest that has to follow a scheme**, on Windows: the title bar is dark only when the scheme is.
-Logos and letter marks change with the tile behind them (below). Tooltips and the right-click menu
-of a text box are drawn by Windows, pale — a scheme paints them too.
+Logos and letter marks change with the tile behind them (below). And three things Windows draws as if
+every window were light: tooltips, the right-click menu of a text box, and the dotted line round
+whatever the keyboard is on. With a scheme they take its colours, and a button gets a 2px ring in the
+accent instead of the line — outside it, so that it shows round a filled one too.
 
 ## Type
 
@@ -213,9 +215,10 @@ its own colour on both.
 3. **Window open.** Root grid fading in over Settle with a 10px lift, started on
    `ContentRendered` rather than `Loaded` so the first frame is already composed. Never animate
    `Window.Opacity` — Win32 promotes it to a layered window, which flickers and degrades text.
-4. **Tooltips and the right-click menu cannot be read in the default look.** Windows draws them pale,
-   and the app-wide `TextBlock` style paints their text near-white. With a scheme this is fixed. The
-   default look was left alone, because it was to stay exactly as it was. To fix it there too, take
-   `if (look is null) return;` out of `App.Paint`.
+4. **In the default look, tooltips and the right-click menu cannot be read, and you cannot see which
+   button the keyboard is on.** Windows draws the first two pale, and the app-wide `TextBlock` style
+   paints their text near-white; the line round the button is black. With a scheme all three are
+   fixed. The default look was left alone, because it was to stay exactly as it was. To fix it there
+   too, take `if (look is null) return;` out of `App.Paint`.
 5. **The stick list in the recovery window and the check boxes** still have Windows' own colours — a
    blue highlight, a white box — in every scheme.

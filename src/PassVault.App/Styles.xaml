@@ -627,7 +627,7 @@
     </Style>
 
     <!-- ================================================================================
-         TOOLTIPS AND RIGHT-CLICK MENUS - with a scheme only, see App.Paint.
+         WITH A SCHEME ONLY - in place of what Windows draws itself. See App.Paint.
          ================================================================================ -->
 
     <Style x:Key="SchemeTip" TargetType="ToolTip">
@@ -640,6 +640,17 @@
             <ItemsPresenter/>
         </Border>
     </ControlTemplate>
+
+    <!-- Round the button the keyboard is on. Outside it, so that it shows round a filled one too. -->
+    <Style x:Key="SchemeFocus">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-4" RadiusX="5" RadiusY="5" Stroke="{StaticResource Accent}" StrokeThickness="2"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <!-- ================================================================================
          PANELS - radius 4, flat Surface, one hairline. No shadows anywhere in this product.

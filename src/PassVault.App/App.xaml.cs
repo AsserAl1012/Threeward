@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using PassVault.Core.Config;
@@ -62,12 +63,20 @@ public partial class App : Application
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Styles.xaml", UriKind.Relative) });
         if (look is null) return;
 
-        // Windows draws tooltips and right-click menus pale, and our text colour reaches into them: in a dark
-        // scheme that is white on white. A text box makes its menu itself, from a class no style can name, so
-        // that one is caught as it opens. The default look has the same fault, and is left exactly as it was.
+        // What Windows draws itself does not know that a window can be dark. The default look has both of the
+        // faults below, and is left exactly as it was.
+        //
+        // Tooltips and right-click menus are pale, and our text colour reaches into them: white on white. A
+        // text box makes its menu itself, from a class no style can name, so that one is caught as it opens.
         Resources[typeof(ToolTip)] = Resources["SchemeTip"];
         EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler(
             (menu, _) => ((ContextMenu)menu).Template = (ControlTemplate)Resources["SchemeMenu"]));
+
+        // The dotted line round whatever the keyboard is on is black, so in the dark it was not there. A button
+        // gets a ring instead, and everything else a line in the text's colour.
+        EventManager.RegisterClassHandler(typeof(Button), UIElement.PreviewGotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(
+            (button, _) => ((Button)button).FocusVisualStyle = (Style)Resources["SchemeFocus"]));
+        Resources[SystemColors.ControlTextBrushKey] = Resources["Text"];
     }
 
     /// <summary>Whether the windows are dark - for the title bar, and for the letters in SiteMark.</summary>
