@@ -118,6 +118,21 @@ The header JSON:
   **refuses anything lower**. Without this, anyone with 20 seconds at your stick can put
   an old vault back — and the password you rotated after a breach is quietly the old one again.
 
+The body, once opened, is a JSON list of credentials: `id`, `name`, `username`, `email`,
+`password`, `notes`, `updatedAt` (Unix milliseconds) and `deleted`. A field set to nothing
+(null) is left out.
+
+- **Keep the fields you do not know.** A newer version may add fields to a credential (files
+  on a credential, say). Every app must keep any field it does not know and write it back
+  unchanged — also when that same credential is edited. Otherwise the first save by an older
+  app quietly deletes the newer app's data. The one exception is deleting: a tombstone is
+  empty, unknown fields included, so a deleted credential's files do not stay behind unseen.
+  The phone ports (Swift, Kotlin) only read today; when phone work picks up again and they
+  start saving, they must follow this rule too.
+- **The header has no such room.** Apps rebuild the header on every save, so a field they do
+  not know would be dropped there. A change to the header needs a new `formatVersion`, and
+  older apps refuse to open any format but their own.
+
 ### `keyfile.pvk` — on the USB stick
 
 ```

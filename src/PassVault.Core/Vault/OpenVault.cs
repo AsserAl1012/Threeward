@@ -86,12 +86,16 @@ public sealed class OpenVault
         }
     }
 
-    /// <summary>Kept as an empty tombstone, so a deleted credential cannot come back from another device once sync exists.</summary>
+    /// <summary>
+    /// Kept as an empty tombstone, so a deleted credential cannot come back from another device once sync exists.
+    /// Fields from a newer version go too: a deleted credential's files must not stay in the vault, unseen.
+    /// </summary>
     public string? Delete(Entry entry) => Change(entry, e =>
     {
         e.Deleted = true;
         e.Name = "";
         e.Username = e.Email = e.Password = e.Notes = null;
+        e.Extra = null;
     });
 
     /// <summary>Forget the key. Nothing can be read or saved after this.</summary>
@@ -183,7 +187,7 @@ public sealed class OpenVault
     private static Entry Copy(Entry e) => new()
     {
         Id = e.Id, Name = e.Name, Username = e.Username, Email = e.Email,
-        Password = e.Password, Notes = e.Notes, UpdatedAt = e.UpdatedAt, Deleted = e.Deleted,
+        Password = e.Password, Notes = e.Notes, UpdatedAt = e.UpdatedAt, Deleted = e.Deleted, Extra = e.Extra,
     };
 
     private static void Restore(Entry into, Entry from)
@@ -195,5 +199,6 @@ public sealed class OpenVault
         into.Notes = from.Notes;
         into.UpdatedAt = from.UpdatedAt;
         into.Deleted = from.Deleted;
+        into.Extra = from.Extra;
     }
 }
