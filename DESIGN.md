@@ -497,7 +497,7 @@ is said on the first screen of both window apps, once a run.
 | `look.font_size` | 13 | 9 to 32 | |
 | `look.backend` | `"auto"` | `"auto"`, `"wayland"`, `"x11"` | The Linux window app — see below |
 | `look.list_side` | `"left"` | `"left"`, `"right"` | Which side of the vault window the list is on. Both window apps |
-| `look.band` | `"bottom"` | `"top"`, `"bottom"` | Where the state band is in the vault window. Windows only: the Linux app has no band |
+| `look.band` | `"bottom"` | `"top"`, `"bottom"` | Where the state band is in the vault window. Windows only: in the Linux window app it is always at the top |
 | `linux.hide_memory` | true | true/false | See Linux protections |
 | `linux.block_network` | true | true/false | See Linux protections |
 

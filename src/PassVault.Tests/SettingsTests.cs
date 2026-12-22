@@ -1,3 +1,4 @@
+using System.Reflection;
 using PassVault.Core.Config;
 using PassVault.Core.Crypto;
 
@@ -38,7 +39,8 @@ public class SettingsTests : IDisposable
         var defaults = Settings.Load(_file + ".none");
 
         Assert.Empty(fromTemplate.Problems);
-        foreach (var p in typeof(Settings).GetProperties().Where(p => p.Name != nameof(Settings.Problems)))
+        // Not the static DefaultPath: it is no setting, and it changes for a moment while FolderMoveTests runs.
+        foreach (var p in typeof(Settings).GetProperties(BindingFlags.Instance | BindingFlags.Public).Where(p => p.Name != nameof(Settings.Problems)))
             Assert.Equal(System.Text.Json.JsonSerializer.Serialize(p.GetValue(defaults)),
                          System.Text.Json.JsonSerializer.Serialize(p.GetValue(fromTemplate)));
     }

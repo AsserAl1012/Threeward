@@ -599,8 +599,8 @@ Wayland clipboard rule or Wayland's protection of the window — test those on a
 - **Check TPM and USB detection work inside an MSIX package.** This decides whether the free
   Microsoft Store route is possible, and nobody has documented it. Do this before any Store work.
   A Store package is planned — see [LAUNCH.md](https://github.com/AsserAl1012/Threeward/blob/main/LAUNCH.md).
-- **The Windows window app does not read `config.toml` yet**, and still has its own copy of the
-  unlock rules instead of `Unlocker`.
+- **The Windows window app uses only `look.list_side` and `look.band` from `config.toml` so far**,
+  and still has its own copy of the unlock rules instead of `Unlocker`.
 - **An independent security audit.** None has been done yet. See [SECURITY.md](SECURITY.md).
 - **Run the iPhone app on a real iPhone.** GitHub's Macs build it and start it in the
   Simulator; a real phone needs an Apple developer account. See [ios/README.md](ios/README.md).

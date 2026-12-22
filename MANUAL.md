@@ -591,8 +591,7 @@ else.
   go to the left. It works in the Windows app and the Linux window app.
 - **`look.band`** is where the band is — the strip that says *Vault open* and counts down to
   locking. `"bottom"` is the normal one. `"top"` puts it above the list, under the search box. It
-  works in the Windows app only: the Linux window app has no such band, and always says these things
-  at the top.
+  works in the Windows app only: in the Linux window app the band is always at the top.
 
 For the list on the right and the band at the top, the file needs only this:
 

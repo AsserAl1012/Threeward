@@ -44,7 +44,7 @@ public sealed class Settings
     /// <summary>Which side of the vault window the list of credentials is on: "left" or "right".</summary>
     public string ListSide { get; private set; } = "left";
 
-    /// <summary>Windows: the state band above the list ("top") or below it ("bottom"). The Linux app has no band.</summary>
+    /// <summary>Windows: the state band above the list ("top") or below it ("bottom"). In the Linux app it is always at the top.</summary>
     public string Band { get; private set; } = "bottom";
 
     /// <summary>Linux: other programs of yours cannot read PassVault's memory, and it leaves no crash dump.</summary>
