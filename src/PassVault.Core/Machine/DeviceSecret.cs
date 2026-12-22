@@ -302,6 +302,8 @@ public static class DeviceSecret
     [SupportedOSPlatform("windows")]
     private static void ForgetLegacyKey()
     {
+        if (MachineStore.TestFolder is not null) return;   // a play-test: the key belongs to this PC's real set-up
+
         try
         {
             if (CngKey.Exists(LegacyTpmKeyName, TpmProvider)) CngKey.Open(LegacyTpmKeyName, TpmProvider).Delete();

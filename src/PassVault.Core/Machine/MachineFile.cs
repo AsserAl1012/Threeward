@@ -91,7 +91,7 @@ public static class MachineStore
     /// build - the one people install - never looks: a variable left set would make it use another
     /// folder, say "set this PC up" and ask for the 12 words, with the real set-up where it always was.
     /// </summary>
-    private static string? TestFolder
+    internal static string? TestFolder
     {
         get
         {
@@ -133,7 +133,7 @@ public static class MachineStore
     /// </summary>
     public static void MoveFromOldPlace(string? oldFolder = null, string? newFolder = null)
     {
-        // Linux never had an old place. A test folder has none either, and the real one must never move into it.
+        // Linux never had an old place. And a play-test must leave the owner's real folders where they are.
         if (oldFolder is null && (!OperatingSystem.IsWindows() || TestFolder is not null)) return;
         oldFolder ??= OldDefaultFolder;
         newFolder ??= HomeFolder;
