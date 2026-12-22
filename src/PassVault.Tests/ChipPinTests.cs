@@ -181,7 +181,11 @@ public class ChipPinTests : IDisposable
     }
 }
 
-/// <summary>Moving this PC's folder out of AppData, where the Store version would lose it.</summary>
+/// <summary>
+/// Moving this PC's folder out of AppData, where the Store version would lose it. In "chip" with
+/// the other tests that change the environment: PASSVAULT_MACHINE moves this PC's folder for every test.
+/// </summary>
+[Collection("chip")]
 public class FolderMoveTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "pv-move-" + Guid.NewGuid().ToString("N")[..8]);
@@ -250,4 +254,27 @@ public class FolderMoveTests : IDisposable
     [Fact]
     public void With_nothing_set_up_anywhere_the_new_folder_is_used()
         => Assert.Equal(New, MachineStore.FolderToUse(New, Old));
+
+    /// <summary>
+    /// The play-test switch moves this PC's folder in a Debug build, and does nothing at all in a
+    /// Release one. The build on GitHub runs the tests in Release, so both halves are checked.
+    /// </summary>
+    [Fact]
+    public void Only_a_Debug_build_uses_the_test_folder()
+    {
+        var before = Environment.GetEnvironmentVariable("PASSVAULT_MACHINE");
+        Environment.SetEnvironmentVariable("PASSVAULT_MACHINE", New);
+        try
+        {
+#if DEBUG
+            Assert.Equal(New, MachineStore.DefaultFolder);
+#else
+            Assert.NotEqual(New, MachineStore.DefaultFolder);
+#endif
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("PASSVAULT_MACHINE", before);
+        }
+    }
 }

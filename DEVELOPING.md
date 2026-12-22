@@ -9,10 +9,10 @@ The user-facing manual is [MANUAL.md](MANUAL.md). How it works underneath is
 first under the new name. Only what people see changed: the programs, the windows, the
 installer. **The code keeps its first name** — the namespaces (`PassVault.Core`…), the project
 folders (`src/PassVault.*`), `PassVault.sln`, `installer/PassVault.iss`, the brand files
-(`brand/passvault*`), and the variables `PASSVAULT_CONFIG` and `PASSVAULT_STICKS`. So do the
-data folders: Threeward keeps its files in a folder called PassVault — its first name — on
-every stick and in `%USERPROFILE%\PassVault` on Windows, so nothing breaks for anyone who
-already uses it. Do not "tidy" any of these to the new name. The full list, and why, is in
+(`brand/passvault*`), and the variables `PASSVAULT_CONFIG`, `PASSVAULT_STICKS` and
+`PASSVAULT_MACHINE`. So do the data folders: Threeward keeps its files in a folder called
+PassVault — its first name — on every stick and in `%USERPROFILE%\PassVault` on Windows, so
+nothing breaks for anyone who already uses it. Do not "tidy" any of these to the new name. The full list, and why, is in
 [DESIGN.md](DESIGN.md#the-name).
 
 ---
@@ -43,6 +43,29 @@ dotnet run --project src/PassVault.App      # Windows: the window app, Threeward
 dotnet run --project src/PassVault.Linux    # Linux: the window app, threeward-gui
 dotnet run --project src/PassVault.Cli      # both: the terminal app, threeward - full screen
 ```
+
+### Try the Windows app without touching your own set-up
+
+Run plainly, a build from the source uses this PC's real set-up in `%USERPROFILE%\PassVault`. Two
+variables point it at test folders instead (PowerShell, both on the D: drive here):
+
+```powershell
+mkdir D:\play\stick, D:\play\pc -Force
+$env:PASSVAULT_STICKS  = "D:\play\stick"   # this folder counts as a stick
+$env:PASSVAULT_MACHINE = "D:\play\pc"      # and this one as the PC's own folder
+dotnet run --project src/PassVault.App
+```
+
+`PASSVAULT_MACHINE` moves the PIN slot, the spare copy of the vault, `licence.txt` and
+`config.toml`, and stops the move out of the old AppData folder. **It works in Debug builds only**,
+which is what `dotnet run` makes. A Release build — the one people install — never looks at it.
+
+- **Unplug your real stick first.** Real sticks are still found, and are used before the test folder.
+- **Close the installed Threeward first.** Only one runs at a time: a second one just brings the
+  first to the front, and that would be your real vault.
+- **Clear `PASSVAULT_CONFIG`** if you have set it. It still decides where `config.toml` is.
+- **Type right PINs only.** The set-up is a test one but the chip is this PC's real one: it counts
+  every wrong PIN, shares the count with Windows Hello, and at 32 both lock for hours.
 
 ### Run the tests
 
