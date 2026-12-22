@@ -52,11 +52,21 @@ public partial class UnlockWindow : Window
         DarkTitleBar.Apply(this);
         Refresh();
         if (Notice is { } notice) Say(notice.Text, notice.Bad);
+
+        // Once a run, as on Linux. A wrong value in config.toml is put back to a safe one - and
+        // without this, nobody would ever learn their setting was not in force.
+        if (!_toldSettings && App.Settings.Problems.Count > 0)
+        {
+            _toldSettings = true;
+            SayMore("Settings: " + string.Join(" ", App.Settings.Problems));
+        }
         _watchStick.Tick += (_, _) => { if (!_midFlow) Refresh(); };
         _watchStick.Start();
     }
 
     private void OnClosed(object? sender, EventArgs e) => _watchStick.Stop();
+
+    private static bool _toldSettings;
 
     // ---- deciding which screen to show ----
 
@@ -82,8 +92,12 @@ public partial class UnlockWindow : Window
             // lower drive letter in silence and then saying "that is not your stick" is the
             // worst of both - say which one is being used so the other can be unplugged.
             if (setUp.Count > 1)
-                Say($"Two Threeward sticks are plugged in. Using {withVault.Root}. "
-                    + $"Unplug it to use {setUp[1].Root} instead.", error: false);
+            {
+                // Added, and only once: said afresh on every poll, it wiped why the vault locked
+                // and what is wrong in the settings within two seconds.
+                var two = $"Two Threeward sticks are plugged in. Using {withVault.Root}. Unplug it to use {setUp[1].Root} instead.";
+                if (!Message.Text.Contains(two)) SayMore(two);
+            }
             return;
         }
 
@@ -544,6 +558,10 @@ public partial class UnlockWindow : Window
         Message.Text = text;
         Message.Foreground = (Brush)FindResource(error ? "Danger" : "Muted");
     }
+
+    /// <summary>Added to what is said already, in its colour, so why the vault locked or which stick is in use stays said.</summary>
+    private void SayMore(string text)
+        => Say($"{Message.Text} {text}".Trim(), error: Message.Text.Length > 0 && ReferenceEquals(Message.Foreground, FindResource("Danger")));
 }
 
 /// <summary>Makes the window's title bar dark so it matches the app instead of glaring white.</summary>

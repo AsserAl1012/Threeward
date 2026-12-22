@@ -1,7 +1,9 @@
 using System.Text.Json;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using PassVault.Core.Crypto;
@@ -90,9 +92,23 @@ public partial class VaultView : UserControl
             _window?.RemoveHandler(KeyDownEvent, OnWindowKey);
         };
 
+        if (Program.Settings.ListSide == "right") ListOnTheRight();
         Fill();
         Status();
         Say(notice ?? "");
+    }
+
+    /// <summary>look.list_side = "right". It only moves things: nothing else here cares which column the list is in.</summary>
+    private void ListOnTheRight()
+    {
+        Panes.ColumnDefinitions[0].Width = GridLength.Star;
+        Panes.ColumnDefinitions[1].Width = new GridLength(320);
+        Grid.SetColumn(ListPane, 1);
+        Grid.SetColumn(DetailsPane, 0);
+        DetailsPane.Margin = new Thickness(0, 0, 24, 0);
+        // Next to the list, as they are when it is on the left - not across the window from it.
+        Pick.HorizontalAlignment = Details.HorizontalAlignment = ImportPanel.HorizontalAlignment = HorizontalAlignment.Right;
+        Pick.Text = "Pick something on the right, or add a credential.";
     }
 
     /// <summary>

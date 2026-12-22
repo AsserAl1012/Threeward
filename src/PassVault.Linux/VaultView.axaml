@@ -18,8 +18,8 @@
 
         <TextBlock x:Name="Message" DockPanel.Dock="Bottom" Classes="Message" Margin="20,0,20,14" />
 
-        <Grid ColumnDefinitions="320,*" Margin="20,12,20,0">
-            <DockPanel>
+        <Grid x:Name="Panes" ColumnDefinitions="320,*" Margin="20,12,20,0">
+            <DockPanel x:Name="ListPane">
                 <TextBox x:Name="SearchBox" AutomationProperties.Name="Search" DockPanel.Dock="Top" PlaceholderText="Search your credentials  (Ctrl+F)" TextChanged="OnSearchChanged" />
                 <Button DockPanel.Dock="Bottom" Classes="accent" Content="Add credential  (Ctrl+N)" Click="OnAdd" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
                 <Panel Margin="0,8,0,0">
@@ -29,7 +29,7 @@
             </DockPanel>
 
             <!-- Sideways too: in a narrow window the fixed-width panel was cut off, Copy buttons and all. -->
-            <ScrollViewer Grid.Column="1" Margin="24,0,0,0" HorizontalScrollBarVisibility="Auto">
+            <ScrollViewer x:Name="DetailsPane" Grid.Column="1" Margin="24,0,0,0" HorizontalScrollBarVisibility="Auto">
                 <StackPanel>
                     <TextBlock x:Name="Pick" Opacity="0.6" Text="Pick something on the left, or add a credential." Margin="0,8" />
 

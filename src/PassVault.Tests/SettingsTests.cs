@@ -66,6 +66,8 @@ public class SettingsTests : IDisposable
             [look]
             theme = "light"
             font_size = 16
+            list_side = "right"
+            band = "top"
             """);
 
         Assert.Empty(s.Problems);
@@ -73,6 +75,40 @@ public class SettingsTests : IDisposable
                      (s.LockAfterMinutes, s.LockWhenStickRemoved, s.LockWhenScreenLocks, s.ClearClipboardAfterSeconds,
                       s.GeneratorLength, s.GeneratorSymbols, s.MinPinLength, s.UseChip, s.Theme, s.FontSize));
         Assert.Equal(["/mnt/usb", "/media/C:\\odd"], s.ExtraStickPlaces);
+        Assert.Equal(("right", "top"), (s.ListSide, s.Band));
+    }
+
+    /// <summary>Left out of the template, both would still read as their defaults above - and nobody would learn they exist.</summary>
+    [Fact]
+    public void The_template_has_the_list_side_and_the_band()
+    {
+        Assert.Contains("list_side = \"left\"", Settings.Template);
+        Assert.Contains("band = \"bottom\"", Settings.Template);
+    }
+
+    [Fact]
+    public void A_list_side_or_band_it_does_not_know_keeps_the_default_and_says_so()
+    {
+        var s = Load("[look]\nlist_side = \"middle\"\nband = \"left\"\n");
+
+        Assert.Equal(("left", "bottom"), (s.ListSide, s.Band));
+        Assert.Equal(2, s.Problems.Count);
+        Assert.Contains(s.Problems, p => p.Contains("line 2") && p.Contains("look.list_side") && p.Contains("\"left\", \"right\""));
+        Assert.Contains(s.Problems, p => p.Contains("line 3") && p.Contains("look.band") && p.Contains("\"top\", \"bottom\""));
+    }
+
+    /// <summary>Open in a program that shares it with nobody. Every app reads the file before its first window.</summary>
+    [Fact]
+    public void A_file_that_cannot_be_read_is_reported_and_everything_is_the_default()
+    {
+        File.WriteAllText(_file, "[look]\nlist_side = \"right\"\n");
+        using (new FileStream(_file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            var s = Settings.Load(_file, ["look.band=top"]);
+
+            Assert.Equal(("left", "top"), (s.ListSide, s.Band));   // the --set still counts
+            Assert.Contains(s.Problems, p => p.Contains("could not be read"));
+        }
     }
 
     /// <summary>A setting can make things stricter or looser within its range, never past a safe floor.</summary>
