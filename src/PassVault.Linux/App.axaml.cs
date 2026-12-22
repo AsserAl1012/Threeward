@@ -6,7 +6,9 @@ using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Themes.Fluent2;
 using Avalonia.Threading;
+using PassVault.Core.Config;
 
 namespace PassVault.Linux;
 
@@ -25,11 +27,44 @@ public partial class App : Application
             "light" => ThemeVariant.Light,
             _ => ThemeVariant.Default,   // follows the desktop
         };
+        if (Look.For(Program.Settings.Scheme) is { } look) Paint(look);
 
         Dispatcher.UIThread.UnhandledException += OnUnhandled;
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             desktop.MainWindow = new MainWindow();   // it wipes the clipboard as it closes - see MainWindow
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// look.scheme, in the names Avalonia's theme has for its colours. A scheme is dark or light itself, so
+    /// look.theme does not count. What is not set here is see-through white or black, and fits any colour.
+    /// Avalonia reads a palette only once, so this comes before the first window.
+    /// </summary>
+    private void Paint(Look look)
+    {
+        static Color C(Rgb c) => Color.FromRgb(c.R, c.G, c.B);
+
+        RequestedThemeVariant = look.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        Styles.OfType<Fluent2Theme>().First().Palettes[RequestedThemeVariant] = new ColorPaletteResources
+        {
+            RegionColor = C(look.Void), BaseHigh = C(look.TextPrimary), Accent = C(look.Accent), ErrorText = C(look.Danger),
+            ChromeMediumLow = C(look.Surface),   // the strip along the top of every screen
+            ChromeLow = C(look.Surface), ChromeMedium = C(look.Raised), ChromeHigh = C(look.Active), AltHigh = C(look.Void),
+        };
+
+        // On dark the theme paints its buttons a paler accent, on light a deeper one, and works both out itself.
+        // Ours is right for its background already.
+        Resources["SystemAccentColorLight2"] = Resources["SystemAccentColorDark1"] = C(look.Accent);
+
+        // What the palette does not reach. Selected text stood on the plain accent: white on yellow, in "contrast".
+        Resources["Bad"] = new SolidColorBrush(C(look.Danger));
+        Resources["TextControlSelectionHighlightColor"] = new SolidColorBrush(C(look.Accent), 0.3);
+        Resources["TextControlBackgroundFocused"] = Resources["MenuFlyoutPresenterBackground"] = new SolidColorBrush(C(look.Raised));
+
+        // Only "contrast" has lines this strong, and they are for the edges of boxes and buttons.
+        if (look.Hairline.Contrast(look.Void) > 3)
+            foreach (var edge in new[] { "ButtonBorderBrush", "ButtonBorderBrushPointerOver", "TextControlBorderBrush", "TextControlBorderBrushPointerOver" })
+                Resources[edge] = new SolidColorBrush(C(look.Hairline));
     }
 
     /// <summary>
