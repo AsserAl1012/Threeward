@@ -61,6 +61,9 @@ public partial class App : Application
         Resources["TextControlSelectionHighlightColor"] = new SolidColorBrush(C(look.Accent), 0.3);
         Resources["TextControlBackgroundFocused"] = Resources["MenuFlyoutPresenterBackground"] = new SolidColorBrush(C(look.Raised));
 
+        // Dark text on light loses more when it is faded: "Pick something on the left" was down to 3.1:1 here.
+        if (!look.Dark) Resources["FadeSome"] = Resources["FadeMore"] = Resources["FadeMost"] = 0.8;
+
         // Only "contrast" has lines this strong, and they are for the edges of boxes and buttons.
         if (look.Hairline.Contrast(look.Void) > 3)
             foreach (var edge in new[] { "ButtonBorderBrush", "ButtonBorderBrushPointerOver", "TextControlBorderBrush", "TextControlBorderBrushPointerOver" })

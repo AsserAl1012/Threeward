@@ -61,6 +61,11 @@ public class LookTests
         foreach (var b in under)
             Assert.True(look.TextDisabled.Contrast(b) < 0.7 * look.TextSecondary.Contrast(b), $"{scheme}: disabled text does not look disabled on {b}");
 
+        // The Linux app fades its main text for the quieter ones: down to 60% on dark, and on light to 80% of the
+        // 89% the theme draws text with. See FadeMost in its App.axaml, and App.Paint.
+        foreach (var b in new[] { look.Void, look.Surface })
+            Assert.True(b.Mix(look.TextPrimary, look.Dark ? 0.6 : 0.8 * 0.89).Contrast(b) >= 4.5, $"{scheme}: faded text on {b}");
+
         // A panel comes towards you, on a light background too. A step darker looks dirty there.
         Assert.True(look.Raised.Luminance > look.Surface.Luminance && look.Surface.Luminance > look.Void.Luminance, $"{scheme}: panels");
 
