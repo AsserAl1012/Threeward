@@ -41,6 +41,12 @@ public sealed class Settings
     /// <summary>Linux window app: "auto" is Wayland, unless a screen reader is on - it can read only X11 windows.</summary>
     public string Backend { get; private set; } = "auto";
 
+    /// <summary>Which side of the vault window the list of credentials is on: "left" or "right".</summary>
+    public string ListSide { get; private set; } = "left";
+
+    /// <summary>Windows: the state band above the list ("top") or below it ("bottom"). In the Linux app it is always at the top.</summary>
+    public string Band { get; private set; } = "bottom";
+
     /// <summary>Linux: other programs of yours cannot read PassVault's memory, and it leaves no crash dump.</summary>
     public bool HideMemory { get; private set; } = true;
 
@@ -63,8 +69,16 @@ public sealed class Settings
         var values = new Dictionary<string, (string Raw, string Where)>();
         path ??= DefaultPath;
 
-        if (File.Exists(path))
-            Parse(File.ReadAllLines(path), Path.GetFileName(path), values, settings.Problems);
+        // A file that cannot be read is one more problem to report, never a reason not to start:
+        // every app reads it before its first window, and a throw here would close it right there.
+        try
+        {
+            if (File.Exists(path)) Parse(File.ReadAllLines(path), Path.GetFileName(path), values, settings.Problems);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            settings.Problems.Add($"{Path.GetFileName(path)} could not be read - {ex.Message} Every setting in it is at its default.");
+        }
 
         foreach (var o in overrides ?? [])
         {
@@ -91,6 +105,8 @@ public sealed class Settings
         Theme = Choice(values, "look.theme", Theme, ["system", "dark", "light"]);
         FontSize = Number(values, "look.font_size", FontSize, 9, 32);
         Backend = Choice(values, "look.backend", Backend, ["auto", "wayland", "x11"]);
+        ListSide = Choice(values, "look.list_side", ListSide, ["left", "right"]);
+        Band = Choice(values, "look.band", Band, ["top", "bottom"]);
         HideMemory = YesNo(values, "linux.hide_memory", HideMemory);
         BlockNetwork = YesNo(values, "linux.block_network", BlockNetwork);
 
@@ -265,6 +281,8 @@ public sealed class Settings
         backend = "auto"              # the Linux window app: "auto" is Wayland, which keeps other programs from
                                       # seeing its window and your keys - unless a screen reader is on, which can
                                       # only read X11 windows. "wayland" or "x11" to choose yourself.
+        list_side = "left"            # the list of credentials on the "left" or the "right" of the vault window
+        band = "bottom"               # Windows only: the status bar at the "bottom" of the vault window, or the "top"
 
         [linux]
         hide_memory = true            # your other programs cannot read Threeward's memory or attach to it,

@@ -24,7 +24,7 @@ first name** — so nothing breaks for anyone who already uses it:
 - the magic bytes (`PVLT`, `PVKF`, `PVDS`) and the `pv1:` strings below — they are the format;
 - the code's own name: namespaces (`PassVault.Core`…), project folders (`src/PassVault.*`),
   `PassVault.sln`, `installer/PassVault.iss`, the brand files (`brand/passvault*`), and the
-  variables `PASSVAULT_CONFIG` and `PASSVAULT_STICKS`.
+  variables `PASSVAULT_CONFIG`, `PASSVAULT_STICKS` and `PASSVAULT_MACHINE`.
 
 Linux was not released before the new name, so its folders use it: `~/.config/threeward` and
 `~/.local/share/threeward`.
@@ -479,8 +479,10 @@ from the re-key check and the damaged PIN slot check.)
 ### Settings
 
 One plain text file, `config.toml`, plus `--set key=value` on the command line for one run. The
-terminal app (on both systems) and the Linux window app read it. The Windows window app does not
-read it yet: there the clipboard always clears after 20 seconds and the other values are fixed.
+terminal app (on both systems) and the Linux window app read all of it. The Windows window app
+reads it once as it starts, and for now uses only `look.list_side` and `look.band`: there the
+clipboard always clears after 20 seconds and the other values are fixed. What is wrong in the file
+is said on the first screen of both window apps, once a run.
 
 - **Where:** `~/.config/threeward/config.toml` on Linux; next to this PC's set-up on Windows
   (`%USERPROFILE%\PassVault\config.toml`); or wherever `PASSVAULT_CONFIG` says.
@@ -509,6 +511,8 @@ read it yet: there the clipboard always clears after 20 seconds and the other va
 | `look.theme` | `"system"` | `"system"`, `"dark"`, `"light"` | |
 | `look.font_size` | 13 | 9 to 32 | |
 | `look.backend` | `"auto"` | `"auto"`, `"wayland"`, `"x11"` | The Linux window app — see below |
+| `look.list_side` | `"left"` | `"left"`, `"right"` | Which side of the vault window the list is on. Both window apps |
+| `look.band` | `"bottom"` | `"top"`, `"bottom"` | Where the state band is in the vault window. Windows only: in the Linux window app it is always at the top |
 | `linux.hide_memory` | true | true/false | See Linux protections |
 | `linux.block_network` | true | true/false | See Linux protections |
 

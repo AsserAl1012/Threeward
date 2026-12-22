@@ -127,6 +127,8 @@ static int Config(string what)
         look.theme                    = "{s.Theme}"
         look.font_size                = {s.FontSize}
         look.backend                  = "{s.Backend}"
+        look.list_side                = "{s.ListSide}"
+        look.band                     = "{s.Band}"
         linux.hide_memory             = {Bool(s.HideMemory)}
         linux.block_network           = {Bool(s.BlockNetwork)}
         """);

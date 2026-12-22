@@ -21,7 +21,7 @@ Everything else in this manual can be undone. Losing those cannot.
 5. [Every day after that](#every-day-after-that)
 6. [Your credentials](#your-credentials)
 7. [The terminal app (Linux)](#the-terminal-app-linux)
-8. [Settings (Linux)](#settings-linux)
+8. [Settings](#settings)
 9. [Backing up](#backing-up)
 10. [When something goes wrong](#when-something-goes-wrong)
 11. [Using a second PC](#using-a-second-pc)
@@ -165,8 +165,9 @@ It opens on the unlock screen. The band across the top tells you what it can see
 | **Empty stick found** | A stick is there with no vault on it. Ready to set up. |
 | **Stick connected** | Your vault is on this stick. |
 
-On Linux, if anything in your settings was wrong, or a protection could not be switched on, the
-first screen says so. See [Linux's extra protections](#linuxs-extra-protections).
+If anything in your [settings](#settings) was wrong, the first screen says so. On Linux it also
+says if a protection could not be switched on. See
+[Linux's extra protections](#linuxs-extra-protections).
 
 ### Step 2 — Set up the stick
 
@@ -235,7 +236,8 @@ Nothing is deleted. Ever.
 - It locks itself after **5 minutes** of you not touching it
 
 The band counts down — `locks in 4:12` — so it never surprises you. In the Windows app it is at
-the bottom and turns brass in the last minute; in the Linux window app it is at the top.
+the bottom, unless you [move it to the top](#where-the-list-and-the-band-are), and turns brass in
+the last minute; in the Linux window app it is at the top.
 
 It also locks:
 
@@ -243,7 +245,7 @@ It also locks:
 - when your computer **locks the screen**: Win+L on Windows; on Linux, GNOME and KDE both say
   when they do
 
-On Linux the time, and both of these, can be changed in the [settings](#settings-linux).
+On Linux the time, and both of these, can be changed in the [settings](#settings).
 
 If you have changes you have not saved when it locks itself, it saves them first — as long as
 your stick is still plugged in and the credential has a name. With the stick pulled out there is
@@ -265,7 +267,7 @@ Some things cannot see Threeward while it does this:
 - **NVIDIA Instant Replay**, which pauses while Threeward is open
 
 For any of those, close Threeward and open **Threeward (screen sharing allowed)** from the Start
-menu instead. While it is running that way, the band at the bottom says *screenshots and
+menu instead. While it is running that way, the band says *screenshots and
 screen sharing can see this window*, so you do not forget.
 
 Windows Remote Desktop is let through automatically — you do not need the other shortcut
@@ -274,7 +276,7 @@ for that.
 **On Linux there are no black boxes.** A screenshot you take, or a screen you share, shows
 Threeward like any other window — so hide a revealed password before you share. What Linux does
 give you is Wayland: there, other programs cannot look at Threeward's window, or at the keys you
-type into it, behind your back. See [`look.backend`](#settings-linux).
+type into it, behind your back. See [`look.backend`](#settings).
 
 ---
 
@@ -524,21 +526,31 @@ The terminal app runs on Windows too, if you build it yourself (the stick is the
 
 ---
 
-## Settings (Linux)
+## Settings
 
-Both Linux programs read one plain text file: **`~/.config/threeward/config.toml`**. You do not
-need it — without it, everything is at the values below.
+Your settings are in one plain text file. You do not need it — without it, everything is at the
+values below.
+
+- **On Linux:** `~/.config/threeward/config.toml`. Both Linux programs read all of it.
+- **On Windows:** `%USERPROFILE%\PassVault\config.toml`. **For now the Windows app uses only two of
+  the settings**, `look.list_side` and `look.band` — see
+  [Where the list and the band are](#where-the-list-and-the-band-are). The others change nothing
+  there yet: the clipboard always clears after 20 seconds, and it always locks after 5 minutes.
+
+In the terminal app:
 
 - `threeward config` shows every setting, where the file is, and anything wrong in it.
 - `threeward config init` writes the file, with every setting at its default and a line saying
   what it does. It never writes over a file that is already there.
-- `--set key=value` on the command line changes a setting for that one run.
-- Threeward reads the settings when it starts, so a change counts from the next start.
+- `--set key=value` on the command line changes a setting for that one run. The Linux window app
+  takes it too.
+
+Threeward reads the settings when it starts, so a change counts from the next start.
 
 **A wrong value never stops Threeward starting.** A number outside its range is put back to the
 nearest safe one, anything else wrong goes back to its default, and a name Threeward does not
-know is pointed out as a likely typo. Each one is reported: in the terminal, and on the window
-app's first screen.
+know is pointed out as a likely typo. Each one is reported: in the terminal, and on the first
+screen of the window apps.
 
 The file looks like this — `[section]` lines, then `name = value`:
 
@@ -564,8 +576,37 @@ theme = "dark"
 | `look.theme` | `"system"` | `"system"`, `"dark"`, `"light"` | Colours of the window app. `"system"` follows your desktop |
 | `look.font_size` | `13` | 9 to 32 | Text size in the window app |
 | `look.backend` | `"auto"` | `"auto"`, `"wayland"`, `"x11"` | How the window app draws its window — see below |
+| `look.list_side` | `"left"` | `"left"`, `"right"` | Which side of the window your list of credentials is on — see below |
+| `look.band` | `"bottom"` | `"top"`, `"bottom"` | Windows only: where the band is — see below |
 | `linux.hide_memory` | `true` | `true`, `false` | Keep your other programs out of Threeward's memory — see below |
 | `linux.block_network` | `true` | `true`, `false` | Stop Threeward opening network connections — see below |
+
+### Where the list and the band are
+
+Two settings move things around in the window you see once your vault is open. They change nothing
+else.
+
+- **`look.list_side`** is the side your list of credentials is on. `"left"` is the normal one.
+  `"right"` swaps the two halves: the list goes to the right, and the details of the one you picked
+  go to the left. It works in the Windows app and the Linux window app.
+- **`look.band`** is where the band is — the strip that says *Vault open* and counts down to
+  locking. `"bottom"` is the normal one. `"top"` puts it above the list, under the search box. It
+  works in the Windows app only: in the Linux window app the band is always at the top.
+
+For the list on the right and the band at the top, the file needs only this:
+
+```toml
+[look]
+list_side = "right"
+band = "top"
+```
+
+**To make the file on Windows:** open Notepad, paste those three lines, and choose **Save as**. Go to
+`%USERPROFILE%\PassVault`, set **Save as type** to **All files**, and name it `config.toml`. Left on
+*Text documents*, Notepad calls it `config.toml.txt`, and Threeward does not find it. Then close
+Threeward and open it again.
+
+### The settings that are only for Linux
 
 **`look.backend` in plain words.** A Linux desktop draws windows one of two ways. **Wayland** is
 the newer one, and keeps each program to itself: other programs cannot see Threeward's window,
@@ -578,9 +619,6 @@ it uses X11 anyway.
 **`linux.hide_memory` and `linux.block_network`** are Linux's extra protections. Both are on
 unless you switch them off. What each one does, and what it does not do, is in
 [Linux's extra protections](#linuxs-extra-protections).
-
-The Windows app does not read these settings yet: there the clipboard always clears after 20
-seconds, and it always locks after 5 minutes.
 
 ---
 
@@ -660,9 +698,10 @@ Threeward.
 
 Install wl-clipboard (Wayland) or xclip (X11). Over SSH there is no desktop clipboard to reach.
 
-### On Linux, the first screen shows "Protection:" or "Settings:"
+### The first screen shows "Settings:" or "Protection:"
 
-Something in your settings was wrong and was put back to a safe value, or one of
+**Settings:** something in your [settings](#settings) file was wrong and was put back to a safe
+value. **Protection:** (Linux only) one of
 [Linux's extra protections](#linuxs-extra-protections) could not be switched on. It says which,
 and why. Threeward works either way.
 
@@ -805,7 +844,7 @@ window to them. The 12 words are read one at a time, with their place: "Word 1 o
 
 **On Linux**, every box and button in the window app has a spoken name. But the toolkit it
 is built with can talk to screen readers only from X11, not from Wayland (see
-[`look.backend`](#settings-linux)). So when a screen reader is on, Threeward uses X11, and says
+[`look.backend`](#settings)). So when a screen reader is on, Threeward uses X11, and says
 on its first screen what that costs: on X11, other programs can see its window and the keys you
 type. If you would rather keep those hidden, set `look.backend = "wayland"` — the screen reader
 will then not be able to read Threeward.
@@ -862,6 +901,7 @@ That is `E:\PassVault` on Windows, for example, and `/media/you/STICK/PassVault`
 %USERPROFILE%\PassVault\machine.pvm   this PC's PIN setup, and its secret sealed by the TPM
 %USERPROFILE%\PassVault\vault.pv      the spare copy of your vault
 %USERPROFILE%\PassVault\licence.txt   your licence, if you have one
+%USERPROFILE%\PassVault\config.toml   your settings, if you made the file
 ```
 
 That is `C:\Users\<you>\PassVault`. Paste `%USERPROFILE%\PassVault` into File Explorer's
@@ -888,7 +928,7 @@ Only you can open `~/.local/share/threeward`. If you have set `XDG_DATA_HOME` or
 ## Linux's extra protections
 
 Linux lets a program protect itself in ways Windows does not, so on Linux Threeward does two
-more things. Both are on unless you switch them off in the [settings](#settings-linux). If Linux
+more things. Both are on unless you switch them off in the [settings](#settings). If Linux
 will not do one of them, Threeward says so on its first screen (or in the terminal) and carries
 on.
 

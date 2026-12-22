@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
+using PassVault.Core.Config;
 
 namespace PassVault.App;
 
@@ -34,8 +35,15 @@ public partial class App : Application
 
         // Versions before 1.0.2 kept this PC's files in AppData. See MachineStore.DefaultFolder.
         PassVault.Core.Machine.MachineStore.MoveFromOldPlace();
+
+        // After the move: config.toml sits in this PC's folder. What is wrong in it is said on the
+        // unlock screen, as the Linux app does - see UnlockWindow.OnLoaded.
+        Settings = Settings.Load();
         base.OnStartup(e);
     }
+
+    /// <summary>config.toml, read once as the app starts. For now this app uses only look.list_side and look.band.</summary>
+    internal static Settings Settings { get; private set; } = Settings.Load("");
 
     protected override void OnExit(ExitEventArgs e)
     {

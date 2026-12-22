@@ -13,6 +13,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -131,17 +132,21 @@
             </StackPanel>
         </Grid>
 
-        <!-- messages -->
-        <StackPanel Grid.Row="3">
+        <!-- Messages, in the room the controls leave. A long one scrolls: a config.toml with a lot
+             wrong in it used to push the PIN box out of a window that cannot be made bigger. Not
+             focusable, so a click on it does not take the keyboard away from the PIN box. -->
+        <ScrollViewer Grid.Row="3" VerticalAlignment="Bottom" Margin="0,8,0,0"
+                      VerticalScrollBarVisibility="Auto" Focusable="False">
             <TextBlock x:Name="Message" TextWrapping="Wrap" TextAlignment="Center"
                        FontSize="12" Foreground="{StaticResource Danger}" MinHeight="34"/>
-            <!-- Hidden during anything in progress. It used to sit live on top of the
-                 busy screen, so clicking it mid-unlock left you with the recovery wizard
-                 AND a fully open vault - and on the words screen it walked away from a
-                 stick whose phrase had just been shown once. -->
-            <Button x:Name="RecoveryLink" Style="{StaticResource Quiet}"
-                    Content="Stick lost, stolen or broken?"
-                    FontSize="12" HorizontalAlignment="Center" Click="OnRecovery"/>
-        </StackPanel>
+        </ScrollViewer>
+
+        <!-- Hidden during anything in progress. It used to sit live on top of the
+             busy screen, so clicking it mid-unlock left you with the recovery wizard
+             AND a fully open vault - and on the words screen it walked away from a
+             stick whose phrase had just been shown once. -->
+        <Button x:Name="RecoveryLink" Grid.Row="4" Style="{StaticResource Quiet}"
+                Content="Stick lost, stolen or broken?"
+                FontSize="12" HorizontalAlignment="Center" Click="OnRecovery"/>
     </Grid>
 </Window>

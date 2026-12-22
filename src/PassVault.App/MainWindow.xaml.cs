@@ -73,6 +73,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         ScreenGuard.Protect(this);
+        ApplyLayout(App.Settings.ListSide, App.Settings.Band);
 
         foreach (var box in new[] { UsernameBox, EmailBox, PasswordBoxText })
         {
@@ -93,6 +94,32 @@ public partial class MainWindow : Window
 
     /// <summary>Something the user has to be told as the vault opens - it stays until they act.</summary>
     public string? StartupNotice { get; init; }
+
+    /// <summary>
+    /// look.list_side and look.band from config.toml. Both only move things: nothing else here
+    /// cares which column the list is in or which row the band is in. The brass bar on the picked
+    /// row stays on the row's left edge: with the list on the right, that is the side next to the details.
+    /// </summary>
+    private void ApplyLayout(string listSide, string band)
+    {
+        if (listSide == "right")
+        {
+            Panes.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+            Panes.ColumnDefinitions[1].Width = new GridLength(330);
+            Grid.SetColumn(ListPane, 1);
+            Grid.SetColumn(DetailsPane, 0);
+            DetailsPane.Margin = new Thickness(0, 0, 14, 0);
+            NothingChosen.Text = "Pick something on the right, or add a credential";
+        }
+
+        if (band == "top")
+        {
+            // Under the search box and buttons, above the list, with the same gaps as everywhere else.
+            Grid.SetRow(Band, 1);
+            Band.Margin = new Thickness(18, 0, 18, 14);
+            Panes.Margin = new Thickness(18, 0, 18, 16);
+        }
+    }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {

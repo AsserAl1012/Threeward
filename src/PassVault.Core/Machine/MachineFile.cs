@@ -80,9 +80,27 @@ public static class MachineStore
     ///
     /// On Linux: ~/.local/share/passvault ($XDG_DATA_HOME), where Linux keeps each program's data.
     /// </summary>
-    public static string DefaultFolder => OperatingSystem.IsWindows()
+    public static string DefaultFolder => TestFolder ?? (OperatingSystem.IsWindows()
         ? FolderToUse(HomeFolder, OldDefaultFolder)
-        : Path.Combine(Known(Environment.SpecialFolder.LocalApplicationData), "threeward");
+        : Path.Combine(Known(Environment.SpecialFolder.LocalApplicationData), "threeward"));
+
+    /// <summary>
+    /// Debug builds only: PASSVAULT_MACHINE names a folder to use as this PC's folder instead, so a
+    /// build from the source can be play-tested without going near the owner's own set-up. The
+    /// PIN slot, the spare copy, the licence and, on Windows, config.toml all follow it. A Release
+    /// build - the one people install - never looks: a variable left set would make it use another
+    /// folder, say "set this PC up" and ask for the 12 words, with the real set-up where it always was.
+    /// </summary>
+    internal static string? TestFolder
+    {
+        get
+        {
+#if DEBUG
+            if (Environment.GetEnvironmentVariable("PASSVAULT_MACHINE") is { Length: > 0 } folder) return Path.GetFullPath(folder);
+#endif
+            return null;
+        }
+    }
 
     private static string HomeFolder =>
         Path.Combine(Known(Environment.SpecialFolder.UserProfile), "PassVault");
@@ -115,7 +133,8 @@ public static class MachineStore
     /// </summary>
     public static void MoveFromOldPlace(string? oldFolder = null, string? newFolder = null)
     {
-        if (oldFolder is null && !OperatingSystem.IsWindows()) return;   // Linux never had an old place
+        // Linux never had an old place. And a play-test must leave the owner's real folders where they are.
+        if (oldFolder is null && (!OperatingSystem.IsWindows() || TestFolder is not null)) return;
         oldFolder ??= OldDefaultFolder;
         newFolder ??= HomeFolder;
         if (!Directory.Exists(oldFolder) || Directory.Exists(newFolder)) return;
