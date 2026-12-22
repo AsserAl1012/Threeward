@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using PassVault.Core.Config;
 
@@ -39,10 +41,39 @@ public partial class App : Application
         // After the move: config.toml sits in this PC's folder. What is wrong in it is said on the
         // unlock screen, as the Linux app does - see UnlockWindow.OnLoaded.
         Settings = Settings.Load();
+        Paint(Look.For(Settings.Scheme));
         base.OnStartup(e);
     }
 
-    /// <summary>config.toml, read once as the app starts. For now this app uses only look.list_side and look.band.</summary>
+    /// <summary>
+    /// The scheme's colours over the ones in App.xaml, and only then the styles. A style takes its colours
+    /// once, as it is read. Changed after that, half the app keeps the old ones: tried, and the band turned
+    /// blue while Save and every background stayed as they were.
+    /// </summary>
+    /// <param name="look">Null for the default look, which is what App.xaml has.</param>
+    private void Paint(Look? look)
+    {
+        if (look is not null)
+        {
+            Dark = look.Dark;
+            foreach (var colour in typeof(Look).GetProperties())
+                if (colour.GetValue(look) is Rgb c) Resources[colour.Name + "Color"] = Color.FromRgb(c.R, c.G, c.B);
+        }
+        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Styles.xaml", UriKind.Relative) });
+        if (look is null) return;
+
+        // Windows draws tooltips and right-click menus pale, and our text colour reaches into them: in a dark
+        // scheme that is white on white. A text box makes its menu itself, from a class no style can name, so
+        // that one is caught as it opens. The default look has the same fault, and is left exactly as it was.
+        Resources[typeof(ToolTip)] = Resources["SchemeTip"];
+        EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler(
+            (menu, _) => ((ContextMenu)menu).Template = (ControlTemplate)Resources["SchemeMenu"]));
+    }
+
+    /// <summary>Whether the windows are dark - for the title bar, and for the letters in SiteMark.</summary>
+    internal static bool Dark { get; private set; } = true;
+
+    /// <summary>config.toml, read once as the app starts. For now this app uses only look.scheme, look.list_side and look.band.</summary>
     internal static Settings Settings { get; private set; } = Settings.Load("");
 
     protected override void OnExit(ExitEventArgs e)

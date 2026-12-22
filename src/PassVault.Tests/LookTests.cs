@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using PassVault.Core.Config;
 
 namespace PassVault.Tests;
@@ -81,4 +82,23 @@ public class LookTests
     [InlineData("light")]
     [InlineData("light paper")]
     public void The_default_and_anything_unknown_change_no_colour(string scheme) => Assert.Null(Look.For(scheme));
+
+    /// <summary>
+    /// App.xaml has the default look. The app puts a scheme's colours over it by name, so a name on one side only
+    /// would keep its old colour without a word. And a style in that file would keep all of them: see App.Paint.
+    /// </summary>
+    [Fact]
+    public void The_default_look_has_the_same_colours_by_name_and_keeps_the_same_promise()
+    {
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var inXaml = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "App.xaml")).Root!.Elements().Single().Elements().ToList();
+        Assert.All(inXaml, e => Assert.Equal("Color", e.Name.LocalName));
+
+        var colours = inXaml.ToDictionary(e => (string)e.Attribute(x + "Key")!, e => Rgb.Parse("#" + e.Value[3..])!.Value);   // #FF, then RRGGBB
+        var made = typeof(Look).GetConstructors().Single();
+        var names = made.GetParameters().Skip(1).Select(p => p.Name + "Color").ToList();
+        Assert.Equal(names.Order(), colours.Keys.Order());
+
+        AssertReadable("default", (Look)made.Invoke([true, .. names.Select(n => (object)colours[n])]));
+    }
 }
