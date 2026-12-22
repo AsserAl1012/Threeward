@@ -37,8 +37,12 @@ public sealed class Entry
 
     public static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
-    /// <summary>Who this login is for, for the list on screen. Never saved to the file.</summary>
-    [JsonIgnore]
+    /// <summary>
+    /// Who this login is for, for the list on screen. Never saved to the file. JsonIgnore alone still uses
+    /// up the name: a newer version's field called "who" was thrown away instead of kept in Extra. So this
+    /// has a JSON name that no version would pick.
+    /// </summary>
+    [JsonIgnore, JsonPropertyName("(screen only)")]
     public string Who => Username ?? Email ?? "";
 
     /// <summary>

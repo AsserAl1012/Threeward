@@ -21,7 +21,7 @@ public class UnknownFieldsTests : IDisposable
     private const string Later = """{"nested":{"list":[1,2.50,true,null,"a"]},"empty":{}}""";
 
     private const string Body = $$"""
-        [{"id":"one","name":"github.com","password":"before","updatedAt":1,"files":{{Files}},"later":{{Later}}},
+        [{"id":"one","name":"github.com","password":"before","updatedAt":1,"files":{{Files}},"later":{{Later}},"who":"x"},
          {"id":"two","name":"bank","updatedAt":1}]
         """;
 
@@ -81,6 +81,7 @@ public class UnknownFieldsTests : IDisposable
         var entry = Saved(file, "one", key);
         Assert.Equal(Files, entry.GetProperty("files").GetRawText());
         Assert.Equal(Later, entry.GetProperty("later").GetRawText());
+        Assert.Equal("x", entry.GetProperty("who").GetString());   // Entry.Who, only for the screen, must not swallow it
     }
 
     [Fact]
@@ -124,8 +125,8 @@ public class UnknownFieldsTests : IDisposable
         var github = vault.Find("github")[0];
 
         Directory.Move(_stick, _stick + "-pulled-out");
-        Assert.Throws<SaveRefusedException>(() => vault.Delete(github));
-        Directory.Move(_stick + "-pulled-out", _stick);
+        try { Assert.Throws<SaveRefusedException>(() => vault.Delete(github)); }
+        finally { Directory.Move(_stick + "-pulled-out", _stick); }
 
         vault.Change(vault.Find("bank")[0], e => e.Password = "new");
         AssertKept(OnStick());
