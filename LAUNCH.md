@@ -232,7 +232,7 @@ for VAT and under the shops' rules, it is a purchase. So:
 
 - On the checkout and the website, call it a licence, and say the price includes VAT. "Pay more if
   you like" is Polar's own "pay what you want"; "about the price of a coffee" should be fine, but
-  show Polar the exact wording when you ask about email help. "Donation", "tip" and "supporting
+  show Polar the exact wording before you sell. "Donation", "tip" and "supporting
   the developer" are not fine. Paddle and
   Polar both ban selling donations (Paddle's acceptable use policy, 13 April 2026; Polar's, in
   force from 1 October 2026), and the Store's purchase rules point the same way.
@@ -302,9 +302,10 @@ doing early.**
   minimum built in (set it to £5), makes licence keys, and pays out to UK individuals. Fee: 5% + 50
   cents, plus 1.5% for cards issued outside the US. Each payout also costs 0.25% + 25 cents, plus
   0.25% for a UK bank, plus $2 if nothing was paid out in the 30 days before; you can withdraw from
-  $15, so take the money out rarely. Before launch, ask Polar two things: whether it is registered
-  for UK VAT (it says it handles tax "worldwide" and shows an EU VAT number, but no UK one), and
-  whether "email help" as a licence perk is fine - its rules ban selling support services.
+  $15, so take the money out rarely. Before launch, ask Polar whether it is registered for
+  UK VAT (it says it handles tax "worldwide" and shows an EU VAT number, but no UK one). Its rules ban
+  selling support services, so help is no longer part of the licence (23 December 2026): it is
+  [HELP.md](HELP.md) and the public forum, the same for everybody.
 - **Paddle** is a close second. At its standard fee it leaves you about 8p more per sale than
   Polar, but for prices under $10 it asks you to contact it for special pricing, so its fee on £5
   is not known until you ask. It takes sole traders and handles all the tax, but has no "pay what
@@ -362,7 +363,7 @@ known until the attorney's search below.
 
 | | Decision | Where it stands |
 |---|---|---|
-| 1 | **Open source?** | **Decided: yes, GPL-3.0, from 1.1.0.** Like KeePassium: the licence sells the paid features and support. It opens the NLnet audit grant, GitHub Sponsors, maybe free signing (SignPath), and most of the channels above. |
+| 1 | **Open source?** | **Decided: yes, GPL-3.0, from 1.1.0.** Like KeePassium: the licence sells the paid features. It opens the NLnet audit grant, GitHub Sponsors, maybe free signing (SignPath), and most of the channels above. |
 | 2 | **Rename?** | **Decided: Threeward.** No domain for now (13 December 2026): the GitHub Pages site is the website. Have a trade mark attorney search classes 9 and 42 before filing. |
 | 3 | **Company Store account?** | **Decided: Individual, under your own name** (17 December 2026) - without a domain a Company account is not possible, and choosing Individual declares that the Store distribution is not part of a trade. See [The account](#the-account-individual-or-company--still-your-decision). **The Store is on hold** for now: the sign-up needs the ID and selfie check. |
 | 4 | **Price** | **Decided: £5, once — about the price of a coffee, pay more if you like** (17 December 2026; was £25). A sale, not a donation; real donations go in a separate tip jar. |
@@ -432,15 +433,16 @@ newest release by themselves.
    certification notes that walk testers through having no stick and no TPM. Submit; expect
    about a week the first time. Later updates can be automated with Microsoft's `msstore` tool,
    but only with an Entra app, which needs the Company account.
-10. **You: before selling** - ask Polar whether it is registered for UK VAT, and whether "email
-    help" and the "price of a coffee" wording are fine. Then a Polar account with the licence at
+10. **You: before selling** - ask Polar whether it is registered for UK VAT, and whether the
+    "price of a coffee" wording is fine. Then a Polar account with the licence at
     "pay what you want, at least £5". Or Paddle, with fixed £5 and £10 prices, after contacting it
     (£5 is under $10) - then change "or more if you like" on the website, LICENCE.md, MANUAL.md and
     the app's licence window to "or £10 if you like". Either shop is the seller and handles the VAT.
-    Check in its dashboard how long after a sale you can still refund: LICENCE.md promises a refund
-    with no time limit. Then a GitHub Sponsors or Ko-fi tip jar if you want one (add it to
-    PRIVACY.md's "Outside Threeward" list when it goes on the website); and your name, a
-    geographic address and an email on the website (decision 5).
+    LICENCE.md promises a full refund within 30 days. On Polar you press it yourself (Sales, Orders,
+    the order, "Refund order"), and its pages name no last day for it. When Polar writes to you about
+    a buyer, answer within 48 hours, or it may refund by itself. Then a GitHub Sponsors or Ko-fi tip
+    jar if you want one (add it to PRIVACY.md's "Outside Threeward" list when it goes on the
+    website); and your name, a geographic address and an email on the website (decision 5).
 11. **Run: `launch.ps1 winget`**, once a release is published. Komac (`winget install
     RussellBanks.Komac`) writes the winget manifest from the installer, shows it, then asks Submit,
     Edit or Exit: only Submit opens the pull request on microsoft/winget-pkgs, from your GitHub
