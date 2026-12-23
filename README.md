@@ -9,8 +9,8 @@ lose the stick, a **12-word phrase** gets everything back.
 Nothing is ever sent anywhere. No account, no cloud, no telemetry.
 
 **Free and open source** under the [GPL-3.0](LICENSE), from version 1.1.0. The free version is
-complete. A one-time licence (£5, about the price of a coffee) buys the paid features and support. Threeward has **not had
-an independent security audit yet**.
+complete. A one-time licence (£5, about the price of a coffee, not on sale yet) buys the paid
+features. Threeward has **not had an independent security audit yet**.
 
 > Threeward was called PassVault up to version 1.0.2. It still keeps its files in a folder
 > called `PassVault` - its first name - on every stick and on Windows. That is on purpose, so
@@ -18,6 +18,7 @@ an independent security audit yet**.
 > stayed too.
 
 **[MANUAL.md](MANUAL.md)** — how to use it, on Windows and Linux. Start here.
+**[HELP.md](HELP.md)** — when something goes wrong: the known problems, short answers, and where to ask.
 **[DEVELOPING.md](DEVELOPING.md)** — how to build, run, package and sell it.
 **[DESIGN.md](DESIGN.md)** — how the crypto and the file format work, including the parts of
 the original idea that don't work and what is done instead.

@@ -1,0 +1,17 @@
+# What "New issue" shows besides the bug form (bug.yml). There is no blank issue: it would let somebody
+# in trouble miss the warning about what never to paste.
+# Payment questions get a link here when the licence goes on sale. There is no shop to point at yet.
+blank_issues_enabled: false
+contact_links:
+  - name: Help page
+    url: https://asseral1012.github.io/Threeward/HELP.html
+    about: Short answers for when something goes wrong (a lost stick, a forgotten PIN, lost words), and the known problems.
+  - name: Ask a question
+    url: https://github.com/AsserAl1012/Threeward/discussions/categories/q-a
+    about: The forum, where I and other users answer.
+  - name: Suggest an idea
+    url: https://github.com/AsserAl1012/Threeward/discussions/categories/ideas
+    about: Something Threeward should do, or could do better.
+  - name: Report a security problem
+    url: https://github.com/AsserAl1012/Threeward/security/advisories/new
+    about: Privately. Only you and I can see it.
