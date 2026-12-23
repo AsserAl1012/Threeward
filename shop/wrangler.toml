@@ -1,0 +1,17 @@
+# The licence page (worker.js) on Cloudflare. DEVELOPING.md, "The shop", has every step.
+# None of this is secret. SIGNING_KEY is: it goes straight from LicenceMaker into Cloudflare, never into a file.
+name = "threeward-licence"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Polar's test shop, where nothing costs money. Give it a signing key of its own that no app trusts:
+# with the real key, anybody could "buy" a real licence there with a test card.
+[env.test.vars]
+POLAR_API = "https://sandbox-api.polar.sh"
+POLAR_ORG = ""      # Polar: Settings, Identifiers
+POLAR_PORTAL = ""   # https://sandbox.polar.sh/<your shop's name>/portal
+
+[env.live.vars]
+POLAR_API = "https://api.polar.sh"
+POLAR_ORG = ""
+POLAR_PORTAL = ""   # https://polar.sh/<your shop's name>/portal

@@ -7,6 +7,7 @@ using PassVault.Core.Licensing;
 //   dotnet run --project tools/LicenceMaker -- keygen
 //   dotnet run --project tools/LicenceMaker -- issue "Asser Moemen"
 //   dotnet run --project tools/LicenceMaker -- check licence.txt
+//   dotnet run --project tools/LicenceMaker -- shopkey | (Cloudflare's own tool: see DEVELOPING.md)
 //
 // The private key it writes is the one thing in this project that must never be shared or
 // committed. Anyone holding it can mint licences. It is written outside the repository for
@@ -21,6 +22,7 @@ return (args.Length == 0 ? "help" : args[0].ToLowerInvariant()) switch
     "keygen" => Keygen(),
     "issue" => Issue(args.Length > 1 ? args[1] : ""),
     "check" => Check(args.Length > 1 ? args[1] : ""),
+    "shopkey" => ShopKey(),
     _ => Help(),
 };
 
@@ -32,6 +34,7 @@ int Help()
           keygen              make the signing key pair, once, and print the public half
           issue "<name>"      make a licence for somebody
           check <file>        verify a licence the way the app would
+          shopkey             make a key pair for the shop's licence page
 
         The private key lives at ~/.passvault-signing-key and must never be shared.
         """);
@@ -107,6 +110,24 @@ int Check(string path)
     }
 
     Console.WriteLine($"Valid.  {licence.Name}  ·  {licence.Id}  ·  issued {licence.Issued:d MMMM yyyy}");
+    return 0;
+}
+
+// A pair for the licence page in shop/. The private half goes to standard output, to be piped into Cloudflare, and is
+// written down nowhere: a lost one costs nothing, because another pair is one more line in LicenceKey.PublicKeys.
+int ShopKey()
+{
+    if (!Console.IsOutputRedirected)
+    {
+        Console.WriteLine("This gives out a private key, and that must not land on a screen. Pipe it into Cloudflare's tool,");
+        Console.WriteLine("as DEVELOPING.md shows under \"The shop\".");
+        return 1;
+    }
+
+    using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    Console.Write(Convert.ToBase64String(ecdsa.ExportPkcs8PrivateKey()));
+    Console.Error.WriteLine("The public half, for LicenceKey.PublicKeys in src/PassVault.Core/Licensing/Licence.cs:\n");
+    Console.Error.WriteLine(Convert.ToBase64String(ecdsa.ExportSubjectPublicKeyInfo()));
     return 0;
 }
 
