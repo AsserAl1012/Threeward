@@ -18,6 +18,7 @@ an independent security audit yet**.
 > stayed too.
 
 **[MANUAL.md](MANUAL.md)** — how to use it, on Windows and Linux. Start here.
+**[HELP.md](HELP.md)** — when something goes wrong: the known problems, short answers, and where to ask.
 **[DEVELOPING.md](DEVELOPING.md)** — how to build, run, package and sell it.
 **[DESIGN.md](DESIGN.md)** — how the crypto and the file format work, including the parts of
 the original idea that don't work and what is done instead.

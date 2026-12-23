@@ -417,6 +417,9 @@ places are:
 
 The build refuses to go on if they disagree, or if a tag is not the version they say.
 
+**The "Known problems" in [HELP.md](HELP.md) are yours to keep right.** They name the version people can
+download, and what the next one fixes. Once the release is out, take out what it fixed.
+
 Leave `AppId` alone. It is how Windows knows an install is an upgrade rather than a second
 copy.
 
@@ -581,6 +584,7 @@ change `Adds` there, and the same list in LICENCE.md, the manual and the website
 ```
 README.md         what Threeward is, on one page
 MANUAL.md         the user manual
+HELP.md           the known problems, short answers when something goes wrong, and where to ask
 DESIGN.md         how the crypto, the file format and the Linux side work - the format is FROZEN
 UI.md             the design system and the rules behind it
 LICENCE.md        the GPL in plain words, and what buying a licence gets you
