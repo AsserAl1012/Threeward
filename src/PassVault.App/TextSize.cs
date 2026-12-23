@@ -23,9 +23,9 @@ internal static class TextSize
     /// <summary>Call straight after InitializeComponent, which puts back everything this changes.</summary>
     public static void Apply(Window window)
     {
-        // The least a window needs: its minimum, or all of it when it has none. The import window is as high as its text: 520 will do.
+        // The least a window needs: its minimum, or all of it when it has none. The import window is as high as its text: 540 will do.
         double by = Times(App.Settings.FontSize, window.MinWidth > 0 ? window.MinWidth : window.Width,
-                          window.MinHeight > 0 ? window.MinHeight : double.IsNaN(window.Height) ? 520 : window.Height);
+                          window.MinHeight > 0 ? window.MinHeight : double.IsNaN(window.Height) ? 540 : window.Height);
         if (by == 1) return;
 
         var all = (FrameworkElement)window.Content;
