@@ -205,7 +205,7 @@ public partial class MainWindow : Window
 
     private void OnLicence(object sender, RoutedEventArgs e)
     {
-        WhileDialogIsUp(() => new LicenceWindow { Owner = this }.ShowDialog());
+        ShowOver(new LicenceWindow { Owner = this });
         ShowLicence();
     }
 
@@ -835,7 +835,19 @@ public partial class MainWindow : Window
         // A new look fills the boxes again. After Discard they show what is saved - and nothing, for a credential that never was.
         if (!Settled(() => { Choose(_all.Contains(_chosen!) ? _chosen : null); OnSettings(sender, e); })) return;
 
-        if (WhileDialogIsUp(() => new SettingsWindow { Owner = this }.ShowDialog()) == true) Redraw();
+        if (ShowOver(new SettingsWindow { Owner = this }) == true) Redraw();
+        else ShowLicence();   // one can have been added there, before Cancel
+    }
+
+    /// <summary>
+    /// One of our own windows over this one. The countdown goes on, and what is done in there counts as use. Lock closes
+    /// it, so look whether the vault is still open before anything is done with the answer.
+    /// </summary>
+    internal bool? ShowOver(Window window)
+    {
+        window.PreviewMouseMove += OnUserActive;
+        window.PreviewKeyDown += OnUserActive;
+        return window.ShowDialog();
     }
 
     // ---- backing up ----
@@ -879,7 +891,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Hold the idle countdown while a dialog owns the input.
+    /// Hold the idle countdown while a dialog owns the input. For the file pickers, and the import that one of
+    /// them begins: they are Windows' own, and do not tell us that somebody is using them. See ShowOver for ours.
     ///
     /// The timer kept ticking inside the dialog's own message loop, but the mouse and key
     /// events that reset it never reached this window - so the vault locked out from under an
@@ -911,6 +924,11 @@ public partial class MainWindow : Window
     {
         if (_locking) return;
         _locking = true;
+
+        // What is open over this window goes first, the newest before the one under it. Windows would close them along with
+        // this one, but then their ShowDialog never returns, and this window stays in memory with every password in it.
+        foreach (var over in Application.Current.Windows.OfType<Window>().Reverse())
+            if (over.Owner is not null) over.Close();
 
         var unlock = new UnlockWindow { Notice = notice };
         Application.Current.MainWindow = unlock;

@@ -215,7 +215,7 @@
                     </StackPanel>
                 </DockPanel>
             </Border>
-            <TextBlock x:Name="Message" DockPanel.Dock="Bottom" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Danger}" Margin="0,14,0,0"/>
+            <TextBlock x:Name="Message" AutomationProperties.LiveSetting="Assertive" DockPanel.Dock="Bottom" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Danger}" Margin="0,14,0,0"/>
             <local:LookPreview x:Name="Preview"/>
         </DockPanel>
     </Grid>

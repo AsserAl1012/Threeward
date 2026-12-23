@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -107,6 +108,7 @@ public partial class SettingsWindow : Window
     {
         Message.Text = text;
         Message.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (text.Length > 0) UIElementAutomationPeer.CreatePeerForElement(Message).RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);   // a screen reader reads it out
     }
 
     private void OnPicked(object sender, RoutedEventArgs e) => Try();
@@ -174,17 +176,23 @@ public partial class SettingsWindow : Window
 
         if (!Allowed(scheme))
         {
-            new LicenceWindow { Owner = this }.ShowDialog();
+            var name = PickedCard == Own ? "your own colour" : $"\"{PickedCard}\"";
+            var licence = new LicenceWindow { Owner = this };
+            licence.Say($"Nothing is saved yet: {name} comes with the licence. Paste one here, or close this to pick another look.", error: false);
+            ((MainWindow)Owner).ShowOver(licence);
+
+            if (PresentationSource.FromVisual(this) is null) return;   // the vault has locked, and this window went with it
             if (!Allowed(scheme))
             {
-                var free = string.Join(", ", Look.Schemes.Where(s => s.Free).Select(s => s.Name));
-                Say($"Nothing was saved: {(PickedCard == Own ? "your own colour" : PickedCard)} comes with the licence. These are free: default, {free}.");
+                Say($"Nothing was saved: {name} comes with the licence. \"default\", {string.Join(" and ", Look.Schemes.Where(s => s.Free).Select(s => $"\"{s.Name}\""))} are free.");
                 return;
             }
         }
 
         try
         {
+            // The new file takes the place of the old one, and Windows allows that for a read-only one too.
+            if (new FileInfo(Settings.DefaultPath) is { Exists: true, IsReadOnly: true }) throw new UnauthorizedAccessException();
             Settings.Save(Settings.DefaultPath, ("look.scheme", scheme), ("look.font_size", _size), ("look.list_side", ListSide), ("look.rows", Rows), ("look.band", Band));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

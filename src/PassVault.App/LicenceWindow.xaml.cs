@@ -89,7 +89,8 @@ public partial class LicenceWindow : Window
 
         Licence = saved;
         PasteBox.Clear();
-        Say(App.Settings.ColoursWait ? "The colours in your config.toml appear the next time Threeward starts." : "", error: false);
+        Say(Owner is SettingsWindow ? "Close this, and your settings are saved."
+            : App.Settings.ColoursWait ? "The colours in your config.toml appear the next time Threeward starts." : "", error: false);
         Paint();
     }
 
@@ -111,7 +112,7 @@ public partial class LicenceWindow : Window
 
     private void OnClose(object sender, RoutedEventArgs e) => Close();
 
-    private void Say(string text, bool error = true)
+    internal void Say(string text, bool error = true)
     {
         Message.Text = text;
         Message.Foreground = (Brush)FindResource(error ? "Danger" : "Muted");

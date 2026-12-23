@@ -107,5 +107,10 @@ public partial class SiteMark : UserControl
     internal static SolidColorBrush Letters(double hue, Look look)
         => Ink(Rgb.FromHsl(hue, look.Accent.Hue is null ? 0 : 0.52, look.Dark ? 0.66 : 0.31));
 
-    internal static SolidColorBrush Ink(Rgb c) => new(Color.FromRgb(c.R, c.G, c.B));
+    internal static SolidColorBrush Ink(Rgb c)
+    {
+        var ink = new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B));
+        ink.Freeze();   // one that can still change keeps hold of what is painted with it: a whole closed settings screen
+        return ink;
+    }
 }
