@@ -88,7 +88,7 @@ public partial class LicenceWindow : Window
 
         Licence = saved;
         PasteBox.Clear();
-        Say(App.Settings.ColoursWait ? "The colours in your config.toml appear the next time Threeward starts." : "", error: false);
+        Say(App.Settings.LookWaits ? "The colours in your config.toml appear the next time Threeward starts." : "", error: false);
         Paint();
     }
 

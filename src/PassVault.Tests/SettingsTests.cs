@@ -74,6 +74,8 @@ public class SettingsTests : IDisposable
             list_side = "right"
             rows = "compact"
             band = "top"
+            unlock = "owl"
+            motion = "still"
             """);
 
         Assert.Empty(s.Problems);
@@ -81,18 +83,21 @@ public class SettingsTests : IDisposable
                      (s.LockAfterMinutes, s.LockWhenStickRemoved, s.LockWhenScreenLocks, s.ClearClipboardAfterSeconds,
                       s.GeneratorLength, s.GeneratorSymbols, s.MinPinLength, s.UseChip, s.Theme, s.FontSize));
         Assert.Equal(["/mnt/usb", "/media/C:\\odd"], s.ExtraStickPlaces);
-        Assert.Equal(("midnight", "right", "compact", "top"), (s.Scheme, s.ListSide, s.Rows, s.Band));
+        Assert.Equal(("midnight", "right", "compact", "top", "owl", "still"), (s.Scheme, s.ListSide, s.Rows, s.Band, s.Unlock, s.Motion));
     }
 
     /// <summary>Left out of the template, these would still read as their defaults above - and nobody would learn they exist.</summary>
     [Fact]
-    public void The_template_has_the_layout_and_every_scheme()
+    public void The_template_has_the_layout_every_scheme_and_every_drawing()
     {
         Assert.Contains("list_side = \"left\"", Settings.Template);
         Assert.Contains("rows = \"roomy\"", Settings.Template);
         Assert.Contains("band = \"bottom\"", Settings.Template);
         Assert.Contains("scheme = \"default\"", Settings.Template);
         Assert.All(Look.Schemes, s => Assert.Contains($"\"{s.Name}\"", Settings.Template));
+        Assert.Contains("motion = \"system\"", Settings.Template);
+        Assert.Contains("unlock = \"default\"", Settings.Template);
+        Assert.All(UnlockDrawing.All, d => Assert.Contains($"\"{d.Name}\"", Settings.Template));
     }
 
     [Theory]

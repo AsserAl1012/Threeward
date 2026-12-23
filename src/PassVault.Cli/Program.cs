@@ -136,6 +136,8 @@ static int Config(string what)
         look.list_side                = "{s.ListSide}"
         look.rows                     = "{s.Rows}"
         look.band                     = "{s.Band}"
+        look.unlock                   = "{s.Unlock}"
+        look.motion                   = "{s.Motion}"
         linux.hide_memory             = {Bool(s.HideMemory)}
         linux.block_network           = {Bool(s.BlockNetwork)}
         """);

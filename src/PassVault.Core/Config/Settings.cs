@@ -55,6 +55,12 @@ public sealed class Settings
     /// <summary>Windows: the state band above the list ("top") or below it ("bottom"). In the Linux app it is always at the top.</summary>
     public string Band { get; private set; } = "bottom";
 
+    /// <summary>The window apps, while your PIN is checked: "default" is what each app always had, or the name of a drawing - see UnlockDrawing.All.</summary>
+    public string Unlock { get; private set; } = "default";
+
+    /// <summary>The window apps: with "system" things move, unless your desktop asks programs to keep still. With "still" nothing does.</summary>
+    public string Motion { get; private set; } = "system";
+
     /// <summary>Linux: other programs of yours cannot read PassVault's memory, and it leaves no crash dump.</summary>
     public bool HideMemory { get; private set; } = true;
 
@@ -117,6 +123,8 @@ public sealed class Settings
         ListSide = Choice(values, "look.list_side", ListSide, ["left", "right"]);
         Rows = Choice(values, "look.rows", Rows, ["roomy", "compact"]);
         Band = Choice(values, "look.band", Band, ["top", "bottom"]);
+        Unlock = Choice(values, "look.unlock", Unlock, ["default", .. UnlockDrawing.All.Select(d => d.Name)]);
+        Motion = Choice(values, "look.motion", Motion, ["system", "still"]);
         HideMemory = YesNo(values, "linux.hide_memory", HideMemory);
         BlockNetwork = YesNo(values, "linux.block_network", BlockNetwork);
 
@@ -132,17 +140,25 @@ public sealed class Settings
     /// <param name="folder">This PC's folder, where the licence is.</param>
     /// <param name="keys">For the tests: see LicenceKey.Verify.</param>
     public Look? Colours(string folder, params string[] keys)
-    {
-        if (Look.IsFree(Scheme) || LicenceStore.Load(folder, keys) is not null) return Look.For(Scheme);
+        => Look.IsFree(Scheme) || Licensed(folder, keys, $"look.scheme = \"{Scheme}\"", "these are the normal colours for now - \"paper\" and \"contrast\" are free, and")
+            ? Look.For(Scheme) : null;
 
-        ColoursWait = true;
-        Problems.Add($"look.scheme = \"{Scheme}\" comes with a licence, so these are the normal colours for now - \"paper\" and "
-                     + "\"contrast\" are free, and you can add a licence with the \"Free version\" button once your vault is open.");
-        return null;
+    /// <summary>The drawing that plays while the PIN is checked. Null means what each app always had: all drawings come with a licence.</summary>
+    /// <param name="look">The colours the app really uses: what Colours gave it.</param>
+    public UnlockDrawing? Drawing(Look? look, string folder, params string[] keys)
+        => Unlock != "default" && Licensed(folder, keys, $"look.unlock = \"{Unlock}\"", "unlocking looks as it always did for now, and")
+            ? new(Unlock, look) : null;
+
+    private bool Licensed(string folder, string[] keys, string asked, string instead)
+    {
+        if (LicenceStore.Load(folder, keys) is not null) return true;
+        LookWaits = true;
+        Problems.Add($"{asked} comes with a licence, so {instead} you can add a licence with the \"Free version\" button once your vault is open.");
+        return false;
     }
 
-    /// <summary>The colours asked for needed a licence, and there was none yet. Add one, and they are there at the next start.</summary>
-    public bool ColoursWait { get; private set; }
+    /// <summary>Something asked for in [look] needed a licence, and there was none yet.</summary>
+    public bool LookWaits { get; private set; }
 
     // ---- reading one value: each takes its key out of the dictionary, so what is left over is unknown ----
 
@@ -378,6 +394,10 @@ public sealed class Settings
         list_side = "left"            # the list of credentials on the "left" or the "right" of the vault window
         rows = "roomy"                # the rows of that list: "roomy", or "compact" to see more of them at once
         band = "bottom"               # Windows only: the status bar at the "bottom" of the vault window, or the "top"
+        unlock = "default"            # what you see while your PIN is checked. With a licence also "bunny", "cat", "dog",
+                                      # "owl", "dial", "clockwork", "lantern" or "envelope"
+        motion = "system"             # "system": things move, unless your desktop asks programs to keep still.
+                                      # "still": nothing in the window apps moves
 
         [linux]
         hide_memory = true            # your other programs cannot read Threeward's memory or attach to it,

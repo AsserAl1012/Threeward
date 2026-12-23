@@ -597,7 +597,7 @@ public partial class VaultView : UserControl
             return;
         }
         LicenceBox.Text = "";
-        Say(Program.Settings.ColoursWait ? "The colours in your config.toml appear the next time Threeward starts." : "", bad: false);
+        Say(Program.Settings.LookWaits ? "The colours in your config.toml appear the next time Threeward starts." : "", bad: false);
         ShowLicence();
     }
 
