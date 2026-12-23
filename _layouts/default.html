@@ -34,6 +34,7 @@
       <nav aria-label="Main">
         {%- assign here = page.url -%}
         <a href="{{ '/MANUAL.html' | relative_url }}"{% if here == "/MANUAL.html" %} aria-current="page"{% endif %}>Manual</a>
+        <a href="{{ '/HELP.html' | relative_url }}"{% if here == "/HELP.html" %} aria-current="page"{% endif %}>Help</a>
         <a href="{{ '/DESIGN.html' | relative_url }}"{% if here == "/DESIGN.html" %} aria-current="page"{% endif %}>How it works</a>
         <a href="{{ '/PRIVACY.html' | relative_url }}"{% if here == "/PRIVACY.html" %} aria-current="page"{% endif %}>Privacy</a>
         <a href="{{ '/SECURITY.html' | relative_url }}"{% if here == "/SECURITY.html" %} aria-current="page"{% endif %}>Security</a>
@@ -55,6 +56,7 @@
       <p class="foot-links">
         <a href="https://github.com/AsserAl1012/Threeward">Source code</a>
         <a href="https://github.com/AsserAl1012/Threeward/releases">All releases</a>
+        <a href="{{ '/HELP.html' | relative_url }}">Help</a>
         <a href="{{ '/LICENCE.html' | relative_url }}">The licence</a>
         <a href="{{ '/SECURITY.html' | relative_url }}">Report a security problem</a>
       </p>

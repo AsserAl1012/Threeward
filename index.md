@@ -210,7 +210,7 @@ description: Threeward opens your passwords only when your USB stick, your PC's 
 <div class="card">
 <h3>A licence, once</h3>
 <p class="price">&pound;5 <small>including VAT - about the price of a coffee. Once, or pay more if you like</small></p>
-<p class="muted">It buys the paid features and support: your name in the app, eight more colour schemes and one made from any colour you like (from version 1.3.0), help by email, and the paid features still to come - unlock animations, auto-type, more than one vault, a browser extension and sync - when they exist. It is checked on your own PC and never expires.</p>
+<p class="muted">It buys the paid features: your name in the app, eight more colour schemes and one made from any colour you like (from version 1.3.0), and the ones still to come - unlock animations, auto-type, more than one vault, a browser extension and sync - when they exist. It is checked on your own PC and never expires.</p>
 <span class="soon">Not on sale yet</span>
 </div>
 </div>
@@ -232,5 +232,6 @@ description: Threeward opens your passwords only when your USB stick, your PC's 
 <a class="btn" href="{% if linux %}{{ linux.browser_download_url }}{% else %}{{ releases }}{% endif %}">Download for Linux</a>
 <a class="btn" href="{{ '/MANUAL.html' | relative_url }}">Read the manual</a>
 </div>
+<p class="muted">Lost your stick, or something else went wrong? <a href="{{ '/HELP.html' | relative_url }}">The help page</a> has short answers, and says where to ask.</p>
 </div>
 </section>
