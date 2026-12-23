@@ -23,10 +23,9 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, (_, _) => Touched(), RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
-    /// <summary>The settings screen has saved: this window shows it at once, with the vault still open.</summary>
+    /// <summary>The settings have been read again: this window shows them at once, with the vault still open.</summary>
     internal void ShowSettings()
     {
-        Program.ReadSettings();
         ((App)Avalonia.Application.Current!).Paint();
         FontSize = Program.Settings.FontSize;
         _vault?.Arrange();

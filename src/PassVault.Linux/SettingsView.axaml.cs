@@ -3,31 +3,35 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Styling;
 using PassVault.Core.Config;
 
 namespace PassVault.Linux;
 
-/// <summary>The settings screen: how the vault window looks. Everything is tried in the preview first, and only Save changes the app.</summary>
+/// <summary>
+/// The settings screen: how the vault window looks. Everything is tried in the preview first, and only Save
+/// changes the app. The vault screen does the saving, because a licence may have to come first: see
+/// VaultView.SaveSettings.
+/// </summary>
 public partial class SettingsView : UserControl
 {
     /// <summary>What is being tried. Own and Light count only while the scheme is "own".</summary>
     private sealed record Draft(string Scheme, string Own, bool Light, string Theme, string Side, string Rows, int Size)
     {
-        /// <summary>By the names config.toml has.</summary>
-        public (string Key, object Value)[] Values =>
-        [
-            ("look.scheme", Scheme == "own" ? (Light ? "light " : "") + Own : Scheme),
-            ("look.theme", Theme), ("look.list_side", Side), ("look.rows", Rows), ("look.font_size", Size),
-        ];
+        /// <summary>look.scheme, as config.toml has it.</summary>
+        public string InFile => Scheme == "own" ? (Light ? "light " : "") + Own : Scheme;
 
         /// <summary>What the app looks like now: its normal colours while the ones in the file wait for a licence.</summary>
         public static Draft Of(Settings s) => new(
             s.ColoursWait || s.Scheme == "default" ? "default" : Look.Schemes.Any(x => x.Name == s.Scheme) ? s.Scheme : "own",
-            Rgb.Parse(s.Scheme.Replace("light ", ""))?.ToString() ?? "#2FA37C", s.Scheme.StartsWith("light "), s.Theme, s.ListSide, s.Rows, s.FontSize);
+            Rgb.Parse(s.Scheme.Split(' ')[^1])?.ToString() ?? "#2FA37C", s.Scheme.StartsWith("light "), s.Theme, s.ListSide, s.Rows, s.FontSize);
     }
 
     private Draft _draft = Draft.Of(Program.Settings);
@@ -35,119 +39,177 @@ public partial class SettingsView : UserControl
     /// <summary>The radio buttons, each with what it looks for in the draft.</summary>
     private readonly List<(RadioButton Button, Func<Draft, bool> IsOn)> _choices = [];
 
-    /// <summary>The screen can go. With what to say, when something was saved.</summary>
-    public event Action<string?>? Done;
+    private readonly Card _default = new("default", free: true), _own = new("your own", free: false);
+
+    /// <summary>The controls are being set from the draft: what they say then is nobody's choice.</summary>
+    private bool _showing;
+
+    public event Action? Cancelled, SaveAsked;
 
     public SettingsView()
     {
         InitializeComponent();
-        foreach (var name in new[] { "default" }.Concat(Look.Schemes.Select(s => s.Name)))
-            Cards.Children.Add(Choice("Colours", name, d => d.Scheme == name, d => d with { Scheme = name }, Card(name, Look.For(name))));
-        Cards.Children.Add(Choice("Colours", "your own", d => d.Scheme == "own", d => d with { Scheme = "own" }, _own));
-        foreach (var card in Cards.Children.Cast<RadioButton>())
-            (card.Padding, card.Margin, card.HorizontalAlignment, card.HorizontalContentAlignment) = (new(3), new(0, 0, 4, 4), HorizontalAlignment.Stretch, HorizontalAlignment.Stretch);
+        Card Painted(Look.Scheme s)
+        {
+            var (card, look) = (new Card(s.Name, s.Free), Look.For(s.Name)!);
+            card.Paint(look.Void, look.TextPrimary, look.Accent);
+            return card;
+        }
+        Add(Cards, "Colours", "default", d => d.Scheme == "default", d => d with { Scheme = "default" }, _default);
+        foreach (var s in Look.Schemes) Add(Cards, "Colours", s.Name, d => d.Scheme == s.Name, d => d with { Scheme = s.Name }, Painted(s));
+        Add(Cards, "Colours", "your own", d => d.Scheme == "own", d => d with { Scheme = "own" }, _own);
 
-        Own.Children.Add(Choice("Your own colour, on a window that is", "dark", d => !d.Light, d => d with { Light = false }));
-        Own.Children.Add(Choice("Your own colour, on a window that is", "light", d => d.Light, d => d with { Light = true }));
-        foreach (var (text, theme) in new[] { ("as the desktop", "system"), ("dark", "dark"), ("light", "light") })
-            Shade.Children.Add(Choice("Window", text, d => d.Theme == theme, d => d with { Theme = theme }));
-        foreach (var side in new[] { "left", "right" })
-            Side.Children.Add(Choice("List of credentials", side, d => d.Side == side, d => d with { Side = side }));
-        foreach (var rows in new[] { "roomy", "compact" })
-            RowSize.Children.Add(Choice("Rows", rows, d => d.Rows == rows, d => d with { Rows = rows }));
+        Add(OwnShade, "Your own colour, on a window that is", "Dark", d => !d.Light, d => d with { Light = false });
+        Add(OwnShade, "Your own colour, on a window that is", "Light", d => d.Light, d => d with { Light = true });
+        foreach (var (text, theme) in new[] { ("As the desktop", "system"), ("Dark", "dark"), ("Light", "light") })
+            Add(WindowShade, "Window", text, d => d.Theme == theme, d => d with { Theme = theme });
+        foreach (var (text, side) in new[] { ("Left", "left"), ("Right", "right") })
+            Add(Side, "List of credentials", text, d => d.Side == side, d => d with { Side = side });
+        foreach (var (text, rows) in new[] { ("Roomy", "roomy"), ("Compact", "compact") })
+            Add(RowSize, "Rows", text, d => d.Rows == rows, d => d with { Rows = rows });
 
-        // Not before it is in the window: only then can the theme ask the desktop for its accent colour, for "default".
-        Preview.AttachedToVisualTree += (_, _) => Show(_draft);
+        // Between two of these, one part of the colour changes evenly: so this is every place on the slider, exactly.
+        var rainbow = new LinearGradientBrush { EndPoint = new(1, 0, RelativeUnit.Relative) };
+        for (int hue = 0; hue <= 360; hue += 60) rainbow.GradientStops.Add(new(Paint(FromHue(hue)).Color, hue / 360.0));
+        Rainbow.Background = rainbow;
     }
 
-    private RadioButton Choice(string of, string text, Func<Draft, bool> isOn, Func<Draft, Draft> pick, Control? card = null)
+    private void Add(Panel group, string of, string text, Func<Draft, bool> isOn, Func<Draft, Draft> pick, Card? card = null)
     {
         var button = new RadioButton { Content = card ?? (object)text, GroupName = of };
-        AutomationProperties.SetName(button, $"{of}: {text}");   // on its own "left" says nothing
+        if (card is not null) button.Classes.Add("Card");
+        AutomationProperties.SetName(button, $"{of}: {text.ToLowerInvariant()}");   // on its own "Left" says nothing
         button.IsCheckedChanged += (_, _) =>
         {
             if (button.IsChecked != true) return;
-            KeyboardNavigation.SetTabOnceActiveElement((InputElement)button.Parent!, button);   // Tab comes back to the one that is on
-            Try(pick(_draft));
+            KeyboardNavigation.SetTabOnceActiveElement(group, button);   // Tab comes back to the one that is on
+            if (!_showing) Show(pick(_draft));
         };
         _choices.Add((button, isOn));
-        return button;
+        group.Children.Add(button);
     }
 
-    /// <summary>A scheme in its own colours. The button round it is what lights up.</summary>
-    private static Border Card(string name, Look? look)
+    // ---- for the vault screen ----
+
+    /// <summary>From what the app looks like now. Once it is on screen: only there can the preview ask the desktop for its accent colour.</summary>
+    internal void Open()
     {
-        var card = new Border
-        {
-            Padding = new(5, 7), CornerRadius = new(3),
-            Child = new StackPanel
-            {
-                Children =
-                {
-                    new Border { Width = 22, Height = 6, CornerRadius = new(2), HorizontalAlignment = HorizontalAlignment.Left, Margin = new(0, 0, 0, 6) },
-                    new TextBlock { Text = name },
-                },
-            },
-        };
-        PaintCard(card, look);
-        return card;
+        UpdateLayout();
+        Show(Draft.Of(Program.Settings));
     }
 
-    private static void PaintCard(Border card, Look? look)
-    {
-        static SolidColorBrush Brush(Rgb c) => new(Color.FromRgb(c.R, c.G, c.B));
-        var parts = ((StackPanel)card.Child!).Children;
-        // The app's own look: the theme's dark grey, and the accent colour picked in the desktop's settings.
-        card.Background = look is null ? new SolidColorBrush(0xFF202020) : Brush(look.Void);
-        ((Border)parts[0]).Background = look is null ? new SolidColorBrush(Application.Current!.PlatformSettings!.GetColorValues().AccentColor1) : Brush(look.Accent);
-        ((TextBlock)parts[1]).Foreground = look is null ? Brushes.White : Brush(look.TextPrimary);
-    }
+    internal RadioButton Picked => _choices.First(c => c.Button.IsChecked == true).Button;   // the cards come first
+    internal string PickedName => _draft.Scheme == "own" ? "your own colour" : $"\"{_draft.Scheme}\"";
+    internal string Scheme => _draft.InFile;
+    internal (string Key, object Value)[] Values =>
+    [
+        ("look.scheme", _draft.InFile), ("look.theme", _draft.Theme), ("look.list_side", _draft.Side),
+        ("look.rows", _draft.Rows), ("look.font_size", _draft.Size),
+    ];
 
-    private readonly Border _own = Card("your own", null);
+    // ---- from what is being tried to the screen ----
 
-    /// <summary>From the settings in force.</summary>
-    internal void Open() => Show(Draft.Of(Program.Settings));
+    private static SolidColorBrush Paint(Rgb c) => new(Color.FromRgb(c.R, c.G, c.B));
 
-    private void Try(Draft draft) { if (draft != _draft) Show(draft); }
+    /// <summary>The colour at a place on the slider: as strong and as light as the first one here, #2FA37C, which reads well on dark and on light.</summary>
+    private static Rgb FromHue(double hue) => Rgb.FromHsl(hue, 0.55, 0.41);
 
-    /// <summary>Every control and the preview, from what is being tried.</summary>
+    /// <summary>Every control and the preview.</summary>
     private void Show(Draft draft)
     {
         _draft = draft;
+        _showing = true;
         foreach (var (button, isOn) in _choices) button.IsChecked = isOn(draft);
-        (OwnBox.Text, Size.Value) = (draft.Own, draft.Size);
-        (OwnLine.IsVisible, ThemeLine.IsVisible) = (draft.Scheme == "own", draft.Scheme == "default");
-        PaintCard(_own, Look.For((draft.Light ? "light " : "") + draft.Own));
+        if (Typed is not { } typed || typed.ToString() != draft.Own) OwnBox.Text = draft.Own;
+        var own = Rgb.Parse(draft.Own)!.Value;
+        if (own.Hue is { } hue) Hue.Value = hue;   // a grey is nowhere on the rainbow
+        _showing = false;
+        Size.Text = $"{draft.Size}";
+        (OwnLines.IsVisible, ThemeLine.IsVisible) = (draft.Scheme == "own", draft.Scheme == "default");
 
-        var tried = Settings.Load("", draft.Values.Select(v => $"{v.Key}={v.Value}"));
-        var look = Look.For(tried.Scheme);
-        Preview.Styles[0] = App.ThemeFor(look);
-        Preview.RequestedThemeVariant = App.VariantFor(look, tried.Theme);
-        TextElement.SetFontSize(Preview, tried.FontSize);
-        bool right = tried.ListSide == "right";
+        // The app's own look: the theme's grey, and the accent colour picked in the desktop's settings.
+        var desktop = Application.Current!.PlatformSettings!.GetColorValues();
+        bool dark = draft.Theme == "dark" || draft.Theme == "system" && desktop.ThemeVariant == PlatformThemeVariant.Dark;
+        var accent = desktop.AccentColor1;
+        _default.Paint(new(dark ? 0x202020 : 0xF3F3F3), dark ? Rgb.White : new(0x1B1B1B), new(accent.R, accent.G, accent.B));
+        var mine = Look.For((draft.Light ? "light " : "") + draft.Own)!;
+        _own.Paint(mine.Void, mine.TextPrimary, mine.Accent);
+        foreach (var part in new[] { "", "PointerOver", "Pressed" }) Hue.Resources["SliderThumbBackground" + part] = Paint(own);
+
+        var look = Look.For(draft.InFile);
+        Preview.Styles.Clear();
+        Preview.Styles.Add(App.ThemeFor(look));
+        // Never "as the desktop" in here: that would be as the window round it.
+        Preview.RequestedThemeVariant = look?.Dark ?? dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        TextElement.SetFontSize(Preview, draft.Size);
+        bool right = draft.Side == "right";
         Grid.SetColumn(List, right ? 1 : 0);
         Grid.SetColumn(Details, right ? 0 : 1);
-        Rows.Classes.Set("compact", tried.Rows == "compact");
+        Rows.Classes.Set("compact", draft.Rows == "compact");
     }
 
-    private void OnOwnChanged(object? sender, TextChangedEventArgs e) { if (Rgb.Parse(OwnBox.Text ?? "") is { } own) Try(_draft with { Own = own.ToString() }); }
-    private void OnSizeChanged(object? sender, NumericUpDownValueChangedEventArgs e) { if (Size.Value is { } size) Try(_draft with { Size = (int)size }); }
-    private void OnDefaults(object? sender, RoutedEventArgs e) => Show(Draft.Of(Settings.Load("")));
-    private void OnCancel(object? sender, RoutedEventArgs e) => Done?.Invoke(null);
-
-    private void OnSave(object? sender, RoutedEventArgs e)
+    /// <summary>
+    /// Side by side while there is room for it, with as many cards beside each other as their names allow. With
+    /// large text in a small window the preview goes under the rest.
+    /// </summary>
+    protected override Size MeasureOverride(Size available)
     {
-        try
+        double width = available.Width - Halves.Margin.Right, half = (width - 28) / 2;
+        bool beside = half >= 17 * FontSize;
+        (Halves.ColumnDefinitions[1].Width, Halves.ColumnSpacing) = beside ? (GridLength.Star, 28) : (new(0), 0);
+        Grid.SetColumn(PreviewHalf, beside ? 1 : 0);
+        Grid.SetRow(PreviewHalf, beside ? 0 : 1);
+        Cards.Columns = Math.Clamp((int)((beside ? half : width) / (4.6 * FontSize + 24)), 1, 4);
+        return base.MeasureOverride(available);
+    }
+
+    // ---- from the screen to what is being tried ----
+
+    private Rgb? Typed => Rgb.Parse("#" + (OwnBox.Text ?? "").Trim().TrimStart('#'));
+
+    private void OnOwnTyped(object? sender, TextChangedEventArgs e) { if (Typed is { } own && own.ToString() != _draft.Own) Show(_draft with { Own = own.ToString() }); }
+    private void OnOwnLeft(object? sender, RoutedEventArgs e) => OwnBox.Text = _draft.Own;   // half a colour is none: this is the one that counts
+    private void OnHueMoved(object? sender, RangeBaseValueChangedEventArgs e) { if (!_showing) Show(_draft with { Own = FromHue(Hue.Value).ToString() }); }
+    private void OnSmaller(object? sender, RoutedEventArgs e) => Resize(-1);
+    private void OnBigger(object? sender, RoutedEventArgs e) => Resize(+1);
+    private void Resize(int by) => Show(_draft with { Size = Math.Clamp(_draft.Size + by, 9, 32) });
+    private void OnDefaults(object? sender, RoutedEventArgs e) => Show(Draft.Of(Settings.Load("")));
+    private void OnCancel(object? sender, RoutedEventArgs e) => Cancelled?.Invoke();
+    private void OnSave(object? sender, RoutedEventArgs e) => SaveAsked?.Invoke();
+
+    /// <summary>The arrow keys go from one choice to the next and pick it, as in every group of radio buttons.</summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Source is not RadioButton { Parent: Panel group } from) return;
+        int row = group == Cards ? Cards.Columns : 1;
+        int step = e.Key switch { Key.Left => -1, Key.Right => 1, Key.Up => -row, Key.Down => row, _ => 0 };
+        if (step == 0) return;
+        e.Handled = true;
+        if (group.Children.ElementAtOrDefault(group.Children.IndexOf(from) + step) is not RadioButton to) return;
+        to.Focus(NavigationMethod.Directional);
+        to.IsChecked = true;
+    }
+
+    /// <summary>A scheme in its own colours. The button round it is what lights up.</summary>
+    private sealed class Card : Border
+    {
+        private readonly Border _bar = new() { Width = 22, Height = 6, CornerRadius = new(2), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+
+        public Card(string name, bool free)
         {
-            Settings.Save(Settings.DefaultPath, _draft.Values);
+            (Padding, CornerRadius) = (new(6, 5), new(3));
+            // There on the free ones too, only not to be seen: so the names in a row are all at the same height.
+            var cup = new PathIcon { Data = (Geometry)Application.Current!.Resources["Cup"]!, Opacity = free ? 0 : 0.65, HorizontalAlignment = HorizontalAlignment.Right };
+            cup[!WidthProperty] = cup[!HeightProperty] = new DynamicResourceExtension("Size12");
+            Child = new StackPanel { Spacing = 3, Children = { new Panel { Children = { _bar, cup } }, new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis } } };
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+
+        public void Paint(Rgb background, Rgb text, Rgb accent)
         {
-            (Message.Text, Message.IsVisible) = ($"Could not write your settings - {ex.Message}", true);
-            return;
+            (Background, _bar.Background) = (SettingsView.Paint(background), SettingsView.Paint(accent));
+            TextElement.SetForeground(this, SettingsView.Paint(text));
         }
-        (TopLevel.GetTopLevel(this) as MainWindow)?.ShowSettings();
-        Done?.Invoke("Saved.");
     }
 }
 

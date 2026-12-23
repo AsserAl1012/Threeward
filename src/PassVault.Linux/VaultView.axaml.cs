@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using PassVault.Core.Config;
 using PassVault.Core.Crypto;
 using PassVault.Core.Import;
 using PassVault.Core.Licensing;
@@ -46,6 +47,9 @@ public partial class VaultView : UserControl
 
     /// <summary>The import waiting for its one look: the file it came from, and what is new in it.</summary>
     private (IStorageFile File, List<Entry> Fresh)? _import;
+
+    /// <summary>The licence is up because Save was pressed on the settings screen for a look that comes with it.</summary>
+    private bool _saveWaits;
 
     /// <summary>The vault was locked - the window goes back to the unlock screen, with the reason.</summary>
     public event Action<string?>? Locked;
@@ -94,7 +98,8 @@ public partial class VaultView : UserControl
             _window?.RemoveHandler(KeyDownEvent, OnWindowKey);
         };
 
-        SettingsPane.Done += OnSettingsDone;
+        SettingsPane.Cancelled += OnSettingsCancelled;
+        SettingsPane.SaveAsked += SaveSettings;
         Arrange();
         Fill();
         Status();
@@ -112,27 +117,70 @@ public partial class VaultView : UserControl
         Grid.SetColumn(DetailsPane, right ? 0 : 1);
         DetailsPane.Margin = right ? new Thickness(0, 0, 24, 0) : new Thickness(24, 0, 0, 0);
         // Next to the list - not across the window from it.
-        Pick.HorizontalAlignment = Details.HorizontalAlignment = ImportPanel.HorizontalAlignment = LicencePanel.HorizontalAlignment
+        Pick.HorizontalAlignment = Details.HorizontalAlignment = ImportPanel.HorizontalAlignment
             = right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         Pick.Text = $"Pick something on the {Program.Settings.ListSide}, or add a credential.";
         EntryList.Classes.Set("compact", Program.Settings.Rows == "compact");
-        // Rows of another height, or bigger text: the picked one could end up outside. Queued behind layout, which moves them.
-        Dispatcher.UIThread.Post(() => { if (EntryList.SelectedItem is { } picked) EntryList.ScrollIntoView(picked); }, DispatcherPriority.Background);
     }
 
-    // ---- the settings screen, in the place of the list and the details ----
+    /// <summary>One of the three is up: the list with its details, the settings or the licence. Lock is there on all of them.</summary>
+    private void Show(Control pane)
+    {
+        foreach (var each in new Control[] { Panes, SettingsPane, LicencePane }) each.IsVisible = each == pane;
+        Tools.IsVisible = pane == Panes;
+    }
+
+    /// <summary>
+    /// Queued behind layout: what has only just become visible does not take the keyboard yet. With a frame
+    /// round it for somebody who came here by keyboard, and without one after a click, as everywhere else.
+    /// </summary>
+    private void FocusNext(Control next)
+    {
+        bool keys = (_window?.FocusManager?.GetFocusedElement() as Control)?.Classes.Contains(":focus-visible") == true;
+        Dispatcher.UIThread.Post(() => next.Focus(keys ? NavigationMethod.Tab : NavigationMethod.Unspecified), DispatcherPriority.Input);
+    }
+
+    // ---- the settings screen ----
 
     private void OnSettings(object? sender, RoutedEventArgs e)
     {
+        Show(SettingsPane);   // what is being edited stays in its boxes
         SettingsPane.Open();
-        (Panes.IsVisible, SettingsPane.IsVisible) = (false, true);   // what is being edited stays in its boxes
         Say("");
+        FocusNext(SettingsPane.Picked);
     }
 
-    private void OnSettingsDone(string? said)
+    private void OnSettingsCancelled()
     {
-        (Panes.IsVisible, SettingsPane.IsVisible) = (true, false);
-        Say(said ?? "", bad: false);
+        Show(Panes);
+        Say("");
+        FocusNext(Gear);
+    }
+
+    /// <summary>Every setting on the screen in one go. A look that comes with the licence asks for that first.</summary>
+    private void SaveSettings()
+    {
+        _saveWaits = !Look.IsFree(SettingsPane.Scheme) && LicenceStore.Load(MachineStore.DefaultFolder) is null;
+        if (_saveWaits)
+        {
+            OpenLicence();
+            Say($"Nothing is saved yet: {SettingsPane.PickedName} comes with the licence. Paste one here and it is, or close this to pick another look.", bad: false);
+            return;
+        }
+        try
+        {
+            Program.SaveSettings(SettingsPane.Values);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Show(SettingsPane);   // after a licence went in, that one was still up
+            Say($"Could not write your settings - {ex.Message}");
+            return;
+        }
+        (_window as MainWindow)?.ShowSettings();
+        Show(Panes);
+        Say("Your settings are saved.", bad: false);
+        FocusNext(Gear);
     }
 
     /// <summary>
@@ -143,6 +191,7 @@ public partial class VaultView : UserControl
     {
         _lastActive = DateTime.UtcNow;
         if (e.KeyModifiers != KeyModifiers.Control) return;
+        if (!Panes.IsVisible && e.Key != Key.L) return;   // the others are for the list and the boxes, which are not on screen
         switch (e.Key)
         {
             case Key.N: OnAdd(this, e); break;
@@ -214,7 +263,7 @@ public partial class VaultView : UserControl
     {
         _chosen = entry;
         _import = null;   // picking anything else leaves the import unasked
-        ImportPanel.IsVisible = LicencePanel.IsVisible = false;
+        ImportPanel.IsVisible = false;
         CloseWarned = false;   // runs after every save and every move to another credential
         ConfirmDelete.IsVisible = false;
         Details.IsVisible = entry is not null;
@@ -570,18 +619,19 @@ public partial class VaultView : UserControl
 
     /// <summary>
     /// The free version is complete and safe, so the button at the top is a label rather than a nag, and
-    /// this panel never opens on its own. Once bought, the button has the owner's name on it.
+    /// this never opens on its own. Once bought, the button has the owner's name on it.
     /// </summary>
     private void OnLicence(object? sender, RoutedEventArgs e)
     {
-        if (!Dirty) Say("");   // about the credential being left; a save below says its own
-        if (SaveIfEdited() is { } refused) { Say(refused); return; }   // what is being edited first, as Import does
-        _draft = null;
-        Choose(null);
-        Fill();
-        Pick.IsVisible = false;
-        LicencePanel.IsVisible = true;
+        Say("");
+        OpenLicence();   // what is being edited stays in its boxes
+    }
+
+    private void OpenLicence()
+    {
+        Show(LicencePane);
         ShowLicence();
+        FocusNext(LicenceTitle);   // not the box: in a small window that scrolls past all of the text
     }
 
     private void ShowLicence()
@@ -595,9 +645,6 @@ public partial class VaultView : UserControl
         LicenceOwned.IsVisible = licence is not null;
         LicenceId.Text = licence?.Id;
         LicenceIssued.Text = $"Issued {licence?.Issued:d MMMM yyyy}";
-
-        // Queued behind layout, as in OnAdd. Not to the box: in a small window that scrolls past all of the text.
-        if (LicencePanel.IsVisible) Dispatcher.UIThread.Post(() => LicenceTitle.Focus(), DispatcherPriority.Input);
     }
 
     private void OnLicenceUsed(object? sender, RoutedEventArgs e)
@@ -618,8 +665,9 @@ public partial class VaultView : UserControl
             return;
         }
         LicenceBox.Text = "";
+        OpenLicence();
         Say(Program.Settings.ColoursWait ? "The colours in your config.toml appear the next time Threeward starts." : "", bad: false);
-        ShowLicence();
+        if (_saveWaits) SaveSettings();
     }
 
     private void OnLicenceRemoved(object? sender, RoutedEventArgs e)
@@ -633,15 +681,24 @@ public partial class VaultView : UserControl
             Say($"Could not remove it - {ex.Message}");
             return;
         }
+        OpenLicence();
         Say("Removed from this PC. Your licence still works - paste it back any time.", bad: false);
-        ShowLicence();
     }
 
     private void OnLicenceClosed(object? sender, RoutedEventArgs e)
     {
-        Choose(null);
+        if (_saveWaits)
+        {
+            _saveWaits = false;
+            Show(SettingsPane);   // with everything as it was picked
+            Say($"Nothing was saved: {SettingsPane.PickedName} comes with the licence. \"default\", "
+                + string.Join(" and ", Look.Schemes.Where(s => s.Free).Select(s => $"\"{s.Name}\"")) + " are free.");
+            FocusNext(SettingsPane.Picked);
+            return;
+        }
+        Show(Panes);
         Say("");
-        LicenceButton.Focus();
+        FocusNext(LicenceButton);
     }
 
     // ---- locking ----

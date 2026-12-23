@@ -5,137 +5,143 @@
              x:Class="PassVault.Linux.VaultView">
     <DockPanel>
         <Border DockPanel.Dock="Top" Padding="20,10" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- Quiet, always there, never in the way. Shows the owner's name once bought. -->
-                    <Button x:Name="LicenceButton" Click="OnLicence" Background="Transparent" BorderBrush="Transparent" Margin="0,0,4,0">
-                        <TextBlock x:Name="LicenceName" Opacity="{DynamicResource FadeMore}" MaxWidth="150" TextTrimming="CharacterEllipsis" />
-                    </Button>
-                    <Button Content="Import" Click="OnImport" Margin="0,0,8,0" />
-                    <Button Content="Back up" Click="OnBackup" Margin="0,0,8,0" />
-                    <Button Click="OnSettings" Margin="0,0,8,0" AutomationProperties.Name="Settings" ToolTip.Tip="Settings">
-                        <PathIcon Width="16" Height="16" Data="M8.1,3.1 8.4,0.5 11.6,0.5 11.9,3.1 13.5,3.7 15.5,2.2 17.8,4.5 16.3,6.5 16.9,8.1 19.5,8.4 19.5,11.6 16.9,11.9 16.3,13.5 17.8,15.5 15.5,17.8 13.5,16.3 11.9,16.9 11.6,19.5 8.4,19.5 8.1,16.9 6.5,16.3 4.5,17.8 2.2,15.5 3.7,13.5 3.1,11.9 0.5,11.6 0.5,8.4 3.1,8.1 3.7,6.5 2.2,4.5 4.5,2.2 6.5,3.7Z M13,10A3,3,0,1,0,7,10A3,3,0,1,0,13,10Z" />
-                    </Button>
-                    <Button Content="Lock  (Ctrl+L)" Click="OnLock" Margin="0" />
-                </StackPanel>
+            <!-- The buttons go under the text when one line is too short for both: with large text, in a small window. -->
+            <WrapPanel ItemsAlignment="Justify" ItemSpacing="20" LineSpacing="8">
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="State" FontWeight="SemiBold" Text="Vault open" TextWrapping="Wrap" />
-                    <TextBlock x:Name="Detail" FontSize="12" Opacity="{DynamicResource FadeMore}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="Detail" FontSize="{DynamicResource Size12}" Opacity="{DynamicResource FadeMore}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
-            </DockPanel>
+                <WrapPanel ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
+                    <WrapPanel x:Name="Tools" ItemSpacing="8" LineSpacing="8">
+                        <!-- Quiet, always there, never in the way. Shows the owner's name once bought. -->
+                        <Button x:Name="LicenceButton" Click="OnLicence" Background="Transparent" BorderBrush="Transparent" Margin="0">
+                            <TextBlock x:Name="LicenceName" Opacity="{DynamicResource FadeMore}" MaxWidth="{DynamicResource Size150}" TextTrimming="CharacterEllipsis" />
+                        </Button>
+                        <Button Content="Import" Click="OnImport" Margin="0" />
+                        <Button Content="Back up" Click="OnBackup" Margin="0" />
+                        <Button x:Name="Gear" Click="OnSettings" Margin="0" VerticalAlignment="Stretch" AutomationProperties.Name="Settings" ToolTip.Tip="Settings">
+                            <PathIcon Width="{DynamicResource Size16}" Height="{DynamicResource Size16}" Data="M8.1,3.1 8.4,0.5 11.6,0.5 11.9,3.1 13.5,3.7 15.5,2.2 17.8,4.5 16.3,6.5 16.9,8.1 19.5,8.4 19.5,11.6 16.9,11.9 16.3,13.5 17.8,15.5 15.5,17.8 13.5,16.3 11.9,16.9 11.6,19.5 8.4,19.5 8.1,16.9 6.5,16.3 4.5,17.8 2.2,15.5 3.7,13.5 3.1,11.9 0.5,11.6 0.5,8.4 3.1,8.1 3.7,6.5 2.2,4.5 4.5,2.2 6.5,3.7Z M13,10A3,3,0,1,0,7,10A3,3,0,1,0,13,10Z" />
+                        </Button>
+                    </WrapPanel>
+                    <Button Content="Lock  (Ctrl+L)" Click="OnLock" Margin="0" />
+                </WrapPanel>
+            </WrapPanel>
         </Border>
 
         <TextBlock x:Name="Message" DockPanel.Dock="Bottom" Classes="Message" Margin="20,0,20,14" />
 
+        <!-- One of the three is up: see Show. -->
         <Panel>
-        <local:SettingsView x:Name="SettingsPane" IsVisible="False" />
-        <Grid x:Name="Panes" ColumnDefinitions="320,*" Margin="20,12,20,0">
-            <DockPanel x:Name="ListPane">
-                <TextBox x:Name="SearchBox" AutomationProperties.Name="Search" DockPanel.Dock="Top" PlaceholderText="Search your credentials  (Ctrl+F)" TextChanged="OnSearchChanged" />
-                <Button DockPanel.Dock="Bottom" Classes="accent" Content="Add credential  (Ctrl+N)" Click="OnAdd" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
-                <Panel Margin="0,8,0,0">
-                    <ListBox x:Name="EntryList" SelectionChanged="OnSelectionChanged" />
-                    <TextBlock x:Name="EmptyText" Opacity="{DynamicResource FadeMost}" Margin="8" TextWrapping="Wrap" />
-                </Panel>
-            </DockPanel>
+            <Grid x:Name="Panes" ColumnDefinitions="320,*" Margin="20,12,20,0">
+                <DockPanel x:Name="ListPane">
+                    <TextBox x:Name="SearchBox" AutomationProperties.Name="Search" DockPanel.Dock="Top" PlaceholderText="Search your credentials  (Ctrl+F)" TextChanged="OnSearchChanged" />
+                    <Button DockPanel.Dock="Bottom" Classes="accent" Content="Add credential  (Ctrl+N)" Click="OnAdd" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+                    <Panel Margin="0,8,0,0">
+                        <ListBox x:Name="EntryList" SelectionChanged="OnSelectionChanged" />
+                        <TextBlock x:Name="EmptyText" Opacity="{DynamicResource FadeMost}" Margin="8" TextWrapping="Wrap" />
+                    </Panel>
+                </DockPanel>
 
-            <!-- Sideways too: in a narrow window the fixed-width panel was cut off, Copy buttons and all. -->
-            <ScrollViewer x:Name="DetailsPane" Grid.Column="1" Margin="24,0,0,0" HorizontalScrollBarVisibility="Auto">
-                <StackPanel>
-                    <TextBlock x:Name="Pick" Opacity="{DynamicResource FadeMost}" Text="Pick something on the left, or add a credential." Margin="0,8" />
+                <!-- Sideways too: in a narrow window the fixed-width panel was cut off, Copy buttons and all. -->
+                <ScrollViewer x:Name="DetailsPane" Grid.Column="1" Margin="24,0,0,0" HorizontalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock x:Name="Pick" Opacity="{DynamicResource FadeMost}" TextWrapping="Wrap" MaxWidth="{Binding #DetailsPane.Viewport.Width}" Margin="0,8" />
 
-                    <!-- The one look before an import goes in: how many, how many are already here, and their names. -->
-                    <StackPanel x:Name="ImportPanel" IsVisible="False" Width="520" HorizontalAlignment="Left">
-                        <TextBlock x:Name="ImportTitle" Classes="Heading" />
-                        <TextBlock x:Name="ImportSummary" TextWrapping="Wrap" Margin="0,0,0,8" />
-                        <TextBlock Classes="Label" Text="Coming in" />
-                        <TextBlock x:Name="ImportNames" TextWrapping="Wrap" Opacity="0.85" />
-                        <CheckBox x:Name="DeleteAfter" Margin="0,12,0,0" />
-                        <TextBlock x:Name="DeleteHint" Classes="Sub" Text="It holds every password in plain text. It is deleted only once the import is safely saved." />
+                        <!-- The one look before an import goes in: how many, how many are already here, and their names. -->
+                        <StackPanel x:Name="ImportPanel" IsVisible="False" Width="520" HorizontalAlignment="Left">
+                            <TextBlock x:Name="ImportTitle" Classes="Heading" />
+                            <TextBlock x:Name="ImportSummary" TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <TextBlock Classes="Label" Text="Coming in" />
+                            <TextBlock x:Name="ImportNames" TextWrapping="Wrap" Opacity="0.85" />
+                            <CheckBox x:Name="DeleteAfter" Margin="0,12,0,0" />
+                            <TextBlock x:Name="DeleteHint" Classes="Sub" Text="It holds every password in plain text. It is deleted only once the import is safely saved." />
+                            <WrapPanel>
+                                <Button x:Name="ImportButton" Classes="accent" Click="OnImportConfirmed" />
+                                <Button Content="Cancel" Click="OnImportCancelled" />
+                            </WrapPanel>
+                        </StackPanel>
+
+                        <!-- A set width: left to size itself, the panel shrank to its narrowest box. -->
+                        <StackPanel x:Name="Details" IsVisible="False" Width="520" HorizontalAlignment="Left">
+                            <TextBlock Classes="Label" Text="Website or app" Margin="0,0,0,4" />
+                            <TextBox x:Name="NameBox" AutomationProperties.Name="Website or app" />
+
+                            <!-- Each box comes before its buttons, so Tab goes box, then its buttons. Laid out
+                                 the other way round, Tab landed on Copy before reaching the box it copies. -->
+                            <TextBlock Classes="Label" Text="Username" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBox x:Name="UsernameBox" AutomationProperties.Name="Username" />
+                                <Button Grid.Column="1" Content="Copy" Click="OnCopyUsername" AutomationProperties.Name="Copy username" Margin="8,0,0,0" />
+                            </Grid>
+
+                            <TextBlock Classes="Label" Text="Email" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBox x:Name="EmailBox" AutomationProperties.Name="Email" />
+                                <Button Grid.Column="1" Content="Copy" Click="OnCopyEmail" AutomationProperties.Name="Copy email" Margin="8,0,0,0" />
+                            </Grid>
+
+                            <TextBlock Classes="Label" Text="Password" />
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                <TextBox x:Name="PasswordBox" AutomationProperties.Name="Password" PasswordChar="•" FontFamily="monospace" />
+                                <Button Grid.Column="1" x:Name="RevealButton" AutomationProperties.Name="Show or hide the password" Content="Show" Click="OnReveal" Margin="8,0,0,0" />
+                                <Button Grid.Column="2" Content="Copy" Click="OnCopyPassword" AutomationProperties.Name="Copy password" Margin="8,0,0,0" />
+                            </Grid>
+                            <Button Content="Make a strong password" Click="OnMakePassword" />
+
+                            <TextBlock Classes="Label" Text="Notes" />
+                            <TextBox x:Name="NotesBox" AutomationProperties.Name="Notes" AcceptsReturn="True" TextWrapping="Wrap" Height="120" />
+
+                            <WrapPanel Margin="0,8,0,0">
+                                <Button x:Name="SaveButton" Classes="accent" Content="Save  (Ctrl+S)" Click="OnSave" />
+                                <Button x:Name="DeleteButton" Content="Delete" Click="OnDeleteAsked" />
+                            </WrapPanel>
+                            <WrapPanel x:Name="ConfirmDelete" IsVisible="False" Margin="0,8,0,0">
+                                <TextBlock x:Name="ConfirmText" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,8,12,0" />
+                                <Button Content="Delete for good" Click="OnDeleteConfirmed" />
+                                <Button Content="Keep it" Click="OnDeleteCancelled" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <local:SettingsView x:Name="SettingsPane" IsVisible="False" Margin="20,12,0,0" />
+
+            <!-- Whose copy this is, and where a licence goes in. Two things open it: the button at the top, and saving
+                 a look that comes with one. -->
+            <ScrollViewer x:Name="LicencePane" IsVisible="False" Margin="20,12,20,0">
+                <StackPanel MaxWidth="534" HorizontalAlignment="Left">
+                    <!-- Takes the focus when the panel opens, so a screen reader starts here. Tab does not stop at it. -->
+                    <TextBlock x:Name="LicenceTitle" Classes="Heading" Focusable="True" IsTabStop="False" />
+
+                    <!-- The margin keeps the text out from under the scroll bar. -->
+                    <StackPanel x:Name="LicenceFree" Margin="0,0,14,12">
+                        <TextBlock Classes="Sub" Text="It is complete and it is safe - nothing about your security is behind a payment, and it never will be." />
+                        <TextBlock Classes="Label" Text="Free, always" />
+                        <TextBlock TextWrapping="Wrap" Text="{x:Static licensing:LicenceText.Free}" />
+                        <TextBlock Classes="Label" Text="What buying adds" />
+                        <TextBlock TextWrapping="Wrap" Text="{x:Static licensing:LicenceText.Adds}" />
+                        <TextBlock Classes="Sub" Margin="0,10,0,0" Text="{x:Static licensing:LicenceText.Price}" />
+                        <TextBlock Classes="Label" Text="Already have a licence? Paste it here" TextWrapping="Wrap" />
+                        <TextBox x:Name="LicenceBox" AutomationProperties.Name="Paste your licence here" AcceptsReturn="True" TextWrapping="Wrap" Height="92" FontFamily="monospace" />
                         <WrapPanel>
-                            <Button x:Name="ImportButton" Classes="accent" Click="OnImportConfirmed" />
-                            <Button Content="Cancel" Click="OnImportCancelled" />
+                            <Button Classes="accent" Content="Use this licence" Click="OnLicenceUsed" />
+                            <Button Content="Close" Click="OnLicenceClosed" />
                         </WrapPanel>
                     </StackPanel>
 
-                    <!-- Whose copy this is, and where a licence goes in. Only the button at the top opens it. As wide
-                         as there is room for: this is mostly text, and nobody reads by scrolling sideways. -->
-                    <StackPanel x:Name="LicencePanel" IsVisible="False" HorizontalAlignment="Left"
-                                Width="{Binding #DetailsPane.Viewport.Width}" MaxWidth="534">
-                        <!-- Takes the focus when the panel opens, so a screen reader starts here. Tab does not stop at it. -->
-                        <TextBlock x:Name="LicenceTitle" Classes="Heading" TextWrapping="Wrap" Focusable="True" IsTabStop="False" />
-
-                        <!-- The margin keeps the text out from under the scroll bar. -->
-                        <StackPanel x:Name="LicenceFree" Margin="0,0,14,12">
-                            <TextBlock Classes="Sub" Text="It is complete and it is safe - nothing about your security is behind a payment, and it never will be." />
-                            <TextBlock Classes="Label" Text="Free, always" />
-                            <TextBlock TextWrapping="Wrap" Text="{x:Static licensing:LicenceText.Free}" />
-                            <TextBlock Classes="Label" Text="What buying adds" />
-                            <TextBlock TextWrapping="Wrap" Text="{x:Static licensing:LicenceText.Adds}" />
-                            <TextBlock Classes="Sub" Margin="0,10,0,0" Text="{x:Static licensing:LicenceText.Price}" />
-                            <TextBlock Classes="Label" Text="Already have a licence? Paste it here" TextWrapping="Wrap" />
-                            <TextBox x:Name="LicenceBox" AutomationProperties.Name="Paste your licence here" AcceptsReturn="True" TextWrapping="Wrap" Height="92" FontFamily="monospace" />
-                            <WrapPanel>
-                                <Button Classes="accent" Content="Use this licence" Click="OnLicenceUsed" />
-                                <Button Content="Close" Click="OnLicenceClosed" />
-                            </WrapPanel>
-                        </StackPanel>
-
-                        <StackPanel x:Name="LicenceOwned">
-                            <TextBlock Classes="Sub" Text="Thank you. This copy is yours: it never expires, it has no account, and it never contacts anything. Nobody can switch it off, including me." />
-                            <TextBlock Classes="Label" Text="Licence" />
-                            <TextBlock x:Name="LicenceId" FontFamily="monospace" />
-                            <TextBlock x:Name="LicenceIssued" Classes="Sub" />
-                            <WrapPanel>
-                                <Button Content="Close" Click="OnLicenceClosed" />
-                                <Button Content="Remove this licence from this PC" Click="OnLicenceRemoved" />
-                            </WrapPanel>
-                        </StackPanel>
-                    </StackPanel>
-
-                    <!-- A set width: left to size itself, the panel shrank to its narrowest box. -->
-                    <StackPanel x:Name="Details" IsVisible="False" Width="520" HorizontalAlignment="Left">
-                        <TextBlock Classes="Label" Text="Website or app" Margin="0,0,0,4" />
-                        <TextBox x:Name="NameBox" AutomationProperties.Name="Website or app" />
-
-                        <!-- Each box comes before its buttons, so Tab goes box, then its buttons. Laid out
-                             the other way round, Tab landed on Copy before reaching the box it copies. -->
-                        <TextBlock Classes="Label" Text="Username" />
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBox x:Name="UsernameBox" AutomationProperties.Name="Username" />
-                            <Button Grid.Column="1" Content="Copy" Click="OnCopyUsername" AutomationProperties.Name="Copy username" Margin="8,0,0,0" />
-                        </Grid>
-
-                        <TextBlock Classes="Label" Text="Email" />
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBox x:Name="EmailBox" AutomationProperties.Name="Email" />
-                            <Button Grid.Column="1" Content="Copy" Click="OnCopyEmail" AutomationProperties.Name="Copy email" Margin="8,0,0,0" />
-                        </Grid>
-
-                        <TextBlock Classes="Label" Text="Password" />
-                        <Grid ColumnDefinitions="*,Auto,Auto">
-                            <TextBox x:Name="PasswordBox" AutomationProperties.Name="Password" PasswordChar="•" FontFamily="monospace" />
-                            <Button Grid.Column="1" x:Name="RevealButton" AutomationProperties.Name="Show or hide the password" Content="Show" Click="OnReveal" Margin="8,0,0,0" />
-                            <Button Grid.Column="2" Content="Copy" Click="OnCopyPassword" AutomationProperties.Name="Copy password" Margin="8,0,0,0" />
-                        </Grid>
-                        <Button Content="Make a strong password" Click="OnMakePassword" />
-
-                        <TextBlock Classes="Label" Text="Notes" />
-                        <TextBox x:Name="NotesBox" AutomationProperties.Name="Notes" AcceptsReturn="True" TextWrapping="Wrap" Height="120" />
-
-                        <WrapPanel Margin="0,8,0,0">
-                            <Button x:Name="SaveButton" Classes="accent" Content="Save  (Ctrl+S)" Click="OnSave" />
-                            <Button x:Name="DeleteButton" Content="Delete" Click="OnDeleteAsked" />
-                        </WrapPanel>
-                        <WrapPanel x:Name="ConfirmDelete" IsVisible="False" Margin="0,8,0,0">
-                            <TextBlock x:Name="ConfirmText" VerticalAlignment="Center" Margin="0,8,12,0" />
-                            <Button Content="Delete for good" Click="OnDeleteConfirmed" />
-                            <Button Content="Keep it" Click="OnDeleteCancelled" />
+                    <StackPanel x:Name="LicenceOwned">
+                        <TextBlock Classes="Sub" Text="Thank you. This copy is yours: it never expires, it has no account, and it never contacts anything. Nobody can switch it off, including me." />
+                        <TextBlock Classes="Label" Text="Licence" />
+                        <TextBlock x:Name="LicenceId" FontFamily="monospace" />
+                        <TextBlock x:Name="LicenceIssued" Classes="Sub" />
+                        <WrapPanel>
+                            <Button Content="Close" Click="OnLicenceClosed" />
+                            <Button Content="Remove this licence from this PC" Click="OnLicenceRemoved" />
                         </WrapPanel>
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
-        </Grid>
         </Panel>
     </DockPanel>
 </UserControl>

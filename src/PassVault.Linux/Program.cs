@@ -16,8 +16,16 @@ internal static class Program
 
     private static readonly List<string> _overrides = [];
 
-    /// <summary>config.toml again, once the settings screen has written it. What --set asked for still wins in this run.</summary>
+    /// <summary>config.toml, and what --set asked for on top of it.</summary>
     internal static void ReadSettings() => Settings = Settings.Load(overrides: _overrides);
+
+    /// <summary>For the settings screen. What is saved there counts at once, so a --set for the same thing no longer does.</summary>
+    internal static void SaveSettings(params (string Key, object Value)[] picked)
+    {
+        Settings.Save(Settings.DefaultPath, picked);
+        _overrides.RemoveAll(o => picked.Any(p => p.Key == o.Split('=')[0].Trim()));
+        ReadSettings();
+    }
 
     /// <summary>What Linux would not do of the [linux] protections - shown on the first screen.</summary>
     public static List<string> ProtectionProblems { get; private set; } = [];
