@@ -7,7 +7,9 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using PassVault.Core.Crypto;
 using PassVault.Core.Machine;
+using PassVault.Core.Model;
 using PassVault.Core.Usb;
+using PassVault.Core.Vault;
 
 namespace PassVault.App;
 
@@ -42,12 +44,14 @@ public partial class UnlockWindow : Window
     {
         InitializeComponent();
         ScreenGuard.Protect(this);
+        PreviewKeyDown += (_, _) => Drawing.Skip();
+        PreviewMouseDown += (_, _) => Drawing.Skip();
     }
 
     /// <summary>Why the vault just locked, said once on this screen - see MainWindow.Lock.</summary>
     public (string Text, bool Bad)? Notice { get; init; }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         DarkTitleBar.Apply(this);
         Refresh();
@@ -62,6 +66,18 @@ public partial class UnlockWindow : Window
         }
         _watchStick.Tick += (_, _) => { if (!_midFlow) Refresh(); };
         _watchStick.Start();
+
+        if (App.Drawing is null) return;
+        try
+        {
+            await Drawing.Load(App.Drawing);
+            Mechanism.Pins.Visibility = Visibility.Collapsed;   // one thing that moves is enough
+        }
+        catch (Exception ex)
+        {
+            // Skia's file is gone, or something on this PC blocks it. Nobody is kept out of a vault by a drawing.
+            SayMore($"Your unlock drawing cannot be shown: {ex.GetBaseException().Message}");
+        }
     }
 
     private void OnClosed(object? sender, EventArgs e) => _watchStick.Stop();
@@ -466,6 +482,7 @@ public partial class UnlockWindow : Window
         SetStatus(state, Mood.Working, detail);
         Mechanism.Reset();
         Show(BusyPanel);
+        _ = Drawing.Play("wait");
         Say("");
 
         // Progress is created here, on the UI thread, so its callback comes back here too.
@@ -475,9 +492,11 @@ public partial class UnlockWindow : Window
         {
             var masterKey = await Task.Run(() => work(report));
 
+            var (header, entries) = ReadVault(masterKey);   // it can still fail here, so before anything says that it opened
             Mechanism.Seat(4, "Your vault");
-            await Task.Delay(200);            // let the last pin land before the window changes
-            OpenVault(masterKey);
+            // The last pin lands before the window changes. A drawing takes a second, and a key or a click ends it.
+            await Task.WhenAll(Task.Delay(200), Drawing.Play("open"));
+            OpenVault(masterKey, header, entries);
         }
         catch (Exception ex)
         {
@@ -486,6 +505,7 @@ public partial class UnlockWindow : Window
             SetStatus("Could not open your vault", Mood.Bad);
             Say(ex.Message);
             if (previous is not null) Show(previous);
+            _ = Drawing.Play("fail");   // beside the PIN box, which can be typed in again already
         }
     }
 
@@ -509,15 +529,20 @@ public partial class UnlockWindow : Window
     private const int KeyReady = 4;
 
     /// <summary>
-    /// Build the window first, then stop watching. Reading and decrypting the vault happens
-    /// in that constructor and can throw - and stopping the timer first left this screen
-    /// permanently blind, promising to notice a stick it had stopped looking for.
+    /// The stick can be pulled out just now, and the file can be damaged. That used to come out in the vault window's
+    /// constructor, and WPF keeps such a half-made window: the app went on running after you closed it, with nothing on
+    /// screen, and would not start again.
     /// </summary>
-    private void OpenVault(byte[] masterKey)
+    private (VaultHeader Header, List<Entry> Entries) ReadVault(byte[] masterKey)
     {
         if (_stick is null) throw new UnlockException("Your Threeward stick is not plugged in.");
+        var vault = VaultStorage.ReadVault(_stick.Root);
+        return (VaultFile.ReadHeader(vault), VaultFile.ReadEntries(vault, masterKey));
+    }
 
-        var main = new MainWindow(_stick.Root, masterKey) { StartupNotice = _noticeForVault };
+    private void OpenVault(byte[] masterKey, VaultHeader header, List<Entry> entries)
+    {
+        var main = new MainWindow(_stick!.Root, masterKey, header, entries) { StartupNotice = _noticeForVault };
 
         _watchStick.Stop();
         Application.Current.MainWindow = main;
@@ -542,8 +567,9 @@ public partial class UnlockWindow : Window
         // recovery wizard and a fully open vault on screen at the same time - and, on the
         // words screen, to walk away from a stick whose only phrase had just been shown.
         RecoveryLink.Visibility = panel == WordsPanel || panel == PinSetupPanel || panel == BusyPanel
-            ? Visibility.Collapsed
+            ? Visibility.Hidden   // it keeps its room: collapsed, the drawing and the message above it jumped
             : Visibility.Visible;
+        Drawing.Visibility = panel == PinPanel || panel == BusyPanel ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void SetStatus(string state, Mood mood, string detail = "")

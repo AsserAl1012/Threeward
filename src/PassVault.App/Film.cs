@@ -1,0 +1,107 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using PassVault.Core.Config;
+using SkiaSharp;
+using SkiaSharp.Skottie;
+
+namespace PassVault.App;
+
+/// <summary>
+/// Plays an unlock drawing. "wait" goes round, "open" and "fail" play once, and otherwise it stands still on the first
+/// picture of "wait". Skia draws straight into the bitmap shown here. It is not even loaded until there is a drawing.
+/// </summary>
+public sealed class Film : FrameworkElement
+{
+    private readonly Stopwatch _clock = new();
+    private UnlockDrawing? _drawing;
+    private Animation? _film;
+    private string _part = "";   // "" is standing still
+    private TaskCompletionSource _skip = new();
+    private WriteableBitmap? _paper;
+    private double _shown = -1;
+    private bool _running;
+
+    // Nothing is drawn while nobody can see it. A window that closes hides what is in it, so this lets go of it as well.
+    public Film() => IsVisibleChanged += (_, _) => Run(IsVisible);
+
+    /// <summary>Not on the window's thread: Skia's first time takes a tenth of a second.</summary>
+    public async Task Load(UnlockDrawing drawing)
+    {
+        _film = await Task.Run(() => Animation.Parse(drawing.Json));
+        _drawing = drawing;
+        Run(IsVisible);
+    }
+
+    /// <summary>
+    /// "wait" goes round until the next Play. "open" and "fail" are over after their second, and at once when there is
+    /// nothing to see. A clock ends them and not the last picture: a right PIN must not hang on drawing.
+    /// </summary>
+    public async Task Play(string part)
+    {
+        var mine = _skip = new();
+        _part = part;
+        _clock.Restart();
+        Run(IsVisible);
+        if (part == "wait" || !_running) return;
+        await Task.WhenAny(mine.Task, Task.Delay(App.Still ? TimeSpan.Zero : _drawing!.Length(part)));
+        if (part == "fail" && _skip == mine) _part = "";   // unless something else plays by now
+    }
+
+    /// <summary>Ends "open" now. "fail" holds nobody up: it plays on while the PIN is typed again.</summary>
+    public void Skip()
+    {
+        if (_part == "open") _skip.TrySetResult();
+    }
+
+    private void Run(bool on)
+    {
+        on &= _film is not null;
+        if (on == _running) return;
+        _running = on;
+        if (on) CompositionTarget.Rendering += Tick; else CompositionTarget.Rendering -= Tick;
+    }
+
+    private void Tick(object? sender, EventArgs e)
+    {
+        bool still = App.Still || _part == "";
+        Draw(!still ? Math.Floor(_drawing!.Frame(_part, _clock.Elapsed))
+            : _part == "open" ? _drawing!.Frame("open", _drawing.Length("open")) : _drawing!.Frame("wait", TimeSpan.Zero));
+        if (still) Run(false);
+    }
+
+    private void Draw(double frame)
+    {
+        // A pixel of the drawing for every pixel of the screen, whatever Windows' scale and the text size make of its size.
+        var source = PresentationSource.FromVisual(this)!;
+        double scale = source.CompositionTarget.TransformToDevice.M11 * TransformToAncestor(source.RootVisual).TransformBounds(new Rect(0, 0, 1, 1)).Width;
+        var (w, h) = ((int)Math.Round(ActualWidth * scale), (int)Math.Round(ActualHeight * scale));
+        if (w != _paper?.PixelWidth || h != _paper.PixelHeight) { _paper = new(w, h, 96, 96, PixelFormats.Pbgra32, null); InvalidateVisual(); }
+        else if (frame == _shown) return;
+
+        _paper.Lock();
+        using (var skia = SKSurface.Create(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul), _paper.BackBuffer, _paper.BackBufferStride))
+        {
+            skia.Canvas.Clear();
+            _film!.SeekFrame(_shown = frame);
+            _film.Render(skia.Canvas, new SKRect(0, 0, w, h));
+
+            // It stands on the bare window, so the floor in it runs out softly at the sides and at the front.
+            Fade(new(w, 0), 0.12f);
+            Fade(new(0, h), 0.08f);
+
+            void Fade(SKPoint to, float edge)
+            {
+                using var shade = SKShader.CreateLinearGradient(new(0, 0), to, [SKColors.Transparent, SKColors.Black, SKColors.Black, SKColors.Transparent],
+                    [0, edge, 1 - edge, 1], SKShaderTileMode.Clamp);
+                using var paint = new SKPaint { Shader = shade, BlendMode = SKBlendMode.DstIn };
+                skia.Canvas.DrawRect(0, 0, w, h, paint);
+            }
+        }
+        _paper.AddDirtyRect(new(0, 0, w, h));
+        _paper.Unlock();
+    }
+
+    protected override void OnRender(DrawingContext on) => on.DrawImage(_paper, new Rect(RenderSize));
+}

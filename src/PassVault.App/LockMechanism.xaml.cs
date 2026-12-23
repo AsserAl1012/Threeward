@@ -65,7 +65,7 @@ public partial class LockMechanism : UserControl
         Lift(pin).BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation
         {
             To = 0,
-            Duration = TimeSpan.FromMilliseconds(140),
+            Duration = TimeSpan.FromMilliseconds(App.Still ? 0 : 140),
             EasingFunction = (IEasingFunction)FindResource("EaseOut"),
         });
 
@@ -97,7 +97,7 @@ public partial class LockMechanism : UserControl
 
         _breathing = new Storyboard();
         _breathing.Children.Add(breath);
-        _breathing.Begin();
+        if (!App.Still) _breathing.Begin();
 
         _patience.Stop();
         Patience.Opacity = 0;

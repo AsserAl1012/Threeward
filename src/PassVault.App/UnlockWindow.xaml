@@ -141,6 +141,11 @@
                        FontSize="12" Foreground="{StaticResource Danger}" MinHeight="34"/>
         </ScrollViewer>
 
+        <!-- look.unlock: a drawing, beside the PIN box and while your key is worked out. It stands on the bottom of the
+             row, so that it stays where it is when the PIN box makes room for the lock. The 42 below it are two lines
+             for a message. -->
+        <local:Film x:Name="Drawing" Grid.Row="3" Width="218" Height="150" VerticalAlignment="Bottom" Margin="0,0,0,42"/>
+
         <!-- Hidden during anything in progress. It used to sit live on top of the
              busy screen, so clicking it mid-unlock left you with the recovery wizard
              AND a fully open vault - and on the words screen it walked away from a

@@ -69,7 +69,8 @@ public partial class MainWindow : Window
     private string? _savedWithWarning;
     private string _restingDetail = "";
 
-    public MainWindow(string stickRoot, byte[] masterKey)
+    /// <summary>The vault is read already: a constructor of a window must not fail. See UnlockWindow.ReadVault.</summary>
+    public MainWindow(string stickRoot, byte[] masterKey, VaultHeader header, List<Entry> entries)
     {
         InitializeComponent();
         ScreenGuard.Protect(this);
@@ -83,13 +84,10 @@ public partial class MainWindow : Window
 
         _stickRoot = stickRoot;
         _masterKey = masterKey;
-
-        var vault = VaultStorage.ReadVault(stickRoot);
-        var header = VaultFile.ReadHeader(vault);
         _vaultId = header.VaultId;
         _epoch = header.Epoch;
         _revision = header.Revision;
-        _all = VaultFile.ReadEntries(vault, masterKey);
+        _all = entries;
     }
 
     /// <summary>Something the user has to be told as the vault opens - it stays until they act.</summary>

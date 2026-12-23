@@ -6,7 +6,7 @@
          actually needs: your stick, this PC's chip, your key, your vault. Each one seats
          when that thing is genuinely in hand. Nothing here is faked and nothing is padded. -->
     <StackPanel HorizontalAlignment="Center">
-        <Canvas Width="160" Height="46">
+        <Canvas x:Name="Pins" Width="160" Height="46">
 
             <Rectangle x:Name="Pin1" Canvas.Left="20" Canvas.Top="18" Width="6" Height="22" RadiusX="2" RadiusY="2">
                 <Rectangle.Fill><SolidColorBrush x:Name="Ink1" Color="{StaticResource HairStrongColor}"/></Rectangle.Fill>

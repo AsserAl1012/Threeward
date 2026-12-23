@@ -47,6 +47,7 @@ public partial class App : Application
         // true: this app always clears the clipboard after 20 seconds.
         if (Settings.Problems.Count > 0) Settings.Problems.Insert(0, "this app uses only look.scheme, look.list_side and look.band so far.");
         Paint(Settings.Colours(PassVault.Core.Machine.MachineStore.DefaultFolder));
+        Drawing = Settings.Drawing(Scheme, PassVault.Core.Machine.MachineStore.DefaultFolder);
         base.OnStartup(e);
     }
 
@@ -78,6 +79,12 @@ public partial class App : Application
 
     /// <summary>The colours the app was painted with. Null for the default look.</summary>
     internal static Look? Scheme { get; private set; }
+
+    /// <summary>What plays while the PIN is checked. Null for the pins alone.</summary>
+    internal static UnlockDrawing? Drawing { get; private set; }
+
+    /// <summary>Nothing slides or hops: look.motion says so, or "Animation effects" is off in Windows' own settings.</summary>
+    internal static bool Still => Settings.Motion == "still" || !SystemParameters.ClientAreaAnimation;
 
     /// <summary>Whether the windows are dark - for the title bar, and for the letters in SiteMark.</summary>
     internal static bool Dark => Scheme?.Dark ?? true;

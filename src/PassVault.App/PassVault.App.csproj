@@ -4,6 +4,11 @@
     <ProjectReference Include="..\PassVault.Core\PassVault.Core.csproj" />
   </ItemGroup>
 
+  <!-- Plays the unlock drawings: see Film.cs. -->
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp.Skottie" Version="3.119.4" />
+  </ItemGroup>
+
   <ItemGroup>
     <Resource Include="..\..\brand\passvault.ico" Link="passvault.ico" />
   </ItemGroup>
@@ -20,5 +25,13 @@
     <Company>Threeward</Company>
     <Description>A password manager that needs your USB stick, your PC and your PIN.</Description>
   </PropertyGroup>
+
+  <!-- Skia brings an 84 MB file that is only for finding faults inside Skia. -->
+  <Target Name="WithoutSkiasSymbols" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.pdb'" />
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.pdb'" />
+    </ItemGroup>
+  </Target>
 
 </Project>
