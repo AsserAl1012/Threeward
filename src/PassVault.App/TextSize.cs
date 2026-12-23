@@ -38,16 +38,16 @@ internal static class TextSize
         window.UseLayoutRounding = false;
 
         var room = SystemParameters.WorkArea;
-        bool inside = window.IsLoaded && room.Contains(new Rect(window.Left, window.Top, window.ActualWidth, window.ActualHeight));
+        var (wide, high) = (window.ActualWidth, window.ActualHeight);
         (window.MinWidth, window.MinHeight) = (Grown(window.MinWidth, Across), Grown(window.MinHeight, Down));
+        if (!window.IsLoaded)
+            (window.Width, window.Height) = (Math.Min(Grown(window.Width, Across), room.Width), Math.Min(Grown(window.Height, Down), room.Height));
         // Redrawn while it is open, it keeps the size and the place its user gave it. But one that is too small now grows, to
-        // the right and down - so it moves back by what would be over the edge of the screen.
-        if (inside)
-            (window.Left, window.Top) = (Math.Min(window.Left, room.Right - Math.Max(window.ActualWidth, window.MinWidth)),
-                                         Math.Min(window.Top, room.Bottom - Math.Max(window.ActualHeight, window.MinHeight)));
-        if (window.IsLoaded) return;
-        (window.Width, window.Height) = (Math.Min(Grown(window.Width, Across), room.Width), Math.Min(Grown(window.Height, Down), room.Height));
+        // the right and down - so it moves back by as much of that as would be over the edge of the screen.
+        else if (window.WindowState == WindowState.Normal)
+            (window.Left, window.Top) = (Back(window.Left, wide, window.MinWidth, room.Right), Back(window.Top, high, window.MinHeight, room.Bottom));
 
         double Grown(double size, double edge) => size > 0 ? (size - edge) * by + edge : size;   // NaN stays NaN
+        static double Back(double at, double was, double least, double edge) => at - Math.Clamp(at + least - edge, 0, Math.Max(0, least - was));
     }
 }
