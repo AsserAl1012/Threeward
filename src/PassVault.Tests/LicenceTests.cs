@@ -169,6 +169,13 @@ public class LicenceTests : IDisposable
         var messy = "\n\n  " + Issue("Asser Moemen").Replace("\n", "\r\n  ") + "  \n\n";
 
         Assert.NotNull(LicenceKey.Verify(messy, _publicKey));
+
+        var plain = Issue("Asser Moemen").ReplaceLineEndings("\n");
+        var quoted = "> " + plain.Replace("\n", "\n> ");
+        Assert.NotNull(LicenceKey.Verify(quoted, _publicKey));
+        Assert.NotNull(LicenceKey.Verify(quoted.Replace("sig: ", "sig:\n> "), _publicKey));
+        Assert.NotNull(LicenceKey.Verify(plain + "\n\nName: Asser\nID: 1234\n", _publicKey));
+        Assert.NotNull(LicenceKey.Verify(plain + "\n" + LicenceKey.Begin + "\nname: half", _publicKey));
     }
 
     // ---- where it lives on disk ----

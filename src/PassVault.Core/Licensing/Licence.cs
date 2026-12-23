@@ -41,7 +41,8 @@ public static class LicenceKey
     /// line here. If that key ever leaks, only its line has to change - the key at home, and every
     /// licence it signed, stay good.
     ///
-    /// Generate a pair with:  dotnet run --project tools/LicenceMaker -- keygen
+    /// LicenceMaker keygen makes the pair at home, once, and refuses while that key is there. Never delete
+    /// the key at home to make a pair for the shop: nobody can make it again.
     /// </summary>
     public static readonly string[] PublicKeys =
     [
@@ -72,11 +73,16 @@ public static class LicenceKey
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
 
-        var (licence, signature) = Parse(text);
-        if (licence is null || signature is null) return null;
+        // Each block on its own, the last one first: what the mail says round a licence is not part of it.
+        foreach (var block in text.Split(Begin).Reverse())
+        {
+            var (licence, signature) = Parse(block.Split(End)[0]);
+            if (licence is null || signature is null) continue;
 
-        var signed = Encoding.UTF8.GetBytes(licence.Canonical());
-        return (keys.Length > 0 ? keys : Trusted).Any(key => IsSignedBy(key, signed, signature)) ? licence : null;
+            var signed = Encoding.UTF8.GetBytes(licence.Canonical());
+            if ((keys.Length > 0 ? keys : Trusted).Any(key => IsSignedBy(key, signed, signature))) return licence;
+        }
+        return null;
     }
 
     private static bool IsSignedBy(string key, byte[] text, byte[] signature)
@@ -108,13 +114,12 @@ public static class LicenceKey
 
         foreach (var raw in text.Split('\n'))
         {
-            var line = raw.Trim();
-            if (line.Length == 0 || line.StartsWith("-----")) continue;
-
+            var line = raw.TrimStart('>', ' ', '\t').Trim();   // a reply puts "> " before every line
             var colon = line.IndexOf(':');
-            if (colon <= 0) continue;
 
-            fields[line[..colon].Trim()] = line[(colon + 1)..].Trim();
+            // Mail programs fold long lines, and the signature is the only long one. It has no colon in it.
+            if (colon > 0) fields[line[..colon].Trim()] = line[(colon + 1)..].Trim();
+            else if (fields.TryGetValue("sig", out var half) && half.Length < 88) fields["sig"] = half + line;
         }
 
         if (!fields.TryGetValue("name", out var name)
