@@ -417,6 +417,9 @@ places are:
 
 The build refuses to go on if they disagree, or if a tag is not the version they say.
 
+**The "Known problems" in [HELP.md](HELP.md) are yours to keep right.** They name the version people can
+download, and what the next one fixes. Once the release is out, take out what it fixed.
+
 Leave `AppId` alone. It is how Windows knows an install is an upgrade rather than a second
 copy.
 
@@ -505,9 +508,10 @@ default, and triggered by a button - and the Store route already covers it for f
 ## Licences
 
 Threeward is open source under the GPL-3.0 from 1.1.0 ([LICENSE](https://github.com/AsserAl1012/Threeward/blob/main/LICENSE)), and the free
-version is complete. A licence is a one-time purchase (£5, or more if the buyer chooses) for the paid features and support —
-a sale, not a donation. What it buys is in [LICENCE.md](LICENCE.md). These commands make and
-check licences.
+version is complete. A licence is a one-time purchase (£5, or more if the buyer chooses) for the paid features —
+a sale, not a donation. What it buys is in [LICENCE.md](LICENCE.md). Never call help or support a part
+of it: help is the same for everybody ([HELP.md](HELP.md)), and Polar, the shop it is planned for, does
+not allow selling support. These commands make and check licences.
 
 ### Once, ever
 
@@ -581,6 +585,7 @@ change `Adds` there, and the same list in LICENCE.md, the manual and the website
 ```
 README.md         what Threeward is, on one page
 MANUAL.md         the user manual
+HELP.md           the known problems, short answers when something goes wrong, and where to ask
 DESIGN.md         how the crypto, the file format and the Linux side work - the format is FROZEN
 UI.md             the design system and the rules behind it
 LICENCE.md        the GPL in plain words, and what buying a licence gets you

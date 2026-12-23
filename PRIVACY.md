@@ -72,15 +72,16 @@ From the sale I get only what I need to make and send your licence:
 - **your email address**, to send the licence to;
 - **the name to put in it**, which the app shows as the owner. Any name you like will do.
 
-I use these to send your licence and to answer you when you write to me. Nothing else. They are
-not sold, not shared, and not put on a mailing list. I keep a record of each sale because UK tax
-rules ask for one.
+I use these to send your licence, and to answer if you ask what I hold about you. Nothing else.
+They are not sold, not shared, and not put on a mailing list. I keep a record of each sale because
+UK tax rules ask for one.
 
 Your licence is checked on your own PC, offline. Threeward never tells anyone it is installed,
 or whether it is licensed.
 
 Under UK data protection law you can ask me what I hold about you, and ask me to delete it
-(except the sale record tax rules make me keep).
+(except the sale record tax rules make me keep). The licence is not on sale yet. Before it is, this
+page will say how to ask me that in private.
 
 ---
 
@@ -92,8 +93,8 @@ A few things around Threeward are not Threeward, and have their own rules:
   and updates under its own privacy statement.
 - **Windows itself**, depending on your Windows settings, may send Microsoft a report when any
   program crashes — Threeward included.
-- **GitHub.** If you write to me there, GitHub's privacy statement covers it. Ordinary issues
-  are public; security reports sent privately are not (see [SECURITY.md](SECURITY.md)).
+- **GitHub.** If you write to me there, GitHub's privacy statement covers it. Ordinary issues and the
+  forum are public; security reports sent privately are not (see [SECURITY.md](SECURITY.md)).
 
 ---
 
@@ -105,7 +106,6 @@ is what the app does.
 
 ## Questions
 
-Open an issue on Threeward's repository:
-[github.com/AsserAl1012/Threeward](https://github.com/AsserAl1012/Threeward). For a security problem, please use the
-private route in [SECURITY.md](SECURITY.md) instead. If you bought a licence, you can also reply
-to the email your licence came in.
+Ask in [the forum](https://github.com/AsserAl1012/Threeward/discussions/categories/q-a), where I and
+other users answer. Everyone can read it, so write nothing private there. For a security problem,
+please use the private route in [SECURITY.md](SECURITY.md) instead.

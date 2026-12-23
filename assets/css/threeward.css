@@ -264,13 +264,16 @@ code, kbd { font-family: var(--mono); font-size: .88em; background: var(--raised
 @media (max-width: 480px) {
   .top nav a.gh { display: none; }   /* it is in the footer too: the menu then fits one row on a phone */
 }
+@media (max-width: 680px) {   /* the menu gets a row of its own, and a jump stops below both rows */
+  html { scroll-padding-top: 116px; }
+  .top nav { width: calc(100% + 12px); margin: 0 -6px; gap: 0; }
+  .top nav a { padding: 6px; font-size: 14px; white-space: nowrap; }
+}
+@media (max-width: 350px) { html { scroll-padding-top: 156px; } }   /* the menu needs two rows */
 @media (max-width: 620px) {
   body { font-size: 16px; }
   .section { padding: 64px 0; }
   .hero { padding: 44px 0 64px; }
   .guards, .features, .steps { grid-template-columns: 1fr; }
   .recovery { grid-template-columns: 1fr; }
-  html { scroll-padding-top: 116px; }
-  .top nav { width: 100%; margin: 0 -7px; }
-  .top nav a { padding: 6px 7px; font-size: 14px; white-space: nowrap; }
 }
