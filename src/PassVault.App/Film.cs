@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -29,7 +30,13 @@ public sealed class Film : FrameworkElement
     /// <summary>Not on the window's thread: Skia's first time takes a tenth of a second.</summary>
     public async Task Load(UnlockDrawing drawing)
     {
-        _film = await Task.Run(() => Animation.Parse(drawing.Json));
+        _film = await Task.Run(() =>
+        {
+            // Skia's file from this app's folder, or none at all. Left to itself, Windows looks for a missing one in
+            // every folder on the PATH, and took the copy another program has there.
+            NativeLibrary.Load("libSkiaSharp", typeof(SKSurface).Assembly, DllImportSearchPath.AssemblyDirectory | DllImportSearchPath.SafeDirectories);
+            return Animation.Parse(drawing.Json);
+        });
         _drawing = drawing;
         Run(IsVisible);
     }
