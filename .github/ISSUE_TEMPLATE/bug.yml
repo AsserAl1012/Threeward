@@ -1,0 +1,61 @@
+# The bug form. GitHub's rules for it: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms
+name: Something in Threeward is broken
+description: Fill in this form. Everyone can read what you write.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste these here: your PIN, your 12 words, a password, your licence, or the files `vault.pv`, `keyfile.pvk` and `machine.pvm`.** Everyone can read this page, and I will never ask for them.
+
+        Is it a security problem? [Tell me privately](https://github.com/AsserAl1012/Threeward/security/advisories/new) instead. Is it one of the [known problems](https://asseral1012.github.io/Threeward/HELP.html#known-problems)? Then you do not need to write anything.
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app?
+      options:
+        - Windows
+        - Linux, the window app (threeward-gui)
+        - Linux, the terminal app (threeward)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version of Threeward?
+      description: 'Windows: press the button in the top bar that says "Free version" (or your name). The version is on the right of the band at the top. If you cannot open your vault, look in Windows Settings, under Apps, Installed apps. Linux: type threeward help in a terminal. The version is on the first line.'
+      placeholder: 1.2.2
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Which Windows or Linux?
+      description: 'For example "Windows 11", or "Ubuntu 24.04 with GNOME on Wayland".'
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+      description: If Threeward showed a message, copy its words. If you add a picture, look first that no password can be seen in it.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What are the steps to make it happen?
+      description: One step on each line. If it happened only once, say what you did just before.
+      placeholder: |
+        1. I plugged my stick in
+        2. I typed my PIN
+        3. ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: nothing-secret
+    attributes:
+      label: Before you send it
+      options:
+        - label: There is no PIN, no 12 words, no password and no licence in here
+          required: true
