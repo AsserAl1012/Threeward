@@ -129,12 +129,12 @@ public partial class MainWindow : Window
         _footer = Footer.Normal;
         SearchBox.Text = search;
         Fill();
-        SettingsButton.Focus();               // where it was before
         Choose(_chosen);
         EntryList.ApplyTemplate();            // there is no Scroller before this
         Scroller.ScrollToVerticalOffset(top);
         UpdateLayout();                       // in one go: no picture of it half done
         if (inView) EntryList.ScrollIntoView(_chosen);   // the rows can be higher now
+        SettingsButton.Focus();               // where it was - and before UpdateLayout nothing new takes the keyboard
         Countdown();
     }
 
