@@ -28,6 +28,7 @@ public partial class App : Application
         _onlyOne = new Mutex(initiallyOwned: true, OnlyOneName, out bool mine);
         if (!mine)
         {
+            Paint(null);   // WPF still makes the first window after Shutdown, and without the styles that is a crash
             BringTheOtherOneForward();
             Shutdown();
             return;
