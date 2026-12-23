@@ -95,8 +95,8 @@ public partial class App : Application
 
         // Only "contrast" has lines this strong, and they are for the edges of boxes and buttons.
         if (look.Hairline.Contrast(look.Void) > 3)
-            foreach (var edge in new[] { "ButtonBorderBrush", "ButtonBorderBrushPointerOver", "TextControlBorderBrush", "TextControlBorderBrushPointerOver" })
-                own[edge] = new SolidColorBrush(C(look.Hairline));
+            foreach (var edge in new[] { "Button", "ToggleButton", "RepeatButton", "TextControl" })
+                own[edge + "BorderBrush"] = own[edge + "BorderBrushPointerOver"] = new SolidColorBrush(C(look.Hairline));
         return theme;
     }
 
