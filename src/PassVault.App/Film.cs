@@ -88,13 +88,13 @@ public sealed class Film : FrameworkElement
             _film.Render(skia.Canvas, new SKRect(0, 0, w, h));
 
             // It stands on the bare window, so the floor in it runs out softly at the sides and at the front.
-            Fade(new(w, 0), 0.12f);
-            Fade(new(0, h), 0.08f);
+            Fade(new(w, 0));
+            Fade(new(0, h));
 
-            void Fade(SKPoint to, float edge)
+            void Fade(SKPoint to)
             {
                 using var shade = SKShader.CreateLinearGradient(new(0, 0), to, [SKColors.Transparent, SKColors.Black, SKColors.Black, SKColors.Transparent],
-                    [0, edge, 1 - edge, 1], SKShaderTileMode.Clamp);
+                    [0, 0.08f, 0.92f, 1], SKShaderTileMode.Clamp);
                 using var paint = new SKPaint { Shader = shade, BlendMode = SKBlendMode.DstIn };
                 skia.Canvas.DrawRect(0, 0, w, h, paint);
             }

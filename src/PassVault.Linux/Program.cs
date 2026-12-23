@@ -40,6 +40,8 @@ internal static class Program
         X11 = Settings.Backend == "x11" || reader;
         if (reader) ProtectionProblems.Add("A screen reader is on, so Threeward uses X11 - where other programs can see "
                                            + "its window and your keys. Set look.backend = \"wayland\" to keep them hidden.");
+        // Not waited for: the desktop may have to start the portal first.
+        if (Settings.Motion != "still") Task.Run(() => Still = DesktopWantsStill()); else Still = true;
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
@@ -60,20 +62,30 @@ internal static class Program
         return X11 ? app : app.UseWaylandWithFallback();   // the fallback goes after the platform detection
     }
 
+    /// <summary>Nothing moves: look.motion says so, or the desktop asks every program for less movement.</summary>
+    public static bool Still { get; private set; }
+
     /// <summary>What the desktop tells every app (org.a11y.Status) - GNOME's Orca and KDE's alike.</summary>
-    private static bool ScreenReaderOn()
+    private static bool ScreenReaderOn() => Ask("get-property org.a11y.Bus /org/a11y/bus org.a11y.Status ScreenReaderEnabled") == "b true";
+
+    /// <summary>The portal has a setting for this since 2026. Before that there was GNOME's switch for all animations, through the same door.</summary>
+    private static bool DesktopWantsStill()
+    {
+        const string read = "call org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.Settings Read ss ";
+        return Ask(read + "org.freedesktop.appearance reduced-motion").EndsWith(" u 1") || Ask(read + "org.gnome.desktop.interface enable-animations").EndsWith(" b false");
+    }
+
+    /// <summary>One question to the desktop. Empty when it has no answer.</summary>
+    private static string Ask(string what)
     {
         try
         {
-            using var busctl = Process.Start(new ProcessStartInfo("busctl", "--user get-property org.a11y.Bus /org/a11y/bus org.a11y.Status ScreenReaderEnabled")
-                { RedirectStandardOutput = true, RedirectStandardError = true })!;
-            var said = busctl.StandardOutput.ReadToEnd();
-            busctl.WaitForExit(2000);
-            return said.Trim() == "b true";
+            using var busctl = Process.Start(new ProcessStartInfo("busctl", "--user --timeout=5 " + what) { RedirectStandardOutput = true, RedirectStandardError = true })!;
+            return busctl.StandardOutput.ReadToEnd().Trim();
         }
         catch (System.ComponentModel.Win32Exception)
         {
-            return false;   // no systemd: nothing to ask
+            return "";   // no systemd: nothing to ask
         }
     }
 }

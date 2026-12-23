@@ -23,8 +23,9 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, (_, _) => Touched(), RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
-    private static void Touched()
+    private void Touched()
     {
+        (Host.Content as UnlockView)?.Skip();
         GuiClipboard.Touched = true;
         _ = GuiClipboard.WipeIfDue();
     }

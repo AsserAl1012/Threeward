@@ -28,13 +28,18 @@ public partial class App : Application
             "light" => ThemeVariant.Light,
             _ => ThemeVariant.Default,   // follows the desktop
         };
-        if (Program.Settings.Colours(MachineStore.DefaultFolder) is { } look) Paint(look);
+        var look = Program.Settings.Colours(MachineStore.DefaultFolder);
+        if (look is not null) Paint(look);
+        Drawing = Program.Settings.Drawing(look, MachineStore.DefaultFolder);
 
         Dispatcher.UIThread.UnhandledException += OnUnhandled;
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             desktop.MainWindow = new MainWindow();   // it wipes the clipboard as it closes - see MainWindow
         base.OnFrameworkInitializationCompleted();
     }
+
+    /// <summary>What plays while the PIN is checked. Null for the moving bar alone.</summary>
+    internal static UnlockDrawing? Drawing { get; private set; }
 
     /// <summary>
     /// look.scheme, in the names Avalonia's theme has for its colours. A scheme is dark or light itself, so
@@ -59,6 +64,7 @@ public partial class App : Application
 
         // What the palette does not reach. Selected text stood on the plain accent: white on yellow, in "contrast".
         Resources["Bad"] = new SolidColorBrush(C(look.Danger));
+        Resources["Night"] = Brushes.Transparent;   // a drawing has the scheme's colours then, and stands on the window
         Resources["TextControlSelectionHighlightColor"] = new SolidColorBrush(C(look.Accent), 0.3);
         Resources["TextControlBackgroundFocused"] = Resources["MenuFlyoutPresenterBackground"] = Resources["ScrollBarTrackFillPointerOver"] = new SolidColorBrush(C(look.Raised));
 

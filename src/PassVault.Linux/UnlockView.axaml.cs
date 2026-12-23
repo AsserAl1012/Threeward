@@ -38,6 +38,7 @@ public partial class UnlockView : UserControl
     public UnlockView()
     {
         InitializeComponent();
+        if (App.Drawing is { } drawing) Film.Load(drawing);
         WhereText.Text = $"This screen notices it on its own. Threeward looks in /media/{Environment.UserName} and "
                          + $"/run/media/{Environment.UserName}, and in sticks.extra_places in your settings.";
         _watchStick.Tick += (_, _) => { if (!_busy && !_midFlow) Refresh(); };
@@ -282,12 +283,16 @@ public partial class UnlockView : UserControl
         });
     }
 
-    private void Done(byte[] masterKey, string? notice)
+    /// <summary>A key or a click anywhere in the window: straight to the vault. Only the window sees them all, nothing in here has the keyboard then.</summary>
+    internal void Skip() => Film.Skip();
+
+    private async void Done(byte[] masterKey, string? notice)
     {
         try
         {
             var vault = new OpenVault(_folder, _stick!.Root, masterKey);
             _watchStick.Stop();
+            await Film.Play("open");   // a second, and a key or a click ends it
             Opened?.Invoke(vault, notice);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or System.Security.Cryptography.CryptographicException
@@ -328,6 +333,7 @@ public partial class UnlockView : UserControl
         {
             Show(back, midFlow: back != PinPanel);
             if (back == PinPanel) PinBox.Focus();
+            _ = Film.Play("fail");   // beside the PIN box, which can be typed in again already
         }
         SayFirst(ex.Message);   // ahead of anything the fresh screen says, like a second stick
     }
@@ -345,6 +351,9 @@ public partial class UnlockView : UserControl
         foreach (var p in AllPanels()) p.IsVisible = p == panel;
         RecoveryLink.IsVisible = panel != BusyPanel && panel != WordsPanel && panel != PinSetupPanel;
         _midFlow = midFlow;
+        Drawing.IsVisible = App.Drawing is not null && (panel == PinPanel || panel == BusyPanel);
+        if (panel == BusyPanel) _ = Film.Play("wait"); else Film.Rest();
+        Bar.IsVisible = App.Drawing is null && !Program.Still;   // one thing that moves is enough
         Say("");
         // Digits left from before - the 12 words screen and Back, the stick out and in - made the
         // full PIN auto-submit too early, wrong, and spend one of the chip's tries.
