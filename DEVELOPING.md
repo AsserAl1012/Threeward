@@ -530,12 +530,19 @@ A licence is good if any key in `LicenceKey.PublicKeys` signed it. Today the lis
 home. The shop will get a key pair of its own, and adding it is one more line. That way a leak at the
 shop never touches the key at home:
 
-1. Make a new pair for the shop, and put its public half where the leaked one was.
+1. Make a new pair for the shop, and put its public half where the leaked one was. Not with `keygen` on
+   the PC at home: that is only for the key at home, and it refuses while that key is there. How the
+   shop's pair is made comes with the shop itself. **Never delete the key at home to make another** —
+   nobody can make it again.
 2. From the next version on, licences signed with the leaked key stop counting. Its buyers need a
    fresh one. Every licence signed at home goes on working.
 
 Until they have it, those buyers are back on the free version, which is complete: a licence never has
 anything to do with opening a vault.
+
+LICENCE.md, the manual and both licence screens promise that nobody can switch a licence off. Today that
+is true, because only the key at home exists. So before the shop's key goes in, say in those places that
+a newer version may ask buyers to swap their licence for a fresh one, free, if the shop's key ever leaks.
 
 ### Per buyer
 
