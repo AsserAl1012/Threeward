@@ -17,6 +17,8 @@
             <Setter Property="Height" Value="34"/>
             <Setter Property="Padding" Value="0"/>
         </Style>
+        <!-- Round what is in a row of the list. look.rows = "compact" leaves less of it: see ApplyLayout. -->
+        <Thickness x:Key="RowRoom">13,9,11,9</Thickness>
     </Window.Resources>
 
     <Grid>
@@ -83,7 +85,7 @@
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
                                             <Grid>
-                                                <Border x:Name="Row" CornerRadius="3" Padding="13,9,11,9">
+                                                <Border x:Name="Row" CornerRadius="3" Padding="{DynamicResource RowRoom}">
                                                     <Border.Background>
                                                         <SolidColorBrush Color="Transparent"/>
                                                     </Border.Background>

@@ -54,7 +54,7 @@ public partial class App : Application
         // First, which settings count here. On its own "clear_after_seconds = 2 ... Using 5." was not
         // true: this app always clears the clipboard after 20 seconds.
         if (Settings.Problems.Count > 0)
-            Settings.Problems.Insert(0, "this app uses only look.scheme, look.font_size, look.list_side and look.band so far.");
+            Settings.Problems.Insert(0, "this app uses only look.scheme, look.font_size, look.list_side, look.rows and look.band so far.");
         Paint(Settings.Colours(PassVault.Core.Machine.MachineStore.DefaultFolder));
     }
 
@@ -100,7 +100,7 @@ public partial class App : Application
 
     /// <summary>
     /// config.toml, as it was when the app started or when the settings screen last wrote it. For now this app uses
-    /// only look.scheme, look.font_size, look.list_side and look.band.
+    /// only look.scheme, look.font_size, look.list_side, look.rows and look.band.
     /// </summary>
     internal static Settings Settings { get; private set; } = Settings.Load("");
 

@@ -100,7 +100,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         TextSize.Apply(this);
-        ApplyLayout(App.Settings.ListSide, App.Settings.Band);
+        ApplyLayout(App.Settings.ListSide, App.Settings.Band, App.Settings.Rows);
 
         foreach (var box in new[] { UsernameBox, EmailBox, PasswordBoxText })
         {
@@ -117,7 +117,8 @@ public partial class MainWindow : Window
     internal void Redraw()
     {
         var search = SearchBox.Text;
-        double scrolled = Scroller.VerticalOffset;
+        double top = Scroller.VerticalOffset;   // in rows
+        bool inView = EntryList.SelectedIndex >= top && EntryList.SelectedIndex < top + Scroller.ViewportHeight;
 
         App.ReadSettings();
         _contentLoaded = false;               // InitializeComponent reads the file once, unless it is told it has not
@@ -131,8 +132,9 @@ public partial class MainWindow : Window
         SettingsButton.Focus();               // where it was before
         Choose(_chosen);
         EntryList.ApplyTemplate();            // there is no Scroller before this
-        Scroller.ScrollToVerticalOffset(scrolled);
+        Scroller.ScrollToVerticalOffset(top);
         UpdateLayout();                       // in one go: no picture of it half done
+        if (inView) EntryList.ScrollIntoView(_chosen);   // the rows can be higher now
         Countdown();
     }
 
@@ -140,12 +142,14 @@ public partial class MainWindow : Window
     private ScrollViewer Scroller => (ScrollViewer)((Border)VisualTreeHelper.GetChild(EntryList, 0)).Child;
 
     /// <summary>
-    /// look.list_side and look.band from config.toml. Both only move things: nothing else here
+    /// look.list_side, look.band and look.rows from config.toml. They only move things: nothing else here
     /// cares which column the list is in or which row the band is in. The brass bar on the picked
     /// row stays on the row's left edge: with the list on the right, that is the side next to the details.
     /// </summary>
-    private void ApplyLayout(string listSide, string band)
+    private void ApplyLayout(string listSide, string band, string rows)
     {
+        if (rows == "compact") Resources["RowRoom"] = new Thickness(13, 3, 11, 3);
+
         if (listSide == "right")
         {
             Panes.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
