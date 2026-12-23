@@ -128,6 +128,7 @@ public partial class MainWindow : Window
         _footer = Footer.Normal;
         SearchBox.Text = search;
         Fill();
+        SettingsButton.Focus();               // where it was before
         Choose(_chosen);
         EntryList.ApplyTemplate();            // there is no Scroller before this
         Scroller.ScrollToVerticalOffset(scrolled);
@@ -821,6 +822,16 @@ public partial class MainWindow : Window
             Toast($"{imported}, but could not delete the export file - {Plain(ex)}. "
                   + "Delete it yourself: it holds every password in plain text.", good: false);
         }
+    }
+
+    // ---- how it looks ----
+
+    private void OnSettings(object sender, RoutedEventArgs e)
+    {
+        // A new look fills the boxes again. After Discard they show what is saved - and nothing, for a credential that never was.
+        if (!Settled(() => { Choose(_all.Contains(_chosen!) ? _chosen : null); OnSettings(sender, e); })) return;
+
+        if (WhileDialogIsUp(() => new SettingsWindow { Owner = this }.ShowDialog()) == true) Redraw();
     }
 
     // ---- backing up ----

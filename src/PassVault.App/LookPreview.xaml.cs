@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Media;
 using PassVault.Core.Config;
@@ -16,15 +17,23 @@ public partial class LookPreview : UserControl
         public string Letter => Name[..1].ToUpperInvariant();
     }
 
+    /// <summary>To a screen reader it is one picture with a name, and not a second vault to read out.</summary>
+    protected override AutomationPeer OnCreateAutomationPeer() => new OnePicture(this);
+
+    private sealed class OnePicture(LookPreview owner) : FrameworkElementAutomationPeer(owner)
+    {
+        protected override List<AutomationPeer>? GetChildrenCore() => null;
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Image;
+    }
+
     /// <summary>Call it again after every change on the settings screen.</summary>
-    public void Show(Look look, string listSide, string band, string rows, int fontSize)
+    /// <param name="times">How many times bigger than it is drawn.</param>
+    public void Show(Look look, string listSide, string band, string rows, double times)
     {
         foreach (var colour in typeof(Look).GetProperties())
-            if (colour.GetValue(look) is Rgb c) Resources[colour.Name] = Paint(c);
+            if (colour.GetValue(look) is Rgb c) Resources[colour.Name] = SiteMark.Ink(c);
 
-        // The settings window is enlarged for the size the app has now, so here only the difference counts.
-        double by = fontSize / (double)App.Settings.FontSize;
-        Page.LayoutTransform = new ScaleTransform(by, by);
+        Page.LayoutTransform = new ScaleTransform(times, times);
 
         bool top = band == "top";
         DockPanel.SetDock(Band, top ? Dock.Top : Dock.Bottom);
@@ -32,10 +41,8 @@ public partial class LookPreview : UserControl
         Panes.FlowDirection = listSide == "right" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
         Row One(string name, string who, int hue, bool picked = false) => new(name, who, SiteMark.Letters(hue, look),
-            picked ? Paint(look.Active) : null, picked ? Paint(look.Accent) : null, new(7, rows == "compact" ? 2 : 7, 4, rows == "compact" ? 2 : 7));
+            picked ? SiteMark.Ink(look.Active) : null, picked ? SiteMark.Ink(look.Accent) : null, new(7, rows == "compact" ? 2 : 7, 4, rows == "compact" ? 2 : 7));
         List.ItemsSource = new[] { One("amazon.co.uk", "tester@example.com", 32), One("github.com", "octo-tester", 214, picked: true), One("My bank", "00112233", 268), One("netflix.com", "tester@example.com", 4) };
         Mark.Foreground = SiteMark.Letters(214, look);
     }
-
-    private static SolidColorBrush Paint(Rgb c) => new(Color.FromRgb(c.R, c.G, c.B));
 }

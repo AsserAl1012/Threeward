@@ -55,6 +55,9 @@
                         Margin="0,0,4,0" Click="OnLicence"/>
                 <Button Content="Import" Margin="0,0,8,0" Click="OnImport"/>
                 <Button Content="Back up" Margin="0,0,8,0" Click="OnBackup"/>
+                <Button x:Name="SettingsButton" ToolTip="Settings" AutomationProperties.Name="Settings" Margin="0,0,8,0" Click="OnSettings">
+                    <TextBlock Style="{StaticResource Glyph}" FontSize="15" Text="&#xE713;" Foreground="{StaticResource Text}"/>
+                </Button>
                 <Button Content="Lock" Click="OnLock"/>
             </StackPanel>
         </Grid>

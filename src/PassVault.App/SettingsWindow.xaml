@@ -1,0 +1,222 @@
+<Window x:Class="PassVault.App.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:PassVault.App"
+        Title="Threeward - settings" Height="590" Width="860"
+        Icon="passvault.ico" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="{StaticResource Void}" FontFamily="{StaticResource UiFont}" FontSize="13"
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        Loaded="OnLoaded">
+
+    <Window.Resources>
+        <!-- Round the choice the keyboard is on: inside a switch, and outside the ring that the picked card has. -->
+        <Style x:Key="RingInside">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate><Rectangle RadiusX="4" RadiusY="4" Stroke="{StaticResource Accent}" StrokeThickness="2"/></ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="RingOutside">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate><Rectangle Margin="-7" RadiusX="9" RadiusY="9" Stroke="{StaticResource Accent}" StrokeThickness="2"/></ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- A scheme, in its own colours. Only the ring is in the colours the app has now. -->
+        <Style x:Key="SchemeCard" TargetType="RadioButton">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource RingOutside}"/>
+            <Setter Property="Margin" Value="5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid>
+                            <Border Background="{Binding Back}" BorderBrush="{StaticResource Hairline}" BorderThickness="1" CornerRadius="4" Padding="8,8,7,6">
+                                <Grid>
+                                    <StackPanel>
+                                        <Border Background="{Binding Accent}" Width="22" Height="6" CornerRadius="2" HorizontalAlignment="Left" Margin="0,0,0,7"/>
+                                        <TextBlock Text="{Binding Name}" Foreground="{Binding Ink}" FontSize="12"/>
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource Glyph}" Text="&#xEC32;" Foreground="{Binding QuietInk}" Visibility="{Binding Cup}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                                </Grid>
+                            </Border>
+                            <Border x:Name="Ring" Margin="-3" CornerRadius="6" BorderThickness="2" BorderBrush="{StaticResource HairStrong}"
+                                    Visibility="Hidden" IsHitTestVisible="False"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Ring" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Ring" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Ring" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- A switch: two of these side by side. Both are always to be seen, and the one that is on is lit: grey plus a bar
+             in the accent, like the picked row in the list. The second has Grid.Column="1", for its line and its corners. -->
+        <Style TargetType="RadioButton">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource RingInside}"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Shape" Background="Transparent" BorderBrush="{StaticResource HairStrong}" BorderThickness="1,1,0,1" CornerRadius="4,0,0,4" MinWidth="78">
+                            <Grid>
+                                <Border x:Name="Bar" Height="2" VerticalAlignment="Bottom" Background="{StaticResource Accent}" Visibility="Hidden"/>
+                                <!-- Label takes the button's colour: see the default Button template. -->
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,6">
+                                    <ContentPresenter.Resources><Style TargetType="TextBlock"/></ContentPresenter.Resources>
+                                </ContentPresenter>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Grid.Column" Value="1">
+                                <Setter TargetName="Shape" Property="BorderThickness" Value="1"/>
+                                <Setter TargetName="Shape" Property="CornerRadius" Value="0,4,4,0"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Shape" Property="Background" Value="{StaticResource Active}"/>
+                                <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
+                                <Setter Property="Foreground" Value="{StaticResource Text}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- One group of choices: Tab stops here once, and the arrow keys stay inside. See OnFocus. -->
+        <Style TargetType="UniformGrid">
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="Once"/>
+            <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Contained"/>
+        </Style>
+
+        <Style x:Key="Line" TargetType="DockPanel">
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="LastChildFill" Value="False"/>
+        </Style>
+        <Style x:Key="Side" TargetType="StackPanel">
+            <Setter Property="DockPanel.Dock" Value="Right"/>
+            <Setter Property="Orientation" Value="Horizontal"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="26,22,26,22" Keyboard.GotKeyboardFocus="OnFocus">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="392"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ================= what can be set ================= -->
+        <StackPanel ToggleButton.Checked="OnPicked">
+            <TextBlock Text="Colours" FontWeight="SemiBold" Margin="0,0,0,5"/>
+            <UniformGrid x:Name="Cards" Columns="4" Margin="-5,0"/>
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <TextBlock Style="{StaticResource Glyph}" Text="&#xEC32;" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                <TextBlock Style="{StaticResource Sub}" FontSize="12" Text="comes with the licence. Try it here first."/>
+            </StackPanel>
+
+            <StackPanel x:Name="OwnPart" Margin="0,12,0,0">
+                <DockPanel Style="{StaticResource Line}">
+                    <TextBlock Text="Your own colour" VerticalAlignment="Center"/>
+                    <StackPanel Style="{StaticResource Side}">
+                        <TextBox x:Name="OwnBox" Width="92" Margin="0,0,10,0" Padding="6,2" VerticalContentAlignment="Center" FontFamily="{StaticResource MonoFont}"
+                                 AutomationProperties.Name="Your own colour, written like #2FA37C" TextChanged="OnOwnTyped"/>
+                        <UniformGrid Rows="1">
+                            <RadioButton x:Name="OwnDark" Content="Dark" AutomationProperties.Name="Your own colour: dark window"/>
+                            <RadioButton x:Name="OwnLight" Content="Light" Grid.Column="1" AutomationProperties.Name="Your own colour: light window"/>
+                        </UniformGrid>
+                    </StackPanel>
+                </DockPanel>
+                <Slider x:Name="Hue" Maximum="359" SmallChange="1" LargeChange="15" IsMoveToPointEnabled="True" Cursor="Hand"
+                        AutomationProperties.Name="Your own colour: its place on the rainbow" FocusVisualStyle="{StaticResource FocusRing}" ValueChanged="OnHueMoved">
+                    <Slider.Template>
+                        <ControlTemplate TargetType="Slider">
+                            <Grid Height="24">
+                                <Border Height="10" Margin="5,0" CornerRadius="3" Background="{TemplateBinding Background}"/>
+                                <Track x:Name="PART_Track">
+                                    <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource ScrollPage}" Command="Slider.DecreaseLarge"/></Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource ScrollPage}" Command="Slider.IncreaseLarge"/></Track.IncreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb MouseEnter="OnThumbEntered">
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Border Width="10" CornerRadius="3" Background="{StaticResource Text}" BorderBrush="{StaticResource Void}" BorderThickness="2"/>
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Slider.Template>
+                </Slider>
+            </StackPanel>
+
+            <TextBlock Text="Layout" FontWeight="SemiBold" Margin="0,18,0,8"/>
+            <DockPanel Style="{StaticResource Line}">
+                <TextBlock Text="List of credentials" VerticalAlignment="Center"/>
+                <UniformGrid DockPanel.Dock="Right" Rows="1">
+                    <RadioButton x:Name="ListLeft" Content="Left" AutomationProperties.Name="List of credentials: left"/>
+                    <RadioButton x:Name="ListRight" Content="Right" Grid.Column="1" AutomationProperties.Name="List of credentials: right"/>
+                </UniformGrid>
+            </DockPanel>
+            <DockPanel Style="{StaticResource Line}">
+                <TextBlock Text="Status bar" VerticalAlignment="Center"/>
+                <UniformGrid DockPanel.Dock="Right" Rows="1">
+                    <RadioButton x:Name="BandBottom" Content="Bottom" AutomationProperties.Name="Status bar: bottom"/>
+                    <RadioButton x:Name="BandTop" Content="Top" Grid.Column="1" AutomationProperties.Name="Status bar: top"/>
+                </UniformGrid>
+            </DockPanel>
+            <DockPanel Style="{StaticResource Line}">
+                <TextBlock Text="Rows" VerticalAlignment="Center"/>
+                <UniformGrid DockPanel.Dock="Right" Rows="1">
+                    <RadioButton x:Name="RowsRoomy" Content="Roomy" AutomationProperties.Name="Rows: roomy"/>
+                    <RadioButton x:Name="RowsCompact" Content="Compact" Grid.Column="1" AutomationProperties.Name="Rows: compact"/>
+                </UniformGrid>
+            </DockPanel>
+            <DockPanel Style="{StaticResource Line}">
+                <TextBlock Text="Text size" VerticalAlignment="Center"/>
+                <TextBlock x:Name="SizeNote" Style="{StaticResource Sub}" FontSize="12" Text="as big as this screen allows" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                <StackPanel Style="{StaticResource Side}">
+                    <Button Content="&#x2212;" Padding="12,6" Click="OnSmaller"
+                            AutomationProperties.Name="{Binding Text, ElementName=SizeText, StringFormat='Text size {0}: smaller'}"/>
+                    <TextBlock x:Name="SizeText" Width="36" TextAlignment="Center" VerticalAlignment="Center"/>
+                    <Button Content="+" Padding="12,6" Click="OnBigger"
+                            AutomationProperties.Name="{Binding Text, ElementName=SizeText, StringFormat='Text size {0}: bigger'}"/>
+                </StackPanel>
+            </DockPanel>
+        </StackPanel>
+
+        <!-- ================= what it will look like ================= -->
+        <DockPanel Grid.Column="1" Margin="28,0,0,0">
+            <TextBlock DockPanel.Dock="Top" Text="Preview" FontWeight="SemiBold" Margin="0,0,0,10"/>
+            <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,14,0,0">
+                <DockPanel LastChildFill="False">
+                    <Button Content="Back to default" Click="OnDefault"/>
+                    <StackPanel Style="{StaticResource Side}">
+                        <Button Content="Cancel" IsCancel="True" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource Primary}" Content="Save" Click="OnSave"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <TextBlock x:Name="Message" DockPanel.Dock="Bottom" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Danger}" Margin="0,14,0,0"/>
+            <local:LookPreview x:Name="Preview"/>
+        </DockPanel>
+    </Grid>
+</Window>
