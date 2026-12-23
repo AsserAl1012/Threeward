@@ -143,8 +143,9 @@
                         </UniformGrid>
                     </StackPanel>
                 </DockPanel>
-                <Slider x:Name="Hue" Maximum="359" SmallChange="1" LargeChange="15" IsMoveToPointEnabled="True" Cursor="Hand"
-                        AutomationProperties.Name="Your own colour: its place on the rainbow" FocusVisualStyle="{StaticResource FocusRing}" ValueChanged="OnHueMoved">
+                <Slider x:Name="Hue" Maximum="359" SmallChange="1" LargeChange="15" Cursor="Hand"
+                        AutomationProperties.Name="Your own colour: its place on the rainbow" FocusVisualStyle="{StaticResource FocusRing}"
+                        PreviewMouseLeftButtonDown="OnRainbowPressed" ValueChanged="OnHueMoved">
                     <Slider.Template>
                         <ControlTemplate TargetType="Slider">
                             <Grid Height="24">
@@ -153,7 +154,7 @@
                                     <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource ScrollPage}" Command="Slider.DecreaseLarge"/></Track.DecreaseRepeatButton>
                                     <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource ScrollPage}" Command="Slider.IncreaseLarge"/></Track.IncreaseRepeatButton>
                                     <Track.Thumb>
-                                        <Thumb MouseEnter="OnThumbEntered">
+                                        <Thumb>
                                             <Thumb.Template>
                                                 <ControlTemplate TargetType="Thumb">
                                                     <Border Width="10" CornerRadius="3" Background="{StaticResource Text}" BorderBrush="{StaticResource Void}" BorderThickness="2"/>

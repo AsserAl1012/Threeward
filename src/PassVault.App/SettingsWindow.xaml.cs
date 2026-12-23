@@ -124,7 +124,9 @@ public partial class SettingsWindow : Window
 
     private void OnHueMoved(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (!_following) OwnBox.Text = $"{OnRainbow(Hue.Value)}";
+        if (_following) return;
+        OwnBox.Text = $"{OnRainbow(Hue.Value)}";
+        Hue.UpdateLayout();   // the thumb works out from where it is itself how far the mouse has gone: it has to be there before the next move
     }
 
     private void OnOwnTyped(object sender, TextChangedEventArgs e)
@@ -136,13 +138,17 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>
-    /// Pressed beside the thumb, it jumps under the mouse. From there it goes on as if it had been pressed itself, so
-    /// that you can press anywhere on the rainbow and drag. WPF alone only jumps.
+    /// Pressed beside the thumb, it jumps under the mouse, and goes on as if it had been pressed itself: you can press
+    /// anywhere on the rainbow and drag. WPF alone only jumps, or pages.
     /// </summary>
-    private void OnThumbEntered(object sender, MouseEventArgs e)
+    private void OnRainbowPressed(object sender, MouseButtonEventArgs e)
     {
-        if (e.LeftButton == MouseButtonState.Pressed && e.MouseDevice.Captured is null)
-            ((Thumb)sender).RaiseEvent(new MouseButtonEventArgs(e.MouseDevice, e.Timestamp, MouseButton.Left) { RoutedEvent = MouseLeftButtonDownEvent });
+        var track = (Track)Hue.Template.FindName("PART_Track", Hue);
+        if (track.Thumb.IsMouseOver) return;
+
+        Hue.Value = track.ValueFromPoint(e.GetPosition(track));
+        track.Thumb.RaiseEvent(new MouseButtonEventArgs(e.MouseDevice, e.Timestamp, MouseButton.Left) { RoutedEvent = MouseLeftButtonDownEvent });
+        e.Handled = true;
     }
 
     // ---- the keyboard ----
