@@ -131,8 +131,9 @@ your PC**. If you downloaded it from
 then **Run anyway**. Smart App Control, which some Windows 11 PCs have on, blocks the file completely,
 and it makes no exception for one program. A Microsoft Store version is planned.
 
-If your antivirus complains, do not switch it off. Check that your file is the one I published. Open
-PowerShell in the folder the file is in, and type:
+If your antivirus complains, do not switch it off. Check that your file is the one I published. In
+File Explorer, open the folder the file is in, type `powershell` into the bar at the top and press
+Enter. Then type:
 
 ```
 Get-FileHash Threeward-*-setup.exe
