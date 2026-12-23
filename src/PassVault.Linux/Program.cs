@@ -22,8 +22,11 @@ internal static class Program
     /// <summary>For the settings screen. What is saved there counts at once, so a --set for the same thing no longer does.</summary>
     internal static void SaveSettings(params (string Key, object Value)[] picked)
     {
-        // The new file takes the place of the old one, and that works for a read-only one too.
-        if (new FileInfo(Settings.DefaultPath) is { Exists: true, IsReadOnly: true }) throw new UnauthorizedAccessException("It is read-only.");
+        // The new file takes the place of the old one, and that works for a read-only one too. A link itself is never
+        // read-only: there it is the file behind it that counts, the one that Save writes.
+        var file = new FileInfo(Settings.DefaultPath);
+        if (file.Exists && (file.ResolveLinkTarget(true) ?? file) is FileInfo { Exists: true, IsReadOnly: true })
+            throw new UnauthorizedAccessException("It is read-only.");
         Settings.Save(Settings.DefaultPath, picked);
         _overrides.RemoveAll(o => picked.Any(p => p.Key == o.Split('=')[0].Trim()));
         ReadSettings();
