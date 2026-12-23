@@ -725,6 +725,9 @@ time you unlock or save. That is what saves you if the stick snaps.
 
 ## When something goes wrong
 
+In a hurry? [HELP.md](HELP.md) has the short answers, the problems I already know about, and where to
+ask.
+
 ### Threeward is a black box, or the person helping me cannot see it
 
 That is the screen-capture protection working on Windows — see
@@ -789,7 +792,7 @@ and why. Threeward works either way.
 ### I forgot my PIN
 
 Press **Use my 12 words instead** on the unlock screen. Type them in. You are back in, and
-the PIN is switched back on.
+the PIN is switched back on. That is still the old PIN: [how to get a new one](HELP.md#i-forgot-my-pin).
 
 ### I lost my stick / it broke / it was stolen
 
@@ -945,13 +948,14 @@ it. The terms are in [LICENSE](https://github.com/AsserAl1012/Threeward/blob/mai
 12 words, backups, re-keying, importing from other password managers — none of that ever
 costs money.
 
-**A licence is one payment of £5, including VAT** — about the price of a coffee — or more if you like. Not a subscription. It buys the paid features and support:
+**A licence is one payment of £5, including VAT** — about the price of a coffee — or more if you like. Not a subscription. It buys the paid features:
 
 - your name in the app, because you own it
 - eight more [colour schemes](#colours), and one made from any colour you like
 - unlock animations and more ways to make the app yours — each as it is built
 - auto-type, more than one vault, the browser extension and sync — each as it is built
-- help from me when something goes wrong
+
+Help is the same for everybody, with a licence or without. [HELP.md](HELP.md) says where to get it.
 
 **Your licence is a small block of text.** You add it once on each PC, and always all of it, from the
 BEGIN line to the END line:

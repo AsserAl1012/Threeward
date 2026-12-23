@@ -102,7 +102,7 @@ count down at you, and never make itself worse to push you into paying.
 
 ## What buying gets you
 
-**One payment of £5, including VAT** - about the price of a coffee - or more if you like. Not a subscription. It buys the paid features and support:
+**One payment of £5, including VAT** - about the price of a coffee - or more if you like. Not a subscription. It buys the paid features:
 
 - Your name in the app, because you own it
 - Eight more colour schemes, and one made from any colour you like
@@ -111,7 +111,6 @@ count down at you, and never make itself worse to push you into paying.
 - More than one vault, so work and personal stay apart, when it exists
 - The browser extension, when it exists
 - Sync between your devices, when it exists
-- **Support:** help from me when something goes wrong. Reply to the email your licence came in.
 
 You paste the licence into the window app, on Windows or on Linux, or add it with
 `threeward licence add` in the terminal. [The manual](MANUAL.md#the-licence) shows how. The colour
@@ -123,7 +122,12 @@ the wrong way round.
 
 **To be straight with you:** the code is open, so anyone can read the licence check, take it
 out, and build the paid features without paying. The GPL allows that, and I will not pretend
-otherwise. What you buy is the paid features, ready to use in the copy I publish, and my help.
+otherwise. What you buy is the paid features, ready to use in the copy I publish.
+
+**Help is not something you buy.** It is the same for everybody, with a licence or without:
+[a help page](HELP.md) and [a public forum](https://github.com/AsserAl1012/Threeward/discussions),
+where I and other users answer. Bugs are fixed in public, for everyone. I read everything, but I
+cannot promise a personal reply.
 
 ---
 
@@ -158,6 +162,9 @@ yet**, and I am one person.
 out plainly what Threeward protects you from and what it does not. Found a security problem?
 [SECURITY.md](SECURITY.md) says how to tell me privately.
 
+**Neither of these takes away your legal rights as a consumer.** Where the law gives you more than
+this page does, the law counts.
+
 **Back up your vault, and write your 12 words on paper.** The app makes both easy. No licence
 term can substitute for either.
 
@@ -165,6 +172,8 @@ term can substitute for either.
 
 ## Refunds
 
-Ask, and you get one. No time limit, no reason needed, no form.
+**You can have a full refund within 30 days of buying, and you need no reason.** You get it through
+the shop that sold you the licence, so ask there.
 
-If Threeward is not what you wanted, I would rather return your money than keep it.
+A licence you already have keeps working offline either way. Nobody can switch it off, and I will not
+pretend that I can.

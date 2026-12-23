@@ -154,7 +154,7 @@ public static class LicenceText
                                + "more than one vault, the browser extension and sync";
 
     public const string Price = "One payment of £5 including VAT - about the price of a coffee - or more if you like. Not a subscription. "
-                                + "It never expires, works offline forever, and pays for support and what is built next. "
+                                + "It never expires, works offline forever, and pays for what is built next. "
                                 + "Threeward is open source under the GPL, so it cannot die on you.";
 }
 

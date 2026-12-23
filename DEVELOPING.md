@@ -508,9 +508,10 @@ default, and triggered by a button - and the Store route already covers it for f
 ## Licences
 
 Threeward is open source under the GPL-3.0 from 1.1.0 ([LICENSE](https://github.com/AsserAl1012/Threeward/blob/main/LICENSE)), and the free
-version is complete. A licence is a one-time purchase (£5, or more if the buyer chooses) for the paid features and support —
-a sale, not a donation. What it buys is in [LICENCE.md](LICENCE.md). These commands make and
-check licences.
+version is complete. A licence is a one-time purchase (£5, or more if the buyer chooses) for the paid features —
+a sale, not a donation. What it buys is in [LICENCE.md](LICENCE.md). Never call help or support a part
+of it: help is the same for everybody ([HELP.md](HELP.md)), and Polar, the shop it is planned for, does
+not allow selling support. These commands make and check licences.
 
 ### Once, ever
 
