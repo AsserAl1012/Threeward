@@ -210,7 +210,7 @@ description: Threeward opens your passwords only when your USB stick, your PC's 
 <div class="card">
 <h3>A licence, once</h3>
 <p class="price">&pound;5 <small>including VAT - about the price of a coffee. Once, or pay more if you like</small></p>
-<p class="muted">It buys the paid features and support: your name in the app, help by email, and the paid features still to come - auto-type, more than one vault, a browser extension and sync - when they exist. It is checked on your own PC and never expires. Only the Windows app takes a licence: on Linux, everything is free.</p>
+<p class="muted">It buys the paid features and support: your name in the app, eight more colour schemes and one made from any colour you like (from version 1.3.0), help by email, and the paid features still to come - unlock animations, auto-type, more than one vault, a browser extension and sync - when they exist. It is checked on your own PC and never expires.</p>
 <span class="soon">Not on sale yet</span>
 </div>
 </div>

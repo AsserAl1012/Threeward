@@ -20,7 +20,7 @@ public sealed record Licence(string Name, string Id, DateOnly Issued, string Edi
 /// <summary>
 /// Reading and checking a licence key.
 ///
-/// The check happens entirely on this machine, against a public key built into the app. There
+/// The check happens entirely on this machine, against the public keys built into the app. There
 /// is no server to contact, no list to be on, and nothing anybody can switch off afterwards -
 /// including whoever sold it. That is the whole point: you bought it, so it is yours, and it
 /// keeps working even if the person who wrote it disappears.
@@ -34,38 +34,68 @@ public static class LicenceKey
     public const string End = "-----END PASSVAULT LICENCE-----";
 
     /// <summary>
-    /// The public half of the signing key, as base64 SubjectPublicKeyInfo. The private half
-    /// lives only on the developer's machine and is never shipped.
+    /// The public halves of the keys that may sign a licence, as base64 SubjectPublicKeyInfo. A
+    /// licence is good if any one of them signed it. The private halves are never shipped.
     ///
-    /// Generate a pair with:  dotnet run --project tools/LicenceMaker -- keygen
+    /// It is a list so that the shop can have a key pair of its own: its public half is one more
+    /// line here. If that key ever leaks, only its line has to change - the key at home, and every
+    /// licence it signed, stay good.
+    ///
+    /// LicenceMaker keygen makes the pair at home, once, and refuses while that key is there. Never delete
+    /// the key at home to make a pair for the shop: nobody can make it again.
     /// </summary>
-    public const string PublicKey =
-        "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEYhgIxG7stOA+LXc4hnnQFo+abWmZbECCClB85ijQHMEfAULJ8gbXXG3ft3vH1xRKrhEjtbSl6V2nJ1GNBegrJg==";
+    public static readonly string[] PublicKeys =
+    [
+        "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEYhgIxG7stOA+LXc4hnnQFo+abWmZbECCClB85ijQHMEfAULJ8gbXXG3ft3vH1xRKrhEjtbSl6V2nJ1GNBegrJg==",   // the key at home
+    ];
+
+    /// <summary>
+    /// The keys above. In a Debug build PASSVAULT_LICENCE_KEY adds one more, so that a play-test can use a
+    /// licence signed with a throwaway key. A Release build - the one people install - never looks at it.
+    /// </summary>
+    private static string[] Trusted
+    {
+        get
+        {
+#if DEBUG
+            if (Environment.GetEnvironmentVariable("PASSVAULT_LICENCE_KEY") is { Length: > 0 } test) return [.. PublicKeys, test];
+#endif
+            return PublicKeys;
+        }
+    }
 
     /// <summary>
     /// Check a pasted licence. Returns null if it is not valid - never throws over bad input,
     /// because a mistyped licence is an everyday thing, not an error.
     /// </summary>
-    public static Licence? Verify(string? text, string? publicKey = null)
+    /// <param name="keys">The public keys that count. None given means the ones built in; the tests give their own.</param>
+    public static Licence? Verify(string? text, params string[] keys)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
 
-        var (licence, signature) = Parse(text);
-        if (licence is null || signature is null) return null;
+        // Each block on its own, the last one first: what the mail says round a licence is not part of it.
+        foreach (var block in text.Split(Begin).Reverse())
+        {
+            var (licence, signature) = Parse(block.Split(End)[0]);
+            if (licence is null || signature is null) continue;
 
+            var signed = Encoding.UTF8.GetBytes(licence.Canonical());
+            if ((keys.Length > 0 ? keys : Trusted).Any(key => IsSignedBy(key, signed, signature))) return licence;
+        }
+        return null;
+    }
+
+    private static bool IsSignedBy(string key, byte[] text, byte[] signature)
+    {
         try
         {
             using var ecdsa = ECDsa.Create();
-            ecdsa.ImportSubjectPublicKeyInfo(Convert.FromBase64String(publicKey ?? PublicKey), out _);
-
-            return ecdsa.VerifyData(Encoding.UTF8.GetBytes(licence.Canonical()), signature, HashAlgorithmName.SHA256)
-                ? licence
-                : null;
+            ecdsa.ImportSubjectPublicKeyInfo(Convert.FromBase64String(key), out _);
+            return ecdsa.VerifyData(text, signature, HashAlgorithmName.SHA256);
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is FormatException or CryptographicException)
         {
-            // A damaged key, a placeholder public key, anything at all: not licensed.
-            return null;
+            return false;   // A damaged key signed nothing. The other keys still count.
         }
     }
 
@@ -84,13 +114,12 @@ public static class LicenceKey
 
         foreach (var raw in text.Split('\n'))
         {
-            var line = raw.Trim();
-            if (line.Length == 0 || line.StartsWith("-----")) continue;
-
+            var line = raw.TrimStart('>', ' ', '\t').Trim();   // a reply puts "> " before every line
             var colon = line.IndexOf(':');
-            if (colon <= 0) continue;
 
-            fields[line[..colon].Trim()] = line[(colon + 1)..].Trim();
+            // Mail programs fold long lines, and the signature is the only long one. It has no colon in it.
+            if (colon > 0) fields[line[..colon].Trim()] = line[(colon + 1)..].Trim();
+            else if (fields.TryGetValue("sig", out var half) && half.Length < 88) fields["sig"] = half + line;
         }
 
         if (!fields.TryGetValue("name", out var name)
@@ -111,6 +140,24 @@ public static class LicenceKey
     }
 }
 
+/// <summary>
+/// What is free, what a licence adds and what it costs. The licence screens of both window apps say
+/// these very words, so they cannot promise different things. When an extra is built, Adds changes.
+/// </summary>
+public static class LicenceText
+{
+    public const string Free = "As many credentials as you like · the full strength of the encryption · your 12-word recovery phrase · "
+                               + "backups · re-keying after a theft · importing from other password managers · getting your data back out";
+
+    public const string Adds = "Your name in the app · eight more colour schemes, and one made from any colour you like · "
+                               + "and, as they are built: unlock animations and more ways to make it yours, auto-type, "
+                               + "more than one vault, the browser extension and sync";
+
+    public const string Price = "One payment of £5 including VAT - about the price of a coffee - or more if you like. Not a subscription. "
+                                + "It never expires, works offline forever, and pays for support and what is built next. "
+                                + "Threeward is open source under the GPL, so it cannot die on you.";
+}
+
 /// <summary>Where the licence lives on this machine, and whether there is one.</summary>
 public static class LicenceStore
 {
@@ -118,20 +165,26 @@ public static class LicenceStore
 
     public static string PathIn(string folder) => Path.Combine(folder, FileName);
 
-    /// <summary>The licence on this machine, or null if this is the free version.</summary>
-    public static Licence? Load(string folder, string? publicKey = null)
+    /// <summary>
+    /// The licence on this machine, or null if this is the free version. This is the one question
+    /// everything that comes with a licence asks - and nothing about safety ever may.
+    ///
+    /// A file that cannot be read is no licence, never an error: the window apps ask this before
+    /// their first window, and a throw there would close them.
+    /// </summary>
+    public static Licence? Load(string folder, params string[] keys)
     {
         var path = PathIn(folder);
         if (!File.Exists(path)) return null;
 
-        try { return LicenceKey.Verify(File.ReadAllText(path), publicKey); }
-        catch (IOException) { return null; }
+        try { return LicenceKey.Verify(File.ReadAllText(path), keys); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
     /// <summary>Save a pasted licence, but only if it actually checks out.</summary>
-    public static Licence? Save(string folder, string text, string? publicKey = null)
+    public static Licence? Save(string folder, string text, params string[] keys)
     {
-        var licence = LicenceKey.Verify(text, publicKey);
+        var licence = LicenceKey.Verify(text, keys);
         if (licence is null) return null;
 
         Machine.MachineStore.CreatePrivateFolder(folder);

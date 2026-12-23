@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using PassVault.Core.Licensing;
 
 namespace PassVault.Core.Config;
 
@@ -118,6 +119,26 @@ public sealed class Settings
         foreach (var (key, (_, where)) in values)
             Problems.Add($"{where}: Threeward has no setting called \"{key}\" - a typo? It was ignored.");
     }
+
+    /// <summary>
+    /// The colours both window apps start with; null means each app's own. The default and the free schemes are
+    /// for everybody. The other schemes, and one made from a colour you like, come with a licence. Without one
+    /// the app keeps its normal colours and says so once, beside whatever else is wrong in the file.
+    /// </summary>
+    /// <param name="folder">This PC's folder, where the licence is.</param>
+    /// <param name="keys">For the tests: see LicenceKey.Verify.</param>
+    public Look? Colours(string folder, params string[] keys)
+    {
+        if (Look.IsFree(Scheme) || LicenceStore.Load(folder, keys) is not null) return Look.For(Scheme);
+
+        ColoursWait = true;
+        Problems.Add($"look.scheme = \"{Scheme}\" comes with a licence, so these are the normal colours for now - \"paper\" and "
+                     + "\"contrast\" are free, and you can add a licence with the \"Free version\" button once your vault is open.");
+        return null;
+    }
+
+    /// <summary>The colours asked for needed a licence, and there was none yet. Add one, and they are there at the next start.</summary>
+    public bool ColoursWait { get; private set; }
 
     // ---- reading one value: each takes its key out of the dictionary, so what is left over is unknown ----
 
@@ -284,9 +305,10 @@ public sealed class Settings
                                       # "off": never use it - your secret is then only as safe as your files
 
         [look]
-        scheme = "default"            # the colours of the window apps: "default", "paper", "contrast", "midnight",
-                                      # "forest", "rose", "ocean", "lavender", "sand", "ember" or "mono" - or made from
-                                      # one colour you like: "#2FA37C", or "light #2FA37C" for a light window
+        scheme = "default"            # the colours of the window apps: "default", "paper" or "contrast". With a
+                                      # licence also "midnight", "forest", "rose", "ocean", "lavender", "sand",
+                                      # "ember" or "mono" - or made from one colour you like: "#2FA37C", or
+                                      # "light #2FA37C" for a light window
         theme = "system"              # the Linux window app, while scheme is "default": "system", "dark" or "light"
         font_size = 13                # 9 to 32
         backend = "auto"              # the Linux window app: "auto" is Wayland, which keeps other programs from

@@ -43,8 +43,8 @@ int Keygen()
     if (File.Exists(keyPath))
     {
         Console.WriteLine($"A signing key already exists at {keyPath}");
-        Console.WriteLine("Delete it only if you are certain - every licence you have ever issued");
-        Console.WriteLine("stops verifying the moment you replace it.");
+        Console.WriteLine("Delete it only if you are certain - nobody can make it again. And leave its line in");
+        Console.WriteLine("LicenceKey.PublicKeys: without it, every licence it ever signed stops verifying.");
         return 1;
     }
 
@@ -55,7 +55,7 @@ int Keygen()
 
     Console.WriteLine($"Private key written to {keyPath}");
     Console.WriteLine("Back it up somewhere safe and never share it.\n");
-    Console.WriteLine("Now paste this public key into LicenceKey.PublicKey in");
+    Console.WriteLine("Now add this public key as one more line to LicenceKey.PublicKeys in");
     Console.WriteLine("src/PassVault.Core/Licensing/Licence.cs:\n");
     Console.WriteLine(Convert.ToBase64String(ecdsa.ExportSubjectPublicKeyInfo()));
     return 0;
@@ -102,7 +102,7 @@ int Check(string path)
     var licence = LicenceKey.Verify(File.ReadAllText(path));
     if (licence is null)
     {
-        Console.WriteLine("Not a valid licence for the public key built into this app.");
+        Console.WriteLine("Not a valid licence for the public keys built into this app.");
         return 1;
     }
 

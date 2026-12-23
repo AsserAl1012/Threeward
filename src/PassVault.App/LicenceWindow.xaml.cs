@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using PassVault.Core.Licensing;
@@ -67,7 +68,16 @@ public partial class LicenceWindow : Window
 
     private void OnApply(object sender, RoutedEventArgs e)
     {
-        var saved = LicenceStore.Save(_folder, PasteBox.Text);
+        Licence? saved;
+        try
+        {
+            saved = LicenceStore.Save(_folder, PasteBox.Text);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Say($"Could not save it on this PC - {ex.Message}");
+            return;
+        }
 
         if (saved is null)
         {
@@ -78,13 +88,21 @@ public partial class LicenceWindow : Window
 
         Licence = saved;
         PasteBox.Clear();
-        Say("");
+        Say(App.Settings.ColoursWait ? "The colours in your config.toml appear the next time Threeward starts." : "", error: false);
         Paint();
     }
 
     private void OnRemove(object sender, RoutedEventArgs e)
     {
-        LicenceStore.Remove(_folder);
+        try
+        {
+            LicenceStore.Remove(_folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Say($"Could not remove it - {ex.Message}");
+            return;
+        }
         Licence = null;
         Say("Removed from this PC. Your licence still works - paste it back any time.", error: false);
         Paint();

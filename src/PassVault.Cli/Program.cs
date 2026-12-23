@@ -1,6 +1,7 @@
 using PassVault.Core.Config;
 using PassVault.Core.Crypto;
 using PassVault.Core.Import;
+using PassVault.Core.Licensing;
 using PassVault.Core.Machine;
 using PassVault.Core.Model;
 using PassVault.Core.Usb;
@@ -49,6 +50,7 @@ try
         "import" => Import(Drive(args), args.Length > 2 ? args[2]
                        : throw new ArgumentException("Which file? For example:  threeward import /media/you/STICK ~/Downloads/passwords.csv")),
         "forget" => Forget(),
+        "licence" or "license" => Licence(args.Length > 1 ? args[1] : "", args.Length > 2 ? args[2] : null),
         _ => Help(),
     };
 }
@@ -84,6 +86,9 @@ static int Help()
           generate          print a new strong password
           config            show every setting, where the file is, and anything wrong in it
           config init       write a settings file with every setting explained
+          licence           whether this copy has a licence, and whose it is
+          licence add [file]      add your licence: from a file, or pasted in
+          licence remove    take it off this PC again
 
           --set key=value   change a setting for this run only, e.g. --set generator.length=32
 
@@ -137,6 +142,63 @@ static int Config(string what)
     return s.Problems.Count == 0 ? 0 : 1;
 
     static string Bool(bool b) => b ? "true" : "false";
+}
+
+/// <summary>
+/// Whose copy this is. A licence is checked on this PC against the keys built in, so this never needs the
+/// stick or the PIN - and no other command ever asks whether there is one.
+/// </summary>
+static int Licence(string what, string? file)
+{
+    var folder = MachineStore.DefaultFolder;
+    bool there = File.Exists(LicenceStore.PathIn(folder));
+    switch (what.ToLowerInvariant())
+    {
+        case "" when LicenceStore.Load(folder) is { } licence:
+            Console.WriteLine($"Owned by {licence.Name}\n  licence   {licence.Id}\n  issued    {licence.Issued:d MMMM yyyy}");
+            return 0;
+
+        case "" when there:
+            Console.WriteLine($"Free version. There is a licence file here, but it is not a valid one, or it cannot be read:\n  {LicenceStore.PathIn(folder)}");
+            return 1;
+
+        case "":
+            Console.WriteLine("Free version. It is complete and it is safe - nothing about your security is behind a payment, and it never will be.");
+            Console.WriteLine("\nTo add a licence:  threeward licence add <file>\nWithout a file it asks you to paste the licence in.");
+            return 0;
+
+        case "add":
+            if (LicenceStore.Save(folder, file is null ? Pasted() : File.ReadAllText(file)) is not { } added)
+            {
+                Console.WriteLine("That is not a valid Threeward licence. It has to be the whole block, including the BEGIN and END lines.");
+                return 1;
+            }
+            Console.WriteLine($"Added. This copy belongs to {added.Name}.");
+            return 0;
+
+        case "remove":
+            LicenceStore.Remove(folder);
+            Console.WriteLine(there ? "Removed from this PC. Your licence still works - add it back any time." : "There is no licence on this PC.");
+            return 0;
+
+        default:
+            Help();
+            return 1;
+    }
+
+    static string Pasted()
+    {
+        if (!Console.IsInputRedirected) Console.WriteLine("Paste your licence, from the BEGIN line to the END line, and press Enter:");
+        var text = new System.Text.StringBuilder();
+        // From a file or another program it is UTF-8, whatever the console itself speaks. On Windows that made "José" another name.
+        var input = Console.IsInputRedirected ? new StreamReader(Console.OpenStandardInput()) : Console.In;
+        while (input.ReadLine() is { } line)
+        {
+            text.AppendLine(line);
+            if (line.Contains(LicenceKey.End)) break;
+        }
+        return text.ToString();
+    }
 }
 
 static int Generate()

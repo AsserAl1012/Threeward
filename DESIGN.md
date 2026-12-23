@@ -24,7 +24,8 @@ first name** — so nothing breaks for anyone who already uses it:
 - the magic bytes (`PVLT`, `PVKF`, `PVDS`) and the `pv1:` strings below — they are the format;
 - the code's own name: namespaces (`PassVault.Core`…), project folders (`src/PassVault.*`),
   `PassVault.sln`, `installer/PassVault.iss`, the brand files (`brand/passvault*`), and the
-  variables `PASSVAULT_CONFIG`, `PASSVAULT_STICKS` and `PASSVAULT_MACHINE`.
+  variables `PASSVAULT_CONFIG`, `PASSVAULT_STICKS`, `PASSVAULT_MACHINE` and
+  `PASSVAULT_LICENCE_KEY`.
 
 Linux was not released before the new name, so its folders use it: `~/.config/threeward` and
 `~/.local/share/threeward`.
@@ -332,7 +333,7 @@ protections.
 
 | Program | Project | What it is |
 |---|---|---|
-| `threeward` | `src/PassVault.Cli` | The terminal app. Commands (`init`, `enrol`, `status`, `list`, `add`, `find`, `forget`, `generate`, `config`, `config init`, `--set key=value`), and full screen (Terminal.Gui) when run with nothing after it. Also runs on Windows. |
+| `threeward` | `src/PassVault.Cli` | The terminal app. Commands (`init`, `enrol`, `status`, `list`, `add`, `find`, `forget`, `generate`, `config`, `config init`, `licence`, `--set key=value`), and full screen (Terminal.Gui) when run with nothing after it. Also runs on Windows. |
 | `threeward-gui` | `src/PassVault.Linux` | The window app. Avalonia, on Wayland first. |
 
 Both need the user in the `tss` group to reach the chip, and wl-clipboard (Wayland) or xclip
@@ -342,7 +343,7 @@ Both need the user in the `tss` group to reach the chip, and wl-clipboard (Wayla
 
 | | |
 |---|---|
-| `~/.local/share/threeward/` (`$XDG_DATA_HOME`) | This PC's set-up (`machine.pvm`) and the spare copy of the vault. Yours alone (`0700`). |
+| `~/.local/share/threeward/` (`$XDG_DATA_HOME`) | This PC's set-up (`machine.pvm`), the spare copy of the vault, and `licence.txt` if you have a licence. Yours alone (`0700`). |
 | `~/.config/threeward/config.toml` (`$XDG_CONFIG_HOME`) | The settings, if you made the file. `PASSVAULT_CONFIG` points elsewhere. |
 | `PassVault/` on the stick | Exactly as on Windows. |
 
@@ -508,7 +509,7 @@ the file is said on the first screen of both window apps, once a run.
 | `pin.min_length` | 4 | 4 to 12 | The shortest PIN set-up accepts — it can only ask for longer |
 | `sticks.extra_places` | `[]` | list of folders | Folders to treat as a stick too, e.g. `["/mnt/usb"]` |
 | `chip.use` | `"auto"` | `"auto"`, `"off"` | `"off"` never uses the chip — weaker |
-| `look.scheme` | `"default"` | `"default"`, a scheme's name, `"#RRGGBB"`, `"light #RRGGBB"` | The colours of both window apps. The names and the colours are in `src/PassVault.Core/Config/Look.cs` |
+| `look.scheme` | `"default"` | `"default"`, a scheme's name, `"#RRGGBB"`, `"light #RRGGBB"` | The colours of both window apps. The names and the colours are in `src/PassVault.Core/Config/Look.cs`. `"default"`, `"paper"` and `"contrast"` are for everybody; the rest need a licence, and without one the app keeps its normal colours and says so |
 | `look.theme` | `"system"` | `"system"`, `"dark"`, `"light"` | The Linux window app, while `look.scheme` is `"default"` |
 | `look.font_size` | 13 | 9 to 32 | |
 | `look.backend` | `"auto"` | `"auto"`, `"wayland"`, `"x11"` | The Linux window app — see below |

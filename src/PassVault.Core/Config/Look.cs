@@ -89,7 +89,7 @@ public sealed record Look(
     Rgb Danger, Rgb Success,
     Rgb IdleWash, Rgb WorkWash, Rgb GoodWash, Rgb BadWash)
 {
-    /// <param name="Free">Not one of the extras a licence will add. Nothing looks at it yet.</param>
+    /// <param name="Free">For everybody. The others come with a licence: see Settings.Colours.</param>
     public sealed record Scheme(string Name, bool Free, int Background, int Text, int Accent, int Danger, int Success);
 
     public static readonly Scheme[] Schemes =
@@ -106,6 +106,9 @@ public sealed record Look(
         new("ember",    false, 0x1B0F08, 0xF6EBE2, 0xFF8C42, 0xFF6B81, 0x6CC08B),   // warm black, orange
         new("mono",     false, 0x111111, 0xDEDEDE, 0xFFFFFF, 0xEC6A60, 0x4FB286),   // greys: only danger and success have a colour
     ];
+
+    /// <summary>Whether a look.scheme value is for everybody: the default and the free schemes. A colour of your own is not.</summary>
+    public static bool IsFree(string scheme) => scheme == "default" || Schemes.Any(s => s.Free && s.Name == scheme);
 
     /// <summary>
     /// The colours for a look.scheme value: the name of a scheme, "#RRGGBB" for a dark one made from that colour,

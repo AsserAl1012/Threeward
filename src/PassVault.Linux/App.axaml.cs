@@ -9,6 +9,7 @@ using Avalonia.Styling;
 using Avalonia.Themes.Fluent2;
 using Avalonia.Threading;
 using PassVault.Core.Config;
+using PassVault.Core.Machine;
 
 namespace PassVault.Linux;
 
@@ -27,7 +28,7 @@ public partial class App : Application
             "light" => ThemeVariant.Light,
             _ => ThemeVariant.Default,   // follows the desktop
         };
-        if (Look.For(Program.Settings.Scheme) is { } look) Paint(look);
+        if (Program.Settings.Colours(MachineStore.DefaultFolder) is { } look) Paint(look);
 
         Dispatcher.UIThread.UnhandledException += OnUnhandled;
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

@@ -92,8 +92,8 @@ Specifically, these are never behind a payment, in any version, ever:
 - Importing from other password managers and browsers
 - Getting your data back out
 
-Paying is for things that save you **time**. It is never for things that keep you **safe**.
-Charging someone for their own security is not a business model I want.
+Paying is for things that save you **time** or make the app **yours**. It is never for things that
+keep you **safe**. Charging someone for their own security is not a business model I want.
 
 The free version will remind you, politely, that it exists. It will never block you, never
 count down at you, and never make itself worse to push you into paying.
@@ -105,14 +105,17 @@ count down at you, and never make itself worse to push you into paying.
 **One payment of £5, including VAT** - about the price of a coffee - or more if you like. Not a subscription. It buys the paid features and support:
 
 - Your name in the app, because you own it
+- Eight more colour schemes, and one made from any colour you like
+- Unlock animations and more ways to make the app yours, when they exist
 - Auto-type, when it exists - one key types your login into any window
 - More than one vault, so work and personal stay apart, when it exists
 - The browser extension, when it exists
 - Sync between your devices, when it exists
 - **Support:** help from me when something goes wrong. Reply to the email your licence came in.
 
-Today the licence is pasted into the Windows app. The Linux programs do not ask for one yet:
-there, the free version is all there is, and it is complete.
+You paste the licence into the window app, on Windows or on Linux, or add it with
+`threeward licence add` in the terminal. [The manual](MANUAL.md#the-licence) shows how. The colour
+schemes, and a licence on Linux, are there from version 1.3.0 on.
 
 Importing used to be on this list. It moved to the free list before anyone paid for it:
 getting your passwords *in* is how you switch to Threeward, and charging for the way in is
