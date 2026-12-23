@@ -4,13 +4,18 @@
              Name="Threeward"
              RequestedThemeVariant="Default">
     <!-- The name screen readers announce. Unset, they said "Avalonia Application". -->
+    <Application.Resources>
+        <!-- On the colours that come with the licence, which costs about as much as a coffee. -->
+        <StreamGeometry x:Key="Cup">M2,8H15V14A4,4,0,0,1,11,18H6A4,4,0,0,1,2,14Z M15,9H17A3,3,0,0,1,17,15H15V13.3H17A1.3,1.3,0,0,0,17,10.7H15Z M5.2,2H6.8V6H5.2Z M9.7,2H11.3V6H9.7Z</StreamGeometry>
+    </Application.Resources>
     <Application.Styles>
         <Fluent2Theme />   <!-- App.Paint puts another in its place, with the look in it -->
 
-        <!-- Plain sizes and spacing, shared by every screen. -->
+        <!-- Plain sizes and spacing, shared by every screen. Size18 is 18 while the text is 13: see App.Paint. -->
         <Style Selector="TextBlock.Heading">
-            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontSize" Value="{DynamicResource Size18}" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,0,0,6" />
         </Style>
         <Style Selector="TextBlock.Sub">
@@ -29,8 +34,21 @@
         <Style Selector="TextBlock.Bad">
             <Setter Property="Foreground" Value="{DynamicResource Bad}" />
         </Style>
+        <!-- One of the 12 words. -->
+        <Style Selector="TextBlock.Word">
+            <Setter Property="FontFamily" Value="monospace" />
+            <Setter Property="FontSize" Value="{DynamicResource Size16}" />
+            <Setter Property="Margin" Value="0,4,24,4" />
+        </Style>
         <Style Selector="Button">
             <Setter Property="Margin" Value="0,8,8,0" />
+        </Style>
+        <!-- With large text: a "…" where there is no more room, and not half a letter. -->
+        <Style Selector="ListBoxItem TextBlock, Button AccessText, TextBox /template/ TextBlock#PART_Placeholder">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBox /template/ TextBlock#PART_Placeholder">
+            <Setter Property="MaxWidth" Value="{Binding $parent[ScrollViewer].Viewport.Width}" />   <!-- a box scrolls sideways: it gives this all the room it asks for -->
         </Style>
         <!-- look.rows = "compact": the theme's rows are 40 high, with 21 of that around the text. -->
         <Style Selector="ListBox.compact ListBoxItem">
