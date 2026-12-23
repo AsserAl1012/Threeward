@@ -1,17 +1,22 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:licensing="clr-namespace:PassVault.Core.Licensing;assembly=PassVault.Core"
              x:Class="PassVault.Linux.VaultView">
     <DockPanel>
         <Border DockPanel.Dock="Top" Padding="20,10" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Quiet, always there, never in the way. Shows the owner's name once bought. -->
+                    <Button x:Name="LicenceButton" Click="OnLicence" Background="Transparent" BorderBrush="Transparent" Margin="0,0,4,0">
+                        <TextBlock x:Name="LicenceName" Opacity="{DynamicResource FadeMore}" MaxWidth="150" TextTrimming="CharacterEllipsis" />
+                    </Button>
                     <Button Content="Import" Click="OnImport" Margin="0,0,8,0" />
                     <Button Content="Back up" Click="OnBackup" Margin="0,0,8,0" />
                     <Button Content="Lock  (Ctrl+L)" Click="OnLock" Margin="0" />
                 </StackPanel>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="State" FontWeight="SemiBold" Text="Vault open" />
-                    <TextBlock x:Name="Detail" FontSize="12" Opacity="{DynamicResource FadeMore}" />
+                    <TextBlock x:Name="Detail" FontSize="12" Opacity="{DynamicResource FadeMore}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -46,6 +51,42 @@
                             <Button Content="Cancel" Click="OnImportCancelled" />
                         </WrapPanel>
                     </StackPanel>
+
+                    <!-- Whose copy this is, and where a licence goes in. Only the button at the top opens it. As wide
+                         as there is room for: this is mostly text, and nobody reads by scrolling sideways. -->
+                    <StackPanel x:Name="LicencePanel" IsVisible="False" HorizontalAlignment="Left"
+                                Width="{Binding #DetailsPane.Viewport.Width}" MaxWidth="534">
+                        <!-- Takes the focus when the panel opens, so a screen reader starts here. Tab does not stop at it. -->
+                        <TextBlock x:Name="LicenceTitle" Classes="Heading" TextWrapping="Wrap" Focusable="True" IsTabStop="False" />
+
+                        <!-- The margin keeps the text out from under the scroll bar. -->
+                        <StackPanel x:Name="LicenceFree" Margin="0,0,14,12">
+                            <TextBlock Classes="Sub" Text="It is complete and it is safe - nothing about your security is behind a payment, and it never will be." />
+                            <TextBlock Classes="Label" Text="Free, always" />
+                            <TextBlock TextWrapping="Wrap" Text="{x:Static licensing:LicenceText.Free}" />
+                            <TextBlock Classes="Label" Text="What buying adds" />
+                            <TextBlock TextWrapping="Wrap" Text="{x:Static licensing:LicenceText.Adds}" />
+                            <TextBlock Classes="Sub" Margin="0,10,0,0" Text="{x:Static licensing:LicenceText.Price}" />
+                            <TextBlock Classes="Label" Text="Already have a licence? Paste it here" />
+                            <TextBox x:Name="LicenceBox" AutomationProperties.Name="Paste your licence here" AcceptsReturn="True" TextWrapping="Wrap" Height="92" FontFamily="monospace" />
+                            <WrapPanel>
+                                <Button Classes="accent" Content="Use this licence" Click="OnLicenceUsed" />
+                                <Button Content="Close" Click="OnLicenceClosed" />
+                            </WrapPanel>
+                        </StackPanel>
+
+                        <StackPanel x:Name="LicenceOwned">
+                            <TextBlock Classes="Sub" Text="Thank you. This copy is yours: it never expires, it has no account, and it never contacts anything. Nobody can switch it off, including me." />
+                            <TextBlock Classes="Label" Text="Licence" />
+                            <TextBlock x:Name="LicenceId" FontFamily="monospace" />
+                            <TextBlock x:Name="LicenceIssued" Classes="Sub" />
+                            <WrapPanel>
+                                <Button Content="Close" Click="OnLicenceClosed" />
+                                <Button Content="Remove this licence from this PC" Click="OnLicenceRemoved" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </StackPanel>
+
                     <!-- A set width: left to size itself, the panel shrank to its narrowest box. -->
                     <StackPanel x:Name="Details" IsVisible="False" Width="520" HorizontalAlignment="Left">
                         <TextBlock Classes="Label" Text="Website or app" Margin="0,0,0,4" />

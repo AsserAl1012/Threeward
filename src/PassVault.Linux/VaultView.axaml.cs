@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -8,6 +9,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using PassVault.Core.Crypto;
 using PassVault.Core.Import;
+using PassVault.Core.Licensing;
 using PassVault.Core.Machine;
 using PassVault.Core.Model;
 using PassVault.Core.Usb;
@@ -95,6 +97,7 @@ public partial class VaultView : UserControl
         if (Program.Settings.ListSide == "right") ListOnTheRight();
         Fill();
         Status();
+        ShowLicence();
         Say(notice ?? "");
     }
 
@@ -107,7 +110,7 @@ public partial class VaultView : UserControl
         Grid.SetColumn(DetailsPane, 0);
         DetailsPane.Margin = new Thickness(0, 0, 24, 0);
         // Next to the list, as they are when it is on the left - not across the window from it.
-        Pick.HorizontalAlignment = Details.HorizontalAlignment = ImportPanel.HorizontalAlignment = HorizontalAlignment.Right;
+        Pick.HorizontalAlignment = Details.HorizontalAlignment = ImportPanel.HorizontalAlignment = LicencePanel.HorizontalAlignment = HorizontalAlignment.Right;
         Pick.Text = "Pick something on the right, or add a credential.";
     }
 
@@ -190,7 +193,7 @@ public partial class VaultView : UserControl
     {
         _chosen = entry;
         _import = null;   // picking anything else leaves the import unasked
-        ImportPanel.IsVisible = false;
+        ImportPanel.IsVisible = LicencePanel.IsVisible = false;
         CloseWarned = false;   // runs after every save and every move to another credential
         ConfirmDelete.IsVisible = false;
         Details.IsVisible = entry is not null;
@@ -541,6 +544,84 @@ public partial class VaultView : UserControl
     }
 
     private static string Plural(int n, string one) => $"{n} {one}{(n == 1 ? "" : "s")}";
+
+    // ---- the licence ----
+
+    /// <summary>
+    /// The free version is complete and safe, so the button at the top is a label rather than a nag, and
+    /// this panel never opens on its own. Once bought, the button has the owner's name on it.
+    /// </summary>
+    private void OnLicence(object? sender, RoutedEventArgs e)
+    {
+        if (!Dirty) Say("");   // about the credential being left; a save below says its own
+        if (SaveIfEdited() is { } refused) { Say(refused); return; }   // what is being edited first, as Import does
+        _draft = null;
+        Choose(null);
+        Fill();
+        Pick.IsVisible = false;
+        LicencePanel.IsVisible = true;
+        ShowLicence();
+    }
+
+    private void ShowLicence()
+    {
+        var licence = LicenceStore.Load(MachineStore.DefaultFolder);
+        LicenceName.Text = licence?.Name ?? "Free version";
+        AutomationProperties.SetName(LicenceButton, $"Licence: {LicenceName.Text}");
+
+        LicenceTitle.Text = licence is null ? "Free version" : $"Owned by {licence.Name}";
+        LicenceFree.IsVisible = licence is null;
+        LicenceOwned.IsVisible = licence is not null;
+        LicenceId.Text = licence?.Id;
+        LicenceIssued.Text = $"Issued {licence?.Issued:d MMMM yyyy}";
+
+        // Queued behind layout, as in OnAdd. Not to the box: in a small window that scrolls past all of the text.
+        if (LicencePanel.IsVisible) Dispatcher.UIThread.Post(() => LicenceTitle.Focus(), DispatcherPriority.Input);
+    }
+
+    private void OnLicenceUsed(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (LicenceStore.Save(MachineStore.DefaultFolder, LicenceBox.Text ?? "") is null)
+            {
+                Say("That does not look like a Threeward licence. Paste the whole block, including the BEGIN and END lines.");
+                LicenceBox.Focus();
+                LicenceBox.SelectAll();   // so that pasting again replaces it
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Say($"Could not save it on this PC - {ex.Message}");
+            return;
+        }
+        LicenceBox.Text = "";
+        Say(Program.Settings.ColoursWait ? "The colours in your config.toml appear the next time Threeward starts." : "", bad: false);
+        ShowLicence();
+    }
+
+    private void OnLicenceRemoved(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            LicenceStore.Remove(MachineStore.DefaultFolder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Say($"Could not remove it - {ex.Message}");
+            return;
+        }
+        Say("Removed from this PC. Your licence still works - paste it back any time.", bad: false);
+        ShowLicence();
+    }
+
+    private void OnLicenceClosed(object? sender, RoutedEventArgs e)
+    {
+        Choose(null);
+        Say("");
+        LicenceButton.Focus();
+    }
 
     // ---- locking ----
 
