@@ -152,14 +152,14 @@ static int Licence(string what, string? file)
 {
     var folder = MachineStore.DefaultFolder;
     bool there = File.Exists(LicenceStore.PathIn(folder));
-    switch (what)
+    switch (what.ToLowerInvariant())
     {
         case "" when LicenceStore.Load(folder) is { } licence:
             Console.WriteLine($"Owned by {licence.Name}\n  licence   {licence.Id}\n  issued    {licence.Issued:d MMMM yyyy}");
             return 0;
 
         case "" when there:
-            Console.WriteLine($"Free version. There is a licence file here, but it is not a valid one:\n  {LicenceStore.PathIn(folder)}");
+            Console.WriteLine($"Free version. There is a licence file here, but it is not a valid one, or it cannot be read:\n  {LicenceStore.PathIn(folder)}");
             return 1;
 
         case "":
@@ -181,14 +181,18 @@ static int Licence(string what, string? file)
             Console.WriteLine(there ? "Removed from this PC. Your licence still works - add it back any time." : "There is no licence on this PC.");
             return 0;
 
-        default: return Help();
+        default:
+            Help();
+            return 1;
     }
 
     static string Pasted()
     {
         if (!Console.IsInputRedirected) Console.WriteLine("Paste your licence, from the BEGIN line to the END line, and press Enter:");
         var text = new System.Text.StringBuilder();
-        while (Console.ReadLine() is { } line)
+        // From a file or another program it is UTF-8, whatever the console itself speaks. On Windows that made "José" another name.
+        var input = Console.IsInputRedirected ? new StreamReader(Console.OpenStandardInput()) : Console.In;
+        while (input.ReadLine() is { } line)
         {
             text.AppendLine(line);
             if (line.Contains(LicenceKey.End)) break;
