@@ -2,11 +2,11 @@
 
 Dark graphite, hairline edges, and one brass colour that appears **only** where something is
 live or where something commits. Nothing else on a Windows desktop looks quite like it, and
-almost all of it lives in two files in `src/PassVault.App`: the colours in `App.xaml`, and
-everything made from them in `Styles.xaml`.
+almost all of it lives in two files: the colours in `src/PassVault.Core/Config/Look.cs`, and
+everything made from them in `src/PassVault.App/Styles.xaml`.
 
 That is the default look. `look.scheme` swaps the colours and nothing else — see
-[Colour schemes](#colour-schemes).
+[Colour schemes](#colour-schemes). The user picks one on [the settings screen](#the-settings-screen).
 
 Threeward was called PassVault until version 1.0.2. The code keeps that name — namespaces,
 project folders (`src/PassVault.App` and the rest) and the brand files — so the paths here are
@@ -20,7 +20,9 @@ The **Linux window app** (`src/PassVault.Linux`, Avalonia) does not have this lo
 plain Avalonia with its Fluent 2 theme: light or dark as the desktop is (or as `look.theme`
 says), text at `look.font_size`, and one window — the unlock screen, then the vault, then the
 unlock screen again on lock. Only with a `look.scheme` does it take its colours from the same
-place as the Windows app. Every box and button there has a spoken name for screen readers.
+place as the Windows app. Its settings screen is a pane in that window, and has the same choices
+and the same rules for switches as [the one here](#the-settings-screen). Every box and button there
+has a spoken name for screen readers.
 Why it uses X11 when a screen reader is on is in [DESIGN.md](DESIGN.md#wayland-first-x11-for-screen-readers).
 
 The **terminal app** (`threeward` with nothing after it) is Terminal.Gui, all from the keyboard:
@@ -37,17 +39,21 @@ decoration and it is never a warning. Danger is red, success is green, everythin
 brass is 8.38:1. (A scheme picks near-black or white, whichever reads better on its own accent.)
 
 **Nothing overshoots.** No BackEase, no ElasticEase, no BounceEase, anywhere. Travel never
-exceeds 10px. Text is never scaled — WPF scaled text goes blurry.
+exceeds 10px. Text is never scaled in a movement — WPF scaled text goes blurry. (`look.font_size` does
+enlarge whole windows, once, as they are made: see [Type](#type).)
+
+**A switch shows all its choices, with the one that is on lit.** Never one button whose text changes.
+See [the settings screen](#the-settings-screen).
 
 **Colours are declared as `<Color>` first, brushes derived from them.** A brush handed out by
 StaticResource is shared and frozen; animating it throws *"Cannot animate on an immutable object
 instance"*. Templates that animate a colour mint their own brush from the Color.
 
-**Nothing but colours goes in `App.xaml`.** A style takes its colours once, as it is read, and keeps
-them. So `App.Paint` puts the scheme's colours in place first and only then loads `Styles.xaml`. It
-was tried the other way round, with colour and styles in one file: the band and the pins followed
-the scheme, while Save, the picked row and every background stayed as they were. A test fails if a
-style or a brush finds its way back into `App.xaml`.
+**Nothing goes in `App.xaml`: the colours are in `Look.cs` and the styles in `Styles.xaml`.** A style
+takes its colours once, as it is read, and keeps them. So `App.Paint` puts the colours of the look in
+place first and only then loads `Styles.xaml` — as the app starts, and again when the settings screen
+has saved a new look. It was tried the other way round, with colours and styles in one file: the band
+and the pins followed the scheme, while Save, the picked row and every background stayed as they were.
 
 **Animate Opacity, a brush's Color, and RenderTransform. Never Width, Height, Margin or
 BorderThickness** — those force a full measure-and-arrange pass every frame. Where a border
@@ -79,8 +85,8 @@ deliberately fails; WCAG exempts inactive controls, and anything darker stops re
 
 ## Colour schemes
 
-The table above is the default look, and `App.xaml` is where it lives. Every other `look.scheme` is
-worked out in `src/PassVault.Core/Config/Look.cs`, which both window apps use. The names and what
+The table above is the default look: `Look.Standard` in `src/PassVault.Core/Config/Look.cs`. Every
+other `look.scheme` is worked out in the same file, which both window apps use. The names and what
 they look like are in [MANUAL.md](MANUAL.md#colours).
 
 **A scheme is five colours** — background, text, accent, danger, success — in one line of
@@ -121,7 +127,9 @@ pressed.
 manual, run the tests, and then look at it — the tests say it can be read, not that it is beautiful.
 `true` in its line makes it free for everybody, as `paper` and `contrast` are. `false` means it comes
 with a licence, as a colour of the user's own does. "Eight more colour schemes" then becomes nine: a
-test points at `LicenceText.Adds`, and LICENCE.md, the manual and the website say it too.
+test points at `LicenceText.Adds`, and LICENCE.md, the manual and the website say it too. The settings
+screens make a card for it by themselves. But there are twelve cards now, four in a row: one more is
+one more row, and the Windows settings window, which cannot scroll, has to be made higher for it.
 
 **The rest that has to follow a scheme**, on Windows: the title bar gets the window's own colour, so
 that the two are one (Windows 10 cannot do that: there it is only dark or light, as the scheme is).
@@ -134,6 +142,33 @@ recovery window has rows of ours. The default look keeps what it had: Windows' o
 box, and the dotted line round whatever the keyboard is on. They have our colours in every look, the
 default one too. A button gets a 2px ring in the accent instead of the line — outside it, so that it
 shows round a filled one too.
+
+## The settings screen
+
+`SettingsWindow.xaml`, a window of its own over the vault window. The gear in the top bar opens it,
+between **Back up** and **Lock**; there is none on the unlock screen. How it saves, and what happens
+when the vault locks behind it, is in
+[DESIGN.md](DESIGN.md#the-settings-screen-and-a-new-look-without-a-restart). This is how it looks, and
+why.
+
+- **A switch shows all its choices, with the one that is on lit** — **Left | Right**, never one button
+  whose text changes. A button that says "List on the right" can mean that it is there, or that pressing
+  it puts it there. Lit is grey plus a bar in the accent, like the picked row in the list. Brass over a
+  whole button stays with **Save**, the one that commits.
+- **Every card is painted in the colours of its scheme.** Only the ring round it belongs to the look the
+  app has now: the accent round the one that is on, grey under the mouse. A small coffee cup marks the
+  ones that come with the licence. It is a `Glyph`, and the name for a screen reader says it in words.
+- **Your own colour** is a box and a rainbow, and each follows the other. Every place on the rainbow has
+  the same strength and lightness, those of `#2FA37C`, which reads well on dark and on light. For any
+  other colour there is the box.
+- **The preview is a drawing of the vault window, not the window itself** (`LookPreview.xaml`), with
+  brushes of its own. The rest of the screen keeps the look the app has, so Save and Cancel can be found
+  whatever is being tried. **Whoever changes the vault window changes the drawing too.**
+- **Messages** come between the preview and the buttons: what was not saved, why, and what to do.
+- **For the keyboard and for screen readers**, Tab goes from group to group and the arrow keys pick
+  inside one. The ring for the keyboard goes inside a switch, and outside the ring of a card, so the two
+  can be told apart. Every choice says what it is for: "List of credentials: right". The preview is one
+  picture with a name, not a second vault to read out.
 
 ## Type
 
@@ -148,6 +183,11 @@ Every window root carries `TextFormattingMode="Display"`, `TextRenderingMode="Cl
 `UseLayoutRounding` and `SnapsToDevicePixels`. WPF defaults to `Ideal`, which is right at 20px+
 but leaves 11–13px text visibly soft on a dark background — and softness is most of the
 difference between "developer UI" and "product".
+
+**Every window is drawn for 13, and only for 13.** With another `look.font_size`, `TextSize.Apply`
+enlarges everything in the window by the same amount, and the window with it, as far as the screen has
+room. It changes `Display` to `Ideal` there: `Display` puts every letter on whole pixels for the size it
+was drawn at, and enlarged after that it is a blur.
 
 > **Icon glyphs are the one exception.** `Display` mode breaks symbol fonts — MDL2 glyphs come
 > out as empty boxes. Icons go in a `TextBlock` using the `Glyph` style, which sets
@@ -203,6 +243,10 @@ Seven named entries. Anything not on this list does not animate.
       draws them for a light window: a tooltip was near-white on white, and round the button there was
       a black dotted line on black.
 - [x] **Colour schemes** — see above.
+- [x] **The settings screen, and a new look without a restart** — see above. The vault window keeps its
+      vault, the search, its place in the list and the countdown.
+- [x] **Text size**, and **compact rows**: three pixels above and below a row instead of nine, so eleven
+      rows fit where there were nine.
 
 ## Site icons, and why they are bundled
 
