@@ -495,6 +495,9 @@ for example `/media/you/STICK` — `threeward find` shows it.
 | `threeward generate` | Print a new strong password |
 | `threeward config` | Show every setting, where the file is, and anything wrong in it |
 | `threeward config init` | Write a settings file with every setting explained |
+| `threeward licence` | Show whether this copy has a licence, and whose it is — see [The licence](#the-licence) |
+| `threeward licence add [file]` | Add your licence: from a file, or pasted in |
+| `threeward licence remove` | Take it off this PC again |
 | `threeward help` | Show this list |
 
 Once this PC is set up, `list`, `add` and `import` ask for your PIN. Before that, and any time the PIN is
@@ -538,6 +541,9 @@ values below.
   three of the settings**: `look.scheme`, the [colours](#colours), and `look.list_side` and
   `look.band`, [where things are](#where-the-list-and-the-band-are). The others change nothing
   there yet: the clipboard always clears after 20 seconds, and it always locks after 5 minutes.
+
+**The Windows app reads this file from version 1.3.0 on** — 1.2.2 does not look for it. Those three
+settings are new in 1.3.0 on Linux too.
 
 In the terminal app:
 
@@ -589,30 +595,35 @@ theme = "dark"
 `look.scheme` changes the colours of the window apps, on Windows and on Linux, and nothing else. The
 terminal app stays as it is.
 
-| `look.scheme` | What it looks like |
-|---|---|
-| `"default"` | The normal look: graphite and brass on Windows, your desktop's own light or dark style on Linux |
-| `"paper"` | Light. Warm paper, with dark brass |
-| `"contrast"` | Black, white and strong yellow, with a clear line round every box. The easiest to read |
-| `"midnight"` | Deep navy, with soft blue |
-| `"forest"` | A green that is nearly black, with the gold of lichen |
-| `"rose"` | Dark plum, with pink |
-| `"ocean"` | Dark teal, with aqua |
-| `"lavender"` | Light. Pale lilac, with violet |
-| `"sand"` | Light. Desert sand, with burnt orange |
-| `"ember"` | Warm black, with orange |
-| `"mono"` | Only greys — except red for danger and green for all is well |
+| `look.scheme` | Free? | What it looks like |
+|---|---|---|
+| `"default"` | free | The normal look: graphite and brass on Windows, your desktop's own light or dark style on Linux |
+| `"paper"` | free | Light. Warm paper, with dark brass |
+| `"contrast"` | free | Black, white and strong yellow, with a clear line round every box. The easiest to read |
+| `"midnight"` | with a licence | Deep navy, with soft blue |
+| `"forest"` | with a licence | A green that is nearly black, with the gold of lichen |
+| `"rose"` | with a licence | Dark plum, with pink |
+| `"ocean"` | with a licence | Dark teal, with aqua |
+| `"lavender"` | with a licence | Light. Pale lilac, with violet |
+| `"sand"` | with a licence | Light. Desert sand, with burnt orange |
+| `"ember"` | with a licence | Warm black, with orange |
+| `"mono"` | with a licence | Only greys — except red for danger and green for all is well |
+| a colour of your own | with a licence | See below |
 
-So for midnight, the file needs only this:
+So for paper, the file needs only this:
 
 ```toml
 [look]
-scheme = "midnight"
+scheme = "paper"
 ```
 
-**Or type one colour you like, and Threeward makes the rest from it.** Write it the way web pages
-do: a `#` and six characters, which any paint program or colour picker will give you. The window is
-then dark. Put `light` in front for a light one:
+**Eight of the schemes, and a colour of your own, come with a [licence](#the-licence).** Ask for one
+of those without a licence, and Threeward keeps its normal colours and says so on its first screen.
+Nothing else is different.
+
+**With a licence you can also type one colour you like, and Threeward makes the rest from it.** Write
+it the way web pages do: a `#` and six characters, which any paint program or colour picker will give
+you. The window is then dark. Put `light` in front for a light one:
 
 ```toml
 [look]
@@ -636,7 +647,7 @@ Good to know:
   green itself, that one moves aside — danger turns orange, say — so that **Save** and **Delete**
   never look alike.
 - **On Linux**, `look.theme` counts only with `"default"`. Every other scheme is dark or light
-  itself. And you can try one without touching the file: `threeward-gui --set look.scheme=ember`
+  itself. And you can try one without touching the file: `threeward-gui --set look.scheme=paper`
 - **To go back**, set it to `"default"` or delete the line.
 
 ### Where the list and the band are
@@ -666,7 +677,7 @@ app uses so far:
 
 ```toml
 [look]
-scheme = "midnight"
+scheme = "paper"
 list_side = "right"
 band = "top"
 ```
@@ -770,7 +781,8 @@ Install wl-clipboard (Wayland) or xclip (X11). Over SSH there is no desktop clip
 ### The first screen shows "Settings:" or "Protection:"
 
 **Settings:** something in your [settings](#settings) file was wrong and was put back to a safe
-value. **Protection:** (Linux only) one of
+value. Or the file asks for [colours](#colours) that come with a licence and there is none on this
+PC, so you see the normal ones. **Protection:** (Linux only) one of
 [Linux's extra protections](#linuxs-extra-protections) could not be switched on. It says which,
 and why. Threeward works either way.
 
@@ -936,12 +948,28 @@ costs money.
 **A licence is one payment of £5, including VAT** — about the price of a coffee — or more if you like. Not a subscription. It buys the paid features and support:
 
 - your name in the app, because you own it
+- eight more [colour schemes](#colours), and one made from any colour you like
+- unlock animations and more ways to make the app yours — each as it is built
 - auto-type, more than one vault, the browser extension and sync — each as it is built
 - help from me when something goes wrong
 
-**On Windows**, press the button in the top bar — it says **Free version** until you own a copy,
-then your name — and paste your licence in. **The Linux programs do not ask for a licence yet**:
-there, the free version is all there is, and it is complete.
+**Your licence is a small block of text.** You add it once on each PC, and always all of it, from the
+BEGIN line to the END line:
+
+- **In the window app, on Windows and on Linux:** open your vault and press the button in the top
+  bar. It says **Free version** until you own a copy, then your name. Paste the licence into the box
+  and press **Use this licence**.
+- **In the terminal:** save the licence in a file and type `threeward licence add <file>`. Leave the
+  file out, and it asks you to paste the licence in. `threeward licence` shows whose copy this is.
+  None of this needs your stick or your PIN.
+
+On Linux the two programs share it, so adding it in one is enough. They take a licence from version
+1.3.0 on; 1.2.2 does not ask for one. Colours that waited for the licence appear the next time
+Threeward starts.
+
+**To take it off a PC**, press the same button and choose **Remove this licence from this PC**, or
+type `threeward licence remove`. That PC is then back on the free version; your vault, your PIN and
+your settings stay as they are. The licence itself still works, so keep a copy of it.
 
 Your licence never expires, has no account, and is checked on your own machine. Nothing can
 switch it off. It starts with `BEGIN PASSVAULT LICENCE` — Threeward's first name, kept so every
@@ -984,6 +1012,7 @@ starts, and folds `device.bin` into `machine.pvm` the first time you type your P
 ~/.local/share/threeward/machine.pvm   this PC's PIN setup, and its secret sealed by the TPM
                                        (with no TPM, the secret itself)
 ~/.local/share/threeward/vault.pv      the spare copy of your vault
+~/.local/share/threeward/licence.txt   your licence, if you have one
 ~/.config/threeward/config.toml        your settings, if you made the file
 ```
 

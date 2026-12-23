@@ -9,10 +9,10 @@ The user-facing manual is [MANUAL.md](MANUAL.md). How it works underneath is
 first under the new name. Only what people see changed: the programs, the windows, the
 installer. **The code keeps its first name** — the namespaces (`PassVault.Core`…), the project
 folders (`src/PassVault.*`), `PassVault.sln`, `installer/PassVault.iss`, the brand files
-(`brand/passvault*`), and the variables `PASSVAULT_CONFIG`, `PASSVAULT_STICKS` and
-`PASSVAULT_MACHINE`. So do the data folders: Threeward keeps its files in a folder called
-PassVault — its first name — on every stick and in `%USERPROFILE%\PassVault` on Windows, so
-nothing breaks for anyone who already uses it. Do not "tidy" any of these to the new name. The full list, and why, is in
+(`brand/passvault*`), and the variables `PASSVAULT_CONFIG`, `PASSVAULT_STICKS`,
+`PASSVAULT_MACHINE` and `PASSVAULT_LICENCE_KEY`. So do the data folders: Threeward keeps its files
+in a folder called PassVault — its first name — on every stick and in `%USERPROFILE%\PassVault` on
+Windows, so nothing breaks for anyone who already uses it. Do not "tidy" any of these to the new name. The full list, and why, is in
 [DESIGN.md](DESIGN.md#the-name).
 
 ---
@@ -67,20 +67,56 @@ which is what `dotnet run` makes. A Release build — the one people install —
 - **Type right PINs only.** The set-up is a test one but the chip is this PC's real one: it counts
   every wrong PIN, shares the count with Windows Hello, and at 32 both lock for hours.
 
+### Try what comes with a licence
+
+Never sign a test licence with the real key. A Debug build trusts one key more than a Release build
+does: the public key in `PASSVAULT_LICENCE_KEY`. This little program makes a throwaway key, and a
+licence signed with it. Save it as `D:\play\throwaway.cs`, with the path to your copy of the source
+in its first line:
+
+```csharp
+#:project D:\code\Threeward\src\PassVault.Core
+using System.Security.Cryptography;
+using System.Text;
+using PassVault.Core.Licensing;
+
+using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+var licence = new Licence("Play Tester", "TEST-TEST-TEST", new DateOnly(2026, 12, 1), "owner");
+var signature = key.SignData(Encoding.UTF8.GetBytes(licence.Canonical()), HashAlgorithmName.SHA256);
+File.WriteAllText("test-licence.txt", LicenceKey.Write(licence, signature));
+Console.WriteLine(Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()));
+```
+
+Run it, then the app, in the window where the two variables above are set. **Without
+`PASSVAULT_MACHINE` the test licence would be written over your real one.**
+
+```powershell
+cd D:\play
+$env:PASSVAULT_LICENCE_KEY = dotnet run throwaway.cs   # writes test-licence.txt, gives back the public key
+Get-Content test-licence.txt | Set-Clipboard           # ready to paste into the app
+cd D:\code\Threeward
+dotnet run --project src/PassVault.App
+```
+
+Every run makes a new key, so the licence of the run before stops counting. On Linux it is the same,
+with `export PASSVAULT_LICENCE_KEY=$(dotnet run throwaway.cs)`.
+
 ### Run the tests
 
 ```bash
 dotnet test
 ```
 
-About 360 tests. Most of the time goes on Argon2 and the TPM doing real work on purpose.
+About 380 tests. Most of the time goes on Argon2 and the TPM doing real work on purpose.
 
 `DeviceSecretTests` use this PC's real TPM and never give it a wrong PIN: the chip counts every
 wrong one, the count is shared with Windows Hello, and at 32 both lock for hours. Test refusals
 with a stand-in, as `ChipPinTests` does — or, on Linux, with the software TPM below.
 
 Some tests are for one system only. On the other system they return at once and show as passed,
-so a green run on Windows says nothing about Linux. Run them on both.
+so a green run on Windows says nothing about Linux. Run them on both. And one, `threeward licence` run
+as a program, is only in a Debug build — a Release one would use your own folder. GitHub tests the
+Release build, so run the tests here too.
 
 The Android app's format code (`android/format`, plain Kotlin, no Android SDK needed) has its own
 tests on the same shared files:
@@ -242,6 +278,9 @@ dotnet run --project src/PassVault.Cli -- forget            # undo this PC's set
 dotnet run --project src/PassVault.Cli -- generate          # print a new strong password
 dotnet run --project src/PassVault.Cli -- config            # every setting, where the file is, anything wrong in it
 dotnet run --project src/PassVault.Cli -- config init       # write the settings file, every setting explained
+dotnet run --project src/PassVault.Cli -- licence           # whose copy this is
+dotnet run --project src/PassVault.Cli -- licence add licence.txt   # add one - without a file, it is pasted in
+dotnet run --project src/PassVault.Cli -- licence remove    # take it off this PC
 ```
 
 On Linux the stick is a folder, such as `"/media/you/STICK"`. There, `status` also says how the
@@ -249,6 +288,9 @@ protections stand right now, asked of Linux itself.
 
 `list`, `add` and `import` use your PIN if the PC is set up, and your 12 words if it is not.
 `import` reads the file before it asks, so a wrong file never costs a PIN try.
+
+`licence` never needs the stick or the PIN. It ends with 0 when all is well — the free version is all
+well too — and with 1 when the licence is not a valid one, so a script can tell.
 
 `--set key=value` changes one setting for one run. It can go anywhere on the line, as many
 times as you like: `--set generator.length=32`. The settings, their defaults and their safe
@@ -473,14 +515,27 @@ check licences.
 dotnet run --project tools/LicenceMaker -- keygen
 ```
 
-Writes your private key to `~/.passvault-signing-key` and prints the public half. Paste that
-public half into `LicenceKey.PublicKey` in `src/PassVault.Core/Licensing/Licence.cs`. The key
-file and the licence's text markers (`-----BEGIN PASSVAULT LICENCE-----`) keep the first name,
+Writes your private key to `~/.passvault-signing-key` and prints the public half. Add that
+public half as one line of `LicenceKey.PublicKeys` in `src/PassVault.Core/Licensing/Licence.cs`. The
+key file and the licence's text markers (`-----BEGIN PASSVAULT LICENCE-----`) keep the first name,
 so every licence already issued still verifies.
 
-> **Back up that private key.** Lose it and you cannot issue licences to existing buyers, and
-> replacing it stops every licence you have ever issued from verifying. It is outside the
-> repository on purpose and `.gitignore` covers the filename.
+> **Back up that private key.** Lose it and you can never sign another licence with it. Its line stays
+> in the list all the same: take it out, and every licence it signed stops verifying. It is outside
+> the repository on purpose and `.gitignore` covers the filename.
+
+### More than one key
+
+A licence is good if any key in `LicenceKey.PublicKeys` signed it. Today the list has one: the key at
+home. The shop will get a key pair of its own, and adding it is one more line. That way a leak at the
+shop never touches the key at home:
+
+1. Make a new pair for the shop, and put its public half where the leaked one was.
+2. From the next version on, licences signed with the leaked key stop counting. Its buyers need a
+   fresh one. Every licence signed at home goes on working.
+
+Until they have it, those buyers are back on the free version, which is complete: a licence never has
+anything to do with opening a vault.
 
 ### Per buyer
 
@@ -488,8 +543,8 @@ so every licence already issued still verifies.
 dotnet run --project tools/LicenceMaker -- issue "Their Name"
 ```
 
-Prints a block. Send it to them. They paste it into the Windows app (the Linux apps do not read
-licences yet). It never expires and never contacts anything.
+Prints a block. Send it to them. They paste it into the window app, on Windows or on Linux, or add it
+with `threeward licence add`. It never expires and never contacts anything.
 
 ### Checking one
 
@@ -498,6 +553,19 @@ dotnet run --project tools/LicenceMaker -- check path\to\licence.txt
 ```
 
 Verifies it exactly the way the app does.
+
+### What the code asks
+
+One question, for everything that comes with a licence:
+`LicenceStore.Load(MachineStore.DefaultFolder)` gives the licence, or null for the free version. It
+never throws, not even over a file it may not read. **Nothing about safety may ever ask it**, and
+nothing may nag: the button in the top bar is the only place that brings it up. The one exception is
+somebody asking in `config.toml` for colours that come with a licence — they are told on the first
+screen, once a run, why they do not see them. That check is `Settings.Colours`, and both window apps
+use it.
+
+The words on the licence screens are `LicenceText`, for both window apps too. When an extra is built,
+change `Adds` there, and the same list in LICENCE.md, the manual and the website.
 
 ---
 
@@ -528,7 +596,7 @@ src/PassVault.Core/       all the logic, no screens - shared by Windows and Linu
 src/PassVault.App/        the Windows window app (WPF) - Threeward.exe
 src/PassVault.Cli/        the terminal app, Windows and Linux - threeward (full screen: Tui.cs)
 src/PassVault.Linux/      the Linux window app (Avalonia, Wayland first) - threeward-gui
-src/PassVault.Tests/      about 360 tests
+src/PassVault.Tests/      about 380 tests
 src/PassVault.Sync/       the LAN reachability probe (step 7, unfinished)
 
 ios/                      the iPhone app - built on GitHub's Macs

@@ -112,6 +112,9 @@ look too.
 
 **To add a scheme**, add its line to `Look.Schemes` and its name to `Settings.Template` and the
 manual, run the tests, and then look at it — the tests say it can be read, not that it is beautiful.
+`true` in its line makes it free for everybody, as `paper` and `contrast` are. `false` means it comes
+with a licence, as a colour of the user's own does. "Eight more colour schemes" then becomes nine: a
+test points at `LicenceText.Adds`, and LICENCE.md, the manual and the website say it too.
 
 **The rest that has to follow a scheme**, on Windows: the title bar is dark only when the scheme is.
 Logos and letter marks change with the tile behind them (below). And three things Windows draws as if
