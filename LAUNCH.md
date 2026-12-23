@@ -439,10 +439,14 @@ newest release by themselves.
     (£5 is under $10) - then change "or more if you like" on the website, LICENCE.md, MANUAL.md and
     the app's licence window to "or £10 if you like". Either shop is the seller and handles the VAT.
     LICENCE.md promises a full refund within 30 days. On Polar you press it yourself (Sales, Orders,
-    the order, "Refund order"), and its pages name no last day for it. When Polar writes to you about
-    a buyer, answer within 48 hours, or it may refund by itself. Then a GitHub Sponsors or Ko-fi tip
-    jar if you want one (add it to PRIVACY.md's "Outside Threeward" list when it goes on the
-    website); and your name, a geographic address and an email on the website (decision 5).
+    the order, "Refund order"), and its pages name no last day for it. Polar keeps its fee, so each
+    refund costs you about 72p. When Polar writes to you about a buyer, answer within 48 hours. If you
+    do not, it may refund by itself and warn you, and if that keeps happening it closes your account.
+    Polar also shows buyers an email address where they can reach you, and checks it with a code (a
+    Gmail address works, but shows a warning). PRIVACY.md promises to say, before the sale starts, how
+    somebody can ask you in private what you hold about them: write that in first. Then a GitHub
+    Sponsors or Ko-fi tip jar if you want one (add it to PRIVACY.md's "Outside Threeward" list when it
+    goes on the website); and your name, a geographic address and an email on the website (decision 5).
 11. **Run: `launch.ps1 winget`**, once a release is published. Komac (`winget install
     RussellBanks.Komac`) writes the winget manifest from the installer, shows it, then asks Submit,
     Edit or Exit: only Submit opens the pull request on microsoft/winget-pkgs, from your GitHub
