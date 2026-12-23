@@ -10,7 +10,8 @@ public class SettingsTests : IDisposable
 
     public void Dispose()
     {
-        if (File.Exists(_file)) File.Delete(_file);
+        foreach (var file in new[] { _file, _file + ".bak" })
+            if (File.Exists(file)) File.Delete(file);
         GC.SuppressFinalize(this);
     }
 
@@ -39,11 +40,12 @@ public class SettingsTests : IDisposable
         var defaults = Settings.Load(_file + ".none");
 
         Assert.Empty(fromTemplate.Problems);
-        // Not the static DefaultPath: it is no setting, and it changes for a moment while FolderMoveTests runs.
-        foreach (var p in typeof(Settings).GetProperties(BindingFlags.Instance | BindingFlags.Public).Where(p => p.Name != nameof(Settings.Problems)))
-            Assert.Equal(System.Text.Json.JsonSerializer.Serialize(p.GetValue(defaults)),
-                         System.Text.Json.JsonSerializer.Serialize(p.GetValue(fromTemplate)));
+        Assert.Equal(All(defaults), All(fromTemplate));
     }
+
+    /// <summary>Every setting as text, one a line. Not the static DefaultPath: it is no setting, and it changes for a moment while FolderMoveTests runs.</summary>
+    private static string All(Settings s) => string.Join("\n", typeof(Settings).GetProperties(BindingFlags.Instance | BindingFlags.Public)
+        .Where(p => p.Name != nameof(Settings.Problems)).Select(p => $"{p.Name} = {System.Text.Json.JsonSerializer.Serialize(p.GetValue(s))}"));
 
     /// <summary>Every key the template names is one the code reads - a changed value for each comes through.</summary>
     [Fact]
@@ -70,6 +72,7 @@ public class SettingsTests : IDisposable
             theme = "light"
             font_size = 16
             list_side = "right"
+            rows = "compact"
             band = "top"
             """);
 
@@ -78,14 +81,15 @@ public class SettingsTests : IDisposable
                      (s.LockAfterMinutes, s.LockWhenStickRemoved, s.LockWhenScreenLocks, s.ClearClipboardAfterSeconds,
                       s.GeneratorLength, s.GeneratorSymbols, s.MinPinLength, s.UseChip, s.Theme, s.FontSize));
         Assert.Equal(["/mnt/usb", "/media/C:\\odd"], s.ExtraStickPlaces);
-        Assert.Equal(("midnight", "right", "top"), (s.Scheme, s.ListSide, s.Band));
+        Assert.Equal(("midnight", "right", "compact", "top"), (s.Scheme, s.ListSide, s.Rows, s.Band));
     }
 
     /// <summary>Left out of the template, these would still read as their defaults above - and nobody would learn they exist.</summary>
     [Fact]
-    public void The_template_has_the_list_side_the_band_and_every_scheme()
+    public void The_template_has_the_layout_and_every_scheme()
     {
         Assert.Contains("list_side = \"left\"", Settings.Template);
+        Assert.Contains("rows = \"roomy\"", Settings.Template);
         Assert.Contains("band = \"bottom\"", Settings.Template);
         Assert.Contains("scheme = \"default\"", Settings.Template);
         Assert.All(Look.Schemes, s => Assert.Contains($"\"{s.Name}\"", Settings.Template));
@@ -126,12 +130,13 @@ public class SettingsTests : IDisposable
         => Assert.Equal("light #C2456B", Load("", "look.scheme=light #C2456B").Scheme);
 
     [Fact]
-    public void A_list_side_or_band_it_does_not_know_keeps_the_default_and_says_so()
+    public void A_layout_it_does_not_know_keeps_the_default_and_says_so()
     {
-        var s = Load("[look]\nlist_side = \"middle\"\nband = \"left\"\n");
+        var s = Load("[look]\nlist_side = \"middle\"\nband = \"left\"\nrows = \"tiny\"\n");
 
-        Assert.Equal(("left", "bottom"), (s.ListSide, s.Band));
-        Assert.Equal(2, s.Problems.Count);
+        Assert.Equal(("left", "bottom", "roomy"), (s.ListSide, s.Band, s.Rows));
+        Assert.Equal(3, s.Problems.Count);
+        Assert.Contains(s.Problems, p => p.Contains("line 4") && p.Contains("look.rows") && p.Contains("\"roomy\", \"compact\""));
         Assert.Contains(s.Problems, p => p.Contains("line 2") && p.Contains("look.list_side") && p.Contains("\"left\", \"right\""));
         Assert.Contains(s.Problems, p => p.Contains("line 3") && p.Contains("look.band") && p.Contains("\"top\", \"bottom\""));
     }
@@ -202,6 +207,80 @@ public class SettingsTests : IDisposable
         Assert.Equal(2, s.LockAfterMinutes);
         Assert.Equal("dark", s.Theme);
         Assert.Contains(s.Problems, p => p.StartsWith("--set nonsense"));
+    }
+
+    // ---- saving, for the Settings screen ----
+
+    private string Saved(string text, params (string, object)[] changes)
+    {
+        File.WriteAllText(_file, text);
+        Settings.Save(_file, changes);
+        return File.ReadAllText(_file);
+    }
+
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void Saving_changes_what_it_was_told_to_and_leaves_the_rest_of_the_file_alone(string newLine)
+    {
+        var template = Settings.Template.ReplaceLineEndings(newLine) + newLine;
+
+        var saved = Saved(template, ("look.scheme", "light #2FA37C"), ("look.font_size", 9), ("look.list_side", "right"));
+
+        Assert.Equal(template.Replace("scheme = \"default\"            # the", "scheme = \"light #2FA37C\"      # the")
+                             .Replace("font_size = 13 ", "font_size = 9  ")
+                             .Replace("list_side = \"left\"  ", "list_side = \"right\" "), saved);
+        Assert.Equal(template, File.ReadAllText(_file + ".bak"));
+    }
+
+    [Theory]
+    [InlineData("", "[look]\nscheme = \"rose\"\nband = \"top\"\n")]
+    [InlineData("[lock]\nafter_minutes = 9", "[lock]\nafter_minutes = 9\n\n[look]\nscheme = \"rose\"\nband = \"top\"\n")]
+    [InlineData("[look]  # mine\n# scheme = \"sand\"\n\n[lock]\n", "[look]  # mine\nscheme = \"rose\"\nband = \"top\"\n# scheme = \"sand\"\n\n[lock]\n")]
+    [InlineData("look.scheme='sand' # warm\n[look]\nband=\"bottom\"\n", "look.scheme = \"rose\" # warm\n[look]\nband = \"top\"\n")]
+    public void A_setting_that_is_not_in_the_file_yet_gets_a_line(string text, string expected)
+        => Assert.Equal(expected, Saved(text, ("look.scheme", "rose"), ("look.band", "top")).ReplaceLineEndings("\n"));
+
+    /// <summary>People write all sorts of things. What is saved must be what is read back, and no other setting may move.</summary>
+    [Fact]
+    public void Whatever_the_file_looks_like_only_the_saved_setting_changes()
+    {
+        string[] lines =
+        [
+            "[look]", "  [ look ]   # colours", "[look", "[[look]]", "[lock]", "[sticks]", "[]", "", "# scheme = \"sand\"", "it's a \"note",
+            "scheme = \"ember\"   # warm", "scheme='mono'", "\tscheme   =   \"sand", "scheme = #2FA37C", "scheme = \"#2FA37C\"#green", "scheme", "= 3",
+            "look.scheme = \"rose\"", "\"scheme\" = \"rose\"", "list_side = \"right\"", "font_size = 99", "band = \"top\" # = up", "after_minutes = 9",
+            "extra_places = [\"a#b\", 'look.scheme = 1']",
+        ];
+        var random = new Random(1);
+        for (int round = 0; round < 150; round++)
+        {
+            var text = string.Join(random.Next(2) == 0 ? "\n" : "\r\n", random.GetItems(lines, random.Next(12)));
+            var before = Load(text);
+
+            var after = Load(Saved(text, ("look.scheme", "ocean"), ("look.font_size", 17)));
+
+            Assert.True(("ocean", 17) == (after.Scheme, after.FontSize), text);
+            string Rest(Settings s) => string.Join("\n", All(s).Split('\n').Where(l => !l.StartsWith("Scheme") && !l.StartsWith("FontSize")));
+            Assert.True(Rest(before) == Rest(after), text);
+        }
+    }
+
+    [Fact]
+    public void On_Linux_a_link_to_the_file_stays_a_link()
+    {
+        if (OperatingSystem.IsWindows()) return;   // there it takes an administrator to make one
+        var link = _file + ".link";
+        File.WriteAllText(_file, "");
+        File.CreateSymbolicLink(link, _file);
+        try
+        {
+            Settings.Save(link, ("look.scheme", "rose"));
+
+            Assert.Equal(_file, new FileInfo(link).LinkTarget);
+            Assert.Equal("rose", Settings.Load(_file).Scheme);
+        }
+        finally { File.Delete(link); }
     }
 
     [Theory]

@@ -49,6 +49,9 @@ public sealed class Settings
     /// <summary>Which side of the vault window the list of credentials is on: "left" or "right".</summary>
     public string ListSide { get; private set; } = "left";
 
+    /// <summary>The rows of that list: "roomy" or "compact".</summary>
+    public string Rows { get; private set; } = "roomy";
+
     /// <summary>Windows: the state band above the list ("top") or below it ("bottom"). In the Linux app it is always at the top.</summary>
     public string Band { get; private set; } = "bottom";
 
@@ -112,6 +115,7 @@ public sealed class Settings
         FontSize = Number(values, "look.font_size", FontSize, 9, 32);
         Backend = Choice(values, "look.backend", Backend, ["auto", "wayland", "x11"]);
         ListSide = Choice(values, "look.list_side", ListSide, ["left", "right"]);
+        Rows = Choice(values, "look.rows", Rows, ["roomy", "compact"]);
         Band = Choice(values, "look.band", Band, ["top", "bottom"]);
         HideMemory = YesNo(values, "linux.hide_memory", HideMemory);
         BlockNetwork = YesNo(values, "linux.block_network", BlockNetwork);
@@ -202,9 +206,9 @@ public sealed class Settings
             var where = $"{file} line {i + 1}";
             if (line.Length == 0) continue;
 
-            if (line.StartsWith('[') && line.EndsWith(']') && !line.StartsWith("[["))
+            if (SectionIn(line) is { } name)
             {
-                section = line[1..^1].Trim();
+                section = name;
                 continue;
             }
 
@@ -215,13 +219,70 @@ public sealed class Settings
                 continue;
             }
 
-            var key = line[..eq].Trim();
-            var full = section.Length == 0 ? key : $"{section}.{key}";
+            var full = FullKey(section, line[..eq]);
             if (values.TryGetValue(full, out var earlier))
                 problems.Add($"{where}: {full} is set twice - this line wins over {earlier.Item2}.");
             values[full] = (line[(eq + 1)..].Trim(), where);
         }
     }
+
+    /// <summary>
+    /// Change settings in the file and leave everything else in it alone, comments too. One that is not in
+    /// there yet goes right under its [section], and a section that is not there goes at the end.
+    /// </summary>
+    /// <param name="changes">The key as --set has it, and its new value: a text or a whole number.</param>
+    public static void Save(string path, params (string Key, object Value)[] changes)
+    {
+        bool exists = File.Exists(path);
+        // Linux people keep such files as links into a folder of their own. The link stays a link.
+        if (exists) path = File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
+        var text = exists ? File.ReadAllText(path) : "";
+        var lines = exists ? File.ReadAllLines(path).ToList() : [];
+
+        foreach (var (key, value) in Enumerable.Reverse(changes))   // each goes above the one before it
+        {
+            var raw = value is string ? $"\"{value}\"" : $"{value}";
+            var home = key[..key.IndexOf('.')];
+            var section = "";
+            int homeLine = -1;
+            bool found = false;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                var line = WithoutComment(lines[i]);
+                if (SectionIn(line.Trim()) is { } name)
+                {
+                    section = name;
+                    if (section == home) homeLine = i;
+                }
+                else if (line.IndexOf('=') is > 0 and var eq && FullKey(section, line[..eq]) == key)
+                {
+                    found = true;
+                    var changed = $"{line[..eq].TrimEnd()} = {raw}";
+                    // The comment behind it stays where it was, if the new value leaves room for that.
+                    lines[i] = line.Length == lines[i].Length ? changed : $"{changed} ".PadRight(line.Length) + lines[i][line.Length..];
+                }
+            }
+            if (found) continue;
+
+            if (homeLine < 0)
+            {
+                if (lines.Count > 0) lines.Add("");
+                homeLine = lines.Count;
+                lines.Add($"[{home}]");
+            }
+            lines.Insert(homeLine + 1, $"{key[(home.Length + 1)..]} = {raw}");
+        }
+
+        var newLine = text.Contains("\r\n") ? "\r\n" : text.Contains('\n') ? "\n" : Environment.NewLine;
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        Usb.VaultStorage.WriteFileSafely(path, Encoding.UTF8.GetBytes(string.Join(newLine, lines) + newLine));
+    }
+
+    /// <summary>The name in a line like [name], or null.</summary>
+    private static string? SectionIn(string line)
+        => line.StartsWith('[') && line.EndsWith(']') && !line.StartsWith("[[") ? line[1..^1].Trim() : null;
+
+    private static string FullKey(string section, string key) => section.Length == 0 ? key.Trim() : $"{section}.{key.Trim()}";
 
     /// <summary>
     /// "text" with \" \\ \n \t, or 'text' taken exactly as written. Null when it is neither - including
@@ -315,6 +376,7 @@ public sealed class Settings
                                       # seeing its window and your keys - unless a screen reader is on, which can
                                       # only read X11 windows. "wayland" or "x11" to choose yourself.
         list_side = "left"            # the list of credentials on the "left" or the "right" of the vault window
+        rows = "roomy"                # the rows of that list: "roomy", or "compact" to see more of them at once
         band = "bottom"               # Windows only: the status bar at the "bottom" of the vault window, or the "top"
 
         [linux]
