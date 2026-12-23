@@ -39,10 +39,14 @@ public partial class App : Application
         // Versions before 1.0.2 kept this PC's files in AppData. See MachineStore.DefaultFolder.
         PassVault.Core.Machine.MachineStore.MoveFromOldPlace();
 
-        // After the move: config.toml sits in this PC's folder. What is wrong in it is said on the
-        // unlock screen, as the Linux app does - see UnlockWindow.OnLoaded.
+        // After the move: config.toml and the licence sit in this PC's folder. What is wrong is said on
+        // the unlock screen, as the Linux app does - see UnlockWindow.OnLoaded.
         Settings = Settings.Load();
-        Paint(Look.For(Settings.Scheme));
+
+        // First, which settings count here. On its own "clear_after_seconds = 2 ... Using 5." was not
+        // true: this app always clears the clipboard after 20 seconds.
+        if (Settings.Problems.Count > 0) Settings.Problems.Insert(0, "this app uses only look.scheme, look.list_side and look.band so far.");
+        Paint(Settings.Colours(PassVault.Core.Machine.MachineStore.DefaultFolder));
         base.OnStartup(e);
     }
 
