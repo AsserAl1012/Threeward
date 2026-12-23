@@ -21,8 +21,8 @@ everyone. I read everything, but I cannot promise a personal reply.
 
 ## Known problems
 
-These are in version 1.2.2, the newest you can download, with the latest one first. *Fixed in 1.3.0*
-means the next version puts it right. That one is not out yet.
+These are in version 1.2.2, the newest you can download. *Fixed in 1.3.0* means the next version puts
+it right. That one is not out yet.
 
 - **Windows: three small things can hardly be seen.** The label that appears when you point at an
   icon, the key names in the right-click menu (like Ctrl+C), and the dotted line that shows which
@@ -52,34 +52,49 @@ Threeward shows a message that is not here? The manual explains
 ### I lost my stick, or it broke
 
 Your passwords are not gone: each PC you set up keeps a spare copy, and your **12 words** open it.
-Take another USB stick, open Threeward and press **Stick lost, stolen or broken?** at the bottom. Do
-**not** press **Set up this stick**: that starts a new, empty vault. Nobody can open the old stick
-without your PC and your PIN, or your 12 words.
+Take another USB stick and go to the PC you used **last**: its copy is the newest. Open Threeward
+there (on Linux, the window app) and press **Stick lost, stolen or broken?** at the bottom. Do **not**
+press **Set up this stick**: that starts a new, empty vault. Nobody can open the old stick without
+your PC and your PIN, or your 12 words.
 
-[Step by step, in the manual](MANUAL.md#i-lost-my-stick--it-broke--it-was-stolen). If the PC is gone
-too, you need [a backup file](MANUAL.md#backing-up) and your 12 words.
+At the end you get **new** 12 words. Write them down: the old ones do not open the new stick.
+[Step by step, in the manual](MANUAL.md#i-lost-my-stick--it-broke--it-was-stolen)
+
+If no PC you set up is left, you need [a backup file](MANUAL.md#backing-up) and the 12 words you had
+when you made it.
 
 ### I set up a new stick, and now my vault is empty
 
-Your old passwords are still on this PC. Threeward put your old vault aside when it made the new one.
+**Do you still have the old stick?** Your passwords are on it. Plug in only that one, press **Use my
+12 words instead** and type your **old** 12 words, the ones from before. (Your PIN does not open it
+any more: Threeward says "That is not your stick".)
 
-1. Take one more stick. Any will do: Threeward leaves what is on it alone. Unplug the others.
+**Is the old stick gone?** If this PC was set up for it, your old passwords are still here: Threeward
+put them aside when it made the new vault. If not, go to a PC that was. (If the new stick was never
+set up on that PC, do [I lost my stick](#i-lost-my-stick-or-it-broke) there instead.)
+
+1. Take one more stick, not the new one. The files on it stay as they are. Unplug the others.
 2. Open Threeward and press **Stick lost, stolen or broken?**, then **Use a backup file instead**.
 3. A window opens to pick a file. Click the bar at its top, paste `%USERPROFILE%\PassVault` there and
-   press Enter. (On Linux, go to `~/.local/share/threeward`.) Pick the file whose name starts with
-   `vault-`.
-4. Type your **old** 12 words, the ones from before, and follow the steps.
+   press Enter. (On Linux, type `/home/YOU/.local/share/threeward` there instead, with your own user
+   name for YOU.) Pick the file whose name starts with `vault-`. If there is more than one, and your
+   words do not open the first, close the window and start again with the next one.
+4. Type your **old** 12 words, the ones from before, and follow the steps. If Threeward warns that the
+   file is older, go on: it compares the file with your new vault, which stays as it is.
 
 ### I forgot my PIN
 
 Press **Use my 12 words instead** and type them in. Your vault opens, and it will every time.
 
-To get a **new** PIN, press **Stick lost, stolen or broken?** and choose the same stick again. You
-pick a new PIN, and you get **new** 12 words too. Write them down, because the old ones stop working.
-Any other PC you use asks for the new words once.
+To get a **new** PIN, press **Lock**, then **Stick lost, stolen or broken?** at the bottom, and
+choose the same stick again. You pick a new PIN, and you get **new** 12 words too. Write them down:
+the old ones no longer open your stick. Then open your vault, press **Back up** and save a new
+[backup](MANUAL.md#backing-up), because a backup file from before still needs the old words. Any other
+PC you use asks for the new words once.
 
-On Linux there is a shorter way, and it keeps your words. Type `threeward forget` in a terminal, then
-set this PC up again with your 12 words and a new PIN.
+On Linux there is a shorter way, and it keeps your words. First check that your 12 words open your
+vault. Then type `threeward forget` in a terminal, and set this PC up again with the same 12 words and
+a new PIN.
 
 [In the manual](MANUAL.md#i-forgot-my-pin)
 
@@ -91,16 +106,26 @@ you do not remember the PIN, see [I forgot my PIN](#i-forgot-my-pin).
 
 [In the manual](MANUAL.md#if-you-type-the-pin-wrong)
 
+### It says my 12 words do not open this vault
+
+They are real words, but not the ones for this vault. You get new words each time you set up a stick,
+and each time you finish **Stick lost, stolen or broken?**. A stick needs the newest words you got for
+it. A backup file needs the words you had when you made it. Try every set you have written down.
+Nothing is deleted, and you can try as often as you like.
+
 ### I lost my 12 words
 
 Nobody can show them to you again, not even me. With your stick, this PC and your PIN you can still
 get in. But if you lose one of those three as well, your passwords are gone for good. So do this now:
 
-1. Open your vault and write down every password in it. On Linux,
-   `threeward list /media/you/STICK` shows them all at once.
+1. Open your vault and write down **everything** in it: names, user names, emails, passwords and
+   notes. (If you brought your passwords in from another program, its two-factor secrets are in the
+   notes.) On Linux, `threeward find` shows where your stick is. Put that place between the quotes in
+   `threeward list "/media/you/STICK"`, and it shows everything at once.
 2. Unplug your stick, plug in another one and press **Set up this stick**. You get a new, empty vault
-   and **new** 12 words. Write those on paper.
-3. Put your passwords into the new vault.
+   and **new** 12 words. Write those on paper, and keep them.
+3. Put everything into the new vault. Then destroy the paper with your passwords on it. If you used the
+   terminal, close its window.
 
 Keep to that order. Once this PC is set up for the new stick, only the lost words open the old one.
 
@@ -108,8 +133,13 @@ Keep to that order. Once this PC is set up for the new stick, only the lost word
 
 ### I have a new PC, or Windows was installed again
 
-Your vault is on your stick, so nothing is lost. Install Threeward, plug the stick in and type your
-**12 words** once. Then choose a PIN for this PC. It can be a new one.
+Your vault is on your stick. Install Threeward, plug the stick in and type your **12 words** once.
+Then choose a PIN for this PC. It can be a new one.
+
+**On a new PC, or after Windows or Linux is installed again, only the 12 words open your vault.** So
+before you give the old PC away or install Windows again, check on the old one that your words open
+your vault (press **Use my 12 words instead**). If they do not, do
+[I lost my 12 words](#i-lost-my-12-words) first.
 
 In the manual: [a second PC](MANUAL.md#using-a-second-pc), and
 [Windows or Linux installed again](MANUAL.md#i-reinstalled-windows-or-linux--replaced-the-motherboard--cleared-the-chip)
@@ -129,7 +159,8 @@ The setup file is not signed yet, so Windows does not know who made it, and says
 your PC**. If you downloaded it from
 [the releases page](https://github.com/AsserAl1012/Threeward/releases/latest), press **More info**,
 then **Run anyway**. Smart App Control, which some Windows 11 PCs have on, blocks the file completely,
-and it makes no exception for one program. A Microsoft Store version is planned.
+and it makes no exception for one program. On such a PC you cannot install Threeward yet. A Microsoft
+Store version is planned.
 
 If your antivirus complains, do not switch it off. Check that your file is the one I published. In
 File Explorer, open the folder the file is in, type `powershell` into the bar at the top and press
@@ -147,9 +178,12 @@ have and what it says.
 
 ### The window is black when I share my screen
 
-That is on purpose. It keeps your passwords out of calls, recordings and screenshots. To let others
-see the window, close Threeward and open **Threeward (screen sharing allowed)** from the Start menu.
-Some screen magnifiers, and someone who helps you from far away, need that one as well.
+On Windows, that is on purpose. It keeps your passwords out of calls, recordings and screenshots. To
+let others see the window, close Threeward and open **Threeward (screen sharing allowed)** from the
+Start menu. Some screen magnifiers, and someone who helps you from far away, need that one as well.
+Whoever watches then sees every password you show, so do it only with somebody you trust.
+
+On Linux nothing is hidden. If you have made a password visible, hide it before you share your screen.
 
 [In the manual](MANUAL.md#screenshots-and-screen-sharing)
 

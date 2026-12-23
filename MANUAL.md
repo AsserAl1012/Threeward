@@ -707,8 +707,8 @@ unless you switch them off. What each one does, and what it does not do, is in
 Press **Back up** (top right, once the vault is open) and save the file somewhere. In the
 terminal: `threeward backup /media/you/STICK ~/Documents`.
 
-That file **plus your 12 words** is a complete recovery. You do not need your stick or your
-PC — just those two things.
+That file **plus the 12 words you had when you made it** is a complete recovery. You do not need
+your stick or your PC — just those two things.
 
 **It is safe to put in OneDrive, Google Drive or Dropbox.** It is encrypted, and it does not
 contain the USB secret, so a cloud breach gets a cloud provider nothing but noise.
@@ -802,13 +802,15 @@ the unlock screen.
 It walks you through five steps:
 
 1. **Where your credentials come from** — your stick if it is here, otherwise the spare copy
-   on this PC, or a backup file you point it at. It picks whichever is newest.
+   on this PC, or a backup file you point it at. It picks whichever is newest. If the stick is gone
+   and you use more than one PC, do this on the one you used last: its spare copy is the newest.
 2. **Your current 12 words**
 3. **Which stick to use from now on** — plug in a new one and pick it
 4. **A PIN for this PC**
 5. **Done** — you get **new** 12 words, and a list of every password that was on the old stick
 
-**Write the new 12 words down. The old ones stop working.**
+**Write the new 12 words down. The old ones no longer open your stick.** Then open your vault, press
+**Back up** and save a new backup: a backup file from before still needs the old words.
 
 The old stick becomes a dead key the moment this finishes, even if somebody else has it.
 
