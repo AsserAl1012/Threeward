@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using PassVault.Core.Config;
@@ -55,33 +54,29 @@ public partial class App : Application
     /// <param name="look">Null for the default look, which is what App.xaml has.</param>
     private void Paint(Look? look)
     {
+        Scheme = look;
         if (look is not null)
-        {
-            Dark = look.Dark;
             foreach (var colour in typeof(Look).GetProperties())
                 if (colour.GetValue(look) is Rgb c) Resources[colour.Name + "Color"] = Color.FromRgb(c.R, c.G, c.B);
-        }
+
+        // Windows lays 40% of the accent over selected text, letters and all. In "mono" that is white over white letters
+        // on grey, and left 3.65:1.
+        Resources["SelectionOpacity"] = look is null ? 0.4 : 0.3;
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Styles.xaml", UriKind.Relative) });
-        if (look is null) return;
 
-        // What Windows draws itself does not know that a window can be dark. The default look has both of the
-        // faults below, and is left exactly as it was.
-        //
-        // Tooltips and right-click menus are pale, and our text colour reaches into them: white on white. A
-        // text box makes its menu itself, from a class no style can name, so that one is caught as it opens.
-        Resources[typeof(ToolTip)] = Resources["SchemeTip"];
+        // A text box makes its right-click menu itself, from a class no style can name. So it is caught as it opens.
         EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler(
-            (menu, _) => ((ContextMenu)menu).Template = (ControlTemplate)Resources["SchemeMenu"]));
+            (menu, _) => ((ContextMenu)menu).Template = (ControlTemplate)Resources["RightClickMenu"]));
 
-        // The dotted line round whatever the keyboard is on is black, so in the dark it was not there. A button
-        // gets a ring instead, and everything else a line in the text's colour.
-        EventManager.RegisterClassHandler(typeof(Button), UIElement.PreviewGotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(
-            (button, _) => ((Button)button).FocusVisualStyle = (Style)Resources["SchemeFocus"]));
-        Resources[SystemColors.ControlTextBrushKey] = Resources["Text"];
+        // The list of sticks in the recovery window. The default look keeps the rows Windows draws.
+        if (look is not null) Resources[typeof(ListBoxItem)] = Resources["SchemeRow"];
     }
 
+    /// <summary>The colours the app was painted with. Null for the default look.</summary>
+    internal static Look? Scheme { get; private set; }
+
     /// <summary>Whether the windows are dark - for the title bar, and for the letters in SiteMark.</summary>
-    internal static bool Dark { get; private set; } = true;
+    internal static bool Dark => Scheme?.Dark ?? true;
 
     /// <summary>config.toml, read once as the app starts. For now this app uses only look.scheme, look.list_side and look.band.</summary>
     internal static Settings Settings { get; private set; } = Settings.Load("");

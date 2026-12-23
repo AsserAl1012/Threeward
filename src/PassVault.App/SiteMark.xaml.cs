@@ -97,7 +97,9 @@ public partial class SiteMark : UserControl
         // ("b1oeurs" is one) made Math.Abs throw - while typing the name, and then on every
         // unlock once it was saved, so the vault could not be opened in the app at all. As a
         // long every other name keeps exactly the colour it had.
-        return Ink(Rgb.FromHsl(Math.Abs((long)hash) % 360, 0.52, App.Dark ? 0.66 : 0.36));
+        //
+        // A scheme whose accent is a grey gets grey letters. A light one gets darker ones: yellow was 3.5:1 on its tile.
+        return Ink(Rgb.FromHsl(Math.Abs((long)hash) % 360, App.Scheme is { Accent.Hue: null } ? 0 : 0.52, App.Dark ? 0.66 : 0.31));
     }
 
     private static SolidColorBrush Ink(Rgb c) => new(Color.FromRgb(c.R, c.G, c.B));

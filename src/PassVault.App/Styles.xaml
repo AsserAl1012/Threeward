@@ -8,6 +8,7 @@
     <SolidColorBrush x:Key="Void"        Color="{StaticResource VoidColor}"/>
     <SolidColorBrush x:Key="Surface"     Color="{StaticResource SurfaceColor}"/>
     <SolidColorBrush x:Key="Raised"      Color="{StaticResource RaisedColor}"/>
+    <SolidColorBrush x:Key="Hover"       Color="{StaticResource HoverColor}"/>
     <SolidColorBrush x:Key="Active"      Color="{StaticResource ActiveColor}"/>
     <SolidColorBrush x:Key="Hairline"    Color="{StaticResource HairlineColor}"/>
     <SolidColorBrush x:Key="HairStrong"  Color="{StaticResource HairStrongColor}"/>
@@ -63,6 +64,12 @@
         <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        <Style.Triggers>
+            <!-- This style reaches the keys beside a line in a right-click menu, and a line that is off has to look it. -->
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="{StaticResource Disabled}"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style x:Key="Display" TargetType="TextBlock">
@@ -110,7 +117,19 @@
          label towards invisible and reads as a rendering bug rather than a state.
          ================================================================================ -->
 
+    <!-- Round the button the keyboard is on. Outside it, so that it shows round a filled one too. -->
+    <Style x:Key="FocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-4" RadiusX="5" RadiusY="5" Stroke="{StaticResource Accent}" StrokeThickness="2"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
@@ -475,6 +494,7 @@
         <Setter Property="BorderBrush" Value="{StaticResource Hairline}"/>
         <Setter Property="CaretBrush" Value="{StaticResource Accent}"/>
         <Setter Property="SelectionBrush" Value="{StaticResource Accent}"/>
+        <Setter Property="SelectionOpacity" Value="{StaticResource SelectionOpacity}"/>
         <Setter Property="Padding" Value="11,9"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="Template" Value="{StaticResource FieldTemplate}"/>
@@ -502,6 +522,7 @@
         <Setter Property="Foreground" Value="{StaticResource Text}"/>
         <Setter Property="CaretBrush" Value="{StaticResource Accent}"/>
         <Setter Property="SelectionBrush" Value="{StaticResource Accent}"/>
+        <Setter Property="SelectionOpacity" Value="{StaticResource SelectionOpacity}"/>
         <Setter Property="PasswordChar" Value="&#x25CF;"/>
         <Setter Property="Padding" Value="11,9"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
@@ -627,26 +648,44 @@
     </Style>
 
     <!-- ================================================================================
-         WITH A SCHEME ONLY - in place of what Windows draws itself. See App.Paint.
+         WHAT WINDOWS DRAWS ITSELF - it does not know that a window can be dark. Its tooltips and
+         right-click menus are pale, and our text colour reaches into both: a tooltip was white on
+         white, and so were the keys beside a menu's words.
          ================================================================================ -->
 
-    <Style x:Key="SchemeTip" TargetType="ToolTip">
+    <Style TargetType="ToolTip">
         <Setter Property="Background" Value="{StaticResource Raised}"/>
         <Setter Property="BorderBrush" Value="{StaticResource HairStrong}"/>
     </Style>
 
-    <ControlTemplate x:Key="SchemeMenu" TargetType="ContextMenu">
+    <!-- App.Paint puts this on the menu as it opens. -->
+    <ControlTemplate x:Key="RightClickMenu" TargetType="ContextMenu">
         <Border Background="{StaticResource Raised}" BorderBrush="{StaticResource HairStrong}" BorderThickness="1" Padding="2">
             <ItemsPresenter/>
         </Border>
     </ControlTemplate>
 
-    <!-- Round the button the keyboard is on. Outside it, so that it shows round a filled one too. -->
-    <Style x:Key="SchemeFocus">
-        <Setter Property="Control.Template">
+    <!-- The words in that menu, and the dotted line round a check box or a row the keyboard is on. Windows has both in
+         black. A button has a ring instead of the line: see FocusRing. -->
+    <SolidColorBrush x:Key="{x:Static SystemColors.MenuTextBrushKey}" Color="{StaticResource TextPrimaryColor}"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="{StaticResource TextPrimaryColor}"/>
+
+    <!-- With a scheme only: see App.Paint. Windows' picked row is a pale blue one, and the words on it were 3.4:1. -->
+    <Style x:Key="SchemeRow" TargetType="ListBoxItem">
+        <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate>
-                    <Rectangle Margin="-4" RadiusX="5" RadiusY="5" Stroke="{StaticResource Accent}" StrokeThickness="2"/>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Row" CornerRadius="3" Padding="5,2" Background="Transparent">
+                        <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="{StaticResource Hover}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="{StaticResource Active}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

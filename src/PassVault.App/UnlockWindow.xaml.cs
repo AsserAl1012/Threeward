@@ -567,7 +567,7 @@ public partial class UnlockWindow : Window
         => Say($"{Message.Text} {text}".Trim(), error: Message.Text.Length > 0 && ReferenceEquals(Message.Foreground, FindResource("Danger")));
 }
 
-/// <summary>Makes the window's title bar dark so it matches the app instead of glaring white. In a light scheme it stays light.</summary>
+/// <summary>Makes the window's title bar match the app instead of glaring white: dark, or the colour of a scheme's window.</summary>
 internal static class DarkTitleBar
 {
     [DllImport("dwmapi.dll")]
@@ -580,6 +580,12 @@ internal static class DarkTitleBar
             var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
             int on = App.Dark ? 1 : 0;
             DwmSetWindowAttribute(handle, 20, ref on, sizeof(int));   // DWMWA_USE_IMMERSIVE_DARK_MODE
+
+            // Windows' own bar is a grey, and over a coloured window it looks like another program's. Windows 10
+            // cannot do this: it only says no, and its bar stays as it was.
+            if (App.Scheme?.Void is not { } c) return;
+            int bar = c.R | c.G << 8 | c.B << 16;
+            DwmSetWindowAttribute(handle, 35, ref bar, sizeof(int));   // DWMWA_CAPTION_COLOR
         }
         catch (DllNotFoundException)
         {
