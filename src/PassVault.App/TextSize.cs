@@ -9,9 +9,9 @@ namespace PassVault.App;
 /// </summary>
 internal static class TextSize
 {
-    // The title bar and the edges of a window. They never grow.
-    private static double Across => SystemParameters.WindowNonClientFrameThickness.Left + SystemParameters.WindowNonClientFrameThickness.Right;
-    private static double Down => SystemParameters.WindowNonClientFrameThickness.Top + SystemParameters.WindowNonClientFrameThickness.Bottom;
+    // The title bar and the edges of a window. They never grow. Windows has 4 more on every side than WPF says.
+    private static double Across => SystemParameters.WindowNonClientFrameThickness.Left + SystemParameters.WindowNonClientFrameThickness.Right + 8;
+    private static double Down => SystemParameters.WindowNonClientFrameThickness.Top + SystemParameters.WindowNonClientFrameThickness.Bottom + 8;
 
     /// <summary>How many times bigger than it is drawn, for text of this size. Every window is drawn for 13.</summary>
     public static double Times(int size) => size / 13.0;
