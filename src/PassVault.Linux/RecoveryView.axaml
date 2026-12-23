@@ -5,7 +5,7 @@
         <Border DockPanel.Dock="Top" Padding="32,18" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
             <StackPanel>
                 <TextBlock x:Name="StepTitle" FontSize="13" FontWeight="SemiBold" Text="Replace your stick" />
-                <TextBlock x:Name="StepSub" FontSize="12" Opacity="0.7"
+                <TextBlock x:Name="StepSub" FontSize="12" Opacity="{DynamicResource FadeMore}"
                            Text="Stolen, lost or broken: all three end with a new stick and new keys." />
             </StackPanel>
         </Border>
@@ -19,7 +19,7 @@
                     <TextBlock Classes="Heading" Text="Where your credentials come from" />
                     <TextBlock Classes="Sub" Text="The newest copy this PC can reach: your stick if it is still here, otherwise the spare copy kept on this PC. Or a backup file." />
                     <TextBlock x:Name="SourceText" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock x:Name="SourceDetail" Opacity="0.7" TextWrapping="Wrap" Margin="0,2,0,8" />
+                    <TextBlock x:Name="SourceDetail" Opacity="{DynamicResource FadeMore}" TextWrapping="Wrap" Margin="0,2,0,8" />
                     <WrapPanel>
                         <Button x:Name="SourceNext" Classes="accent" Content="Use this" Click="OnSourceNext" />
                         <Button Content="Use a backup file instead" Click="OnPickBackupFile" />
@@ -43,7 +43,7 @@
                     <TextBlock Classes="Sub" Text="Plug in the stick you want to use from now on. Anything already on it is left alone - Threeward only uses its own folder. A stick holding a different Threeward vault is refused." />
                     <ListBox x:Name="DriveList" AutomationProperties.Name="Sticks" SelectionChanged="OnDriveChosen"
                              MaxHeight="200" Width="520" HorizontalAlignment="Left" />
-                    <TextBlock x:Name="NoDrives" Opacity="0.7" Text="No stick found yet - plug one in and it shows up here." />
+                    <TextBlock x:Name="NoDrives" Opacity="{DynamicResource FadeMore}" Text="No stick found yet - plug one in and it shows up here." />
                     <WrapPanel>
                         <Button x:Name="StickNext" Classes="accent" Content="Continue" IsEnabled="False" Click="OnStickNext" />
                         <Button Content="Cancel" Click="OnCancel" />

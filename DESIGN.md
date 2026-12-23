@@ -480,9 +480,9 @@ from the re-key check and the damaged PIN slot check.)
 
 One plain text file, `config.toml`, plus `--set key=value` on the command line for one run. The
 terminal app (on both systems) and the Linux window app read all of it. The Windows window app
-reads it once as it starts, and for now uses only `look.list_side` and `look.band`: there the
-clipboard always clears after 20 seconds and the other values are fixed. What is wrong in the file
-is said on the first screen of both window apps, once a run.
+reads it once as it starts, and for now uses only `look.scheme`, `look.list_side` and `look.band`:
+there the clipboard always clears after 20 seconds and the other values are fixed. What is wrong in
+the file is said on the first screen of both window apps, once a run.
 
 - **Where:** `~/.config/threeward/config.toml` on Linux; next to this PC's set-up on Windows
   (`%USERPROFILE%\PassVault\config.toml`); or wherever `PASSVAULT_CONFIG` says.
@@ -508,7 +508,8 @@ is said on the first screen of both window apps, once a run.
 | `pin.min_length` | 4 | 4 to 12 | The shortest PIN set-up accepts — it can only ask for longer |
 | `sticks.extra_places` | `[]` | list of folders | Folders to treat as a stick too, e.g. `["/mnt/usb"]` |
 | `chip.use` | `"auto"` | `"auto"`, `"off"` | `"off"` never uses the chip — weaker |
-| `look.theme` | `"system"` | `"system"`, `"dark"`, `"light"` | |
+| `look.scheme` | `"default"` | `"default"`, a scheme's name, `"#RRGGBB"`, `"light #RRGGBB"` | The colours of both window apps. The names and the colours are in `src/PassVault.Core/Config/Look.cs` |
+| `look.theme` | `"system"` | `"system"`, `"dark"`, `"light"` | The Linux window app, while `look.scheme` is `"default"` |
 | `look.font_size` | 13 | 9 to 32 | |
 | `look.backend` | `"auto"` | `"auto"`, `"wayland"`, `"x11"` | The Linux window app — see below |
 | `look.list_side` | `"left"` | `"left"`, `"right"` | Which side of the vault window the list is on. Both window apps |

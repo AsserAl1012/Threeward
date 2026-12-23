@@ -1,7 +1,7 @@
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using PassVault.Core.Config;
 
 namespace PassVault.App;
 
@@ -55,7 +55,7 @@ public partial class SiteMark : UserControl
         if (mark is not null)
         {
             Brand.Data = Geometry.Parse(mark.Path);
-            Brand.Fill = new SolidColorBrush(Readable(mark.Hex));
+            Brand.Fill = Readable(mark.Hex);
             Art.Visibility = Visibility.Visible;
             Letter.Text = "";
             return;
@@ -65,26 +65,20 @@ public partial class SiteMark : UserControl
 
         var token = SiteIcons.Token(site);
         Letter.Text = token.Length > 0 ? token[..1].ToUpperInvariant() : "?";
-        Letter.Foreground = new SolidColorBrush(FromToken(token));
+        Letter.Foreground = FromToken(token);
     }
 
     /// <summary>
     /// Plenty of brands are black or near-black - GitHub, Apple, X. Painted as-is they are
-    /// invisible on a dark tile, so anything too dark is lifted to a light neutral. Those
-    /// brands are monochrome anyway, so nothing recognisable is lost.
+    /// invisible on a dark tile, as the white ones and Snapchat's yellow are on a light one.
+    /// So a mark that would vanish is painted like the text. Those brands are monochrome
+    /// anyway, or known by their shape, so nothing recognisable is lost.
     /// </summary>
-    private static Color Readable(string hex)
+    private Brush Readable(string hex)
     {
-        var colour = (Color)ColorConverter.ConvertFromString("#" + hex);
-
-        double Channel(byte c)
-        {
-            var v = c / 255.0;
-            return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
-        }
-
-        var luminance = 0.2126 * Channel(colour.R) + 0.7152 * Channel(colour.G) + 0.0722 * Channel(colour.B);
-        return luminance < 0.10 ? Color.FromRgb(0xE8, 0xEA, 0xED) : colour;
+        var brand = Rgb.Parse("#" + hex)!.Value;
+        var tile = (Color)FindResource("RaisedColor");
+        return brand.Contrast(new Rgb(tile.R, tile.G, tile.B)) < 1.7 ? (Brush)FindResource("Text") : Ink(brand);
     }
 
     /// <summary>
@@ -92,9 +86,9 @@ public partial class SiteMark : UserControl
     /// lightness keep every letter mark at the same weight as its neighbours - only the hue
     /// moves, which is what makes them tellable apart without any one shouting.
     /// </summary>
-    private static Color FromToken(string token)
+    private Brush FromToken(string token)
     {
-        if (token.Length == 0) return Color.FromRgb(0x9A, 0xA1, 0xAB);
+        if (token.Length == 0) return (Brush)FindResource("Muted");
 
         int hash = 17;
         foreach (var c in token) hash = hash * 31 + c;
@@ -103,27 +97,10 @@ public partial class SiteMark : UserControl
         // ("b1oeurs" is one) made Math.Abs throw - while typing the name, and then on every
         // unlock once it was saved, so the vault could not be opened in the app at all. As a
         // long every other name keeps exactly the colour it had.
-        return FromHsl(Math.Abs((long)hash) % 360, 0.52, 0.66);
+        //
+        // A scheme whose accent is a grey gets grey letters. A light one gets darker ones: yellow was 3.5:1 on its tile.
+        return Ink(Rgb.FromHsl(Math.Abs((long)hash) % 360, App.Scheme is { Accent.Hue: null } ? 0 : 0.52, App.Dark ? 0.66 : 0.31));
     }
 
-    private static Color FromHsl(double hue, double saturation, double lightness)
-    {
-        double c = (1 - Math.Abs(2 * lightness - 1)) * saturation;
-        double x = c * (1 - Math.Abs(hue / 60.0 % 2 - 1));
-        double m = lightness - c / 2;
-
-        var (r, g, b) = hue switch
-        {
-            < 60 => (c, x, 0.0),
-            < 120 => (x, c, 0.0),
-            < 180 => (0.0, c, x),
-            < 240 => (0.0, x, c),
-            < 300 => (x, 0.0, c),
-            _ => (c, 0.0, x),
-        };
-
-        return Color.FromRgb(Byte(r + m), Byte(g + m), Byte(b + m));
-    }
-
-    private static byte Byte(double v) => (byte)Math.Clamp(Math.Round(v * 255), 0, 255);
+    private static SolidColorBrush Ink(Rgb c) => new(Color.FromRgb(c.R, c.G, c.B));
 }

@@ -4,6 +4,14 @@
              Name="Threeward"
              RequestedThemeVariant="Default">
     <!-- The name screen readers announce. Unset, they said "Avalonia Application". -->
+    <Application.Resources>
+        <!-- For errors: the one colour of our own. A look.scheme brings another, see App.Paint. -->
+        <SolidColorBrush x:Key="Bad" Color="#E5534B" />
+        <!-- The quieter texts are the main text, faded: this much of it is left. On a light look.scheme more is. -->
+        <x:Double x:Key="FadeSome">0.75</x:Double>
+        <x:Double x:Key="FadeMore">0.7</x:Double>
+        <x:Double x:Key="FadeMost">0.6</x:Double>
+    </Application.Resources>
     <Application.Styles>
         <Fluent2Theme />
 
@@ -14,12 +22,12 @@
             <Setter Property="Margin" Value="0,0,0,6" />
         </Style>
         <Style Selector="TextBlock.Sub">
-            <Setter Property="Opacity" Value="0.75" />
+            <Setter Property="Opacity" Value="{DynamicResource FadeSome}" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,0,0,12" />
         </Style>
         <Style Selector="TextBlock.Label">
-            <Setter Property="Opacity" Value="0.75" />
+            <Setter Property="Opacity" Value="{DynamicResource FadeSome}" />
             <Setter Property="Margin" Value="0,10,0,4" />
         </Style>
         <Style Selector="TextBlock.Message">
@@ -27,7 +35,7 @@
             <Setter Property="Margin" Value="0,12,0,0" />
         </Style>
         <Style Selector="TextBlock.Bad">
-            <Setter Property="Foreground" Value="#E5534B" />
+            <Setter Property="Foreground" Value="{DynamicResource Bad}" />
         </Style>
         <Style Selector="Button">
             <Setter Property="Margin" Value="0,8,8,0" />

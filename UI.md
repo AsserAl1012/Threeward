@@ -2,7 +2,11 @@
 
 Dark graphite, hairline edges, and one brass colour that appears **only** where something is
 live or where something commits. Nothing else on a Windows desktop looks quite like it, and
-almost all of it lives in one file — `src/PassVault.App/App.xaml`.
+almost all of it lives in two files in `src/PassVault.App`: the colours in `App.xaml`, and
+everything made from them in `Styles.xaml`.
+
+That is the default look. `look.scheme` swaps the colours and nothing else — see
+[Colour schemes](#colour-schemes).
 
 Threeward was called PassVault until version 1.0.2. The code keeps that name — namespaces,
 project folders (`src/PassVault.App` and the rest) and the brand files — so the paths here are
@@ -12,10 +16,11 @@ right as they are.
 
 This file is the **Windows app** (`src/PassVault.App`, WPF). Everything below is about it.
 
-The **Linux window app** (`src/PassVault.Linux`, Avalonia) does not use these tokens yet. It is
+The **Linux window app** (`src/PassVault.Linux`, Avalonia) does not have this look. It is
 plain Avalonia with its Fluent 2 theme: light or dark as the desktop is (or as `look.theme`
 says), text at `look.font_size`, and one window — the unlock screen, then the vault, then the
-unlock screen again on lock. Every box and button there has a spoken name for screen readers.
+unlock screen again on lock. Only with a `look.scheme` does it take its colours from the same
+place as the Windows app. Every box and button there has a spoken name for screen readers.
 Why it uses X11 when a screen reader is on is in [DESIGN.md](DESIGN.md#wayland-first-x11-for-screen-readers).
 
 The **terminal app** (`threeward` with nothing after it) is Terminal.Gui, all from the keyboard:
@@ -29,7 +34,7 @@ leave — it is Terminal.Gui's quit key, and pressed there it once closed the wh
 decoration and it is never a warning. Danger is red, success is green, everything else is grey.
 
 **Ink on brass is `#0E0F12`, never white.** White on brass is 2.29:1 — unreadable. Near-black on
-brass is 8.38:1.
+brass is 8.38:1. (A scheme picks near-black or white, whichever reads better on its own accent.)
 
 **Nothing overshoots.** No BackEase, no ElasticEase, no BounceEase, anywhere. Travel never
 exceeds 10px. Text is never scaled — WPF scaled text goes blurry.
@@ -37,6 +42,12 @@ exceeds 10px. Text is never scaled — WPF scaled text goes blurry.
 **Colours are declared as `<Color>` first, brushes derived from them.** A brush handed out by
 StaticResource is shared and frozen; animating it throws *"Cannot animate on an immutable object
 instance"*. Templates that animate a colour mint their own brush from the Color.
+
+**Nothing but colours goes in `App.xaml`.** A style takes its colours once, as it is read, and keeps
+them. So `App.Paint` puts the scheme's colours in place first and only then loads `Styles.xaml`. It
+was tried the other way round, with colour and styles in one file: the band and the pins followed
+the scheme, while Save, the picked row and every background stayed as they were. A test fails if a
+style or a brush finds its way back into `App.xaml`.
 
 **Animate Opacity, a brush's Color, and RenderTransform. Never Width, Height, Margin or
 BorderThickness** — those force a full measure-and-arrange pass every frame. Where a border
@@ -49,20 +60,77 @@ invisible and reads as a rendering bug rather than a state.
 
 | Token | Hex | Used for |
 |---|---|---|
-| Void | `#0E0F12` | window background; ink on brass |
+| Void | `#0E0F12` | window background |
 | Surface | `#15171B` | panels, list, detail pane |
 | Raised | `#1C1F24` | inputs, buttons, top bar |
-| Active | `#23272E` | hover, selected row |
+| Hover | `#1C1F24` | a row under the mouse |
+| Active | `#23272E` | the picked row, a button under the mouse |
 | Press | `#121419` | a button being pressed |
 | Hairline | `#2A2E35` | every resting 1px border |
 | Bevel | `#3E444D` | 1px top-edge highlight |
 | Accent | `#D8A249` | live, or commits |
+| InkOnAccent | `#0E0F12` | the label on a brass button |
 | Danger | `#EC6A60` | errors |
 | Success | `#4FB286` | stick connected, saved |
 
 Text contrast, worst case (on Active `#23272E`): primary `#E8EAED` 12.4:1, secondary `#9AA1AB`
 5.8:1, accent 6.6:1, danger 4.9:1, success 5.7:1 — all pass AA. Disabled `#5D646E` is 2.5:1 and
 deliberately fails; WCAG exempts inactive controls, and anything darker stops reading as "off".
+
+## Colour schemes
+
+The table above is the default look, and `App.xaml` is where it lives. Every other `look.scheme` is
+worked out in `src/PassVault.Core/Config/Look.cs`, which both window apps use. The names and what
+they look like are in [MANUAL.md](MANUAL.md#colours).
+
+**A scheme is five colours** — background, text, accent, danger, success — in one line of
+`Look.Schemes`. One function works out the other eighteen from them, in the same steps the default
+look takes from Void towards its text. Four things do not follow the default look:
+
+- **On a light background, panels go towards white**, not towards the text. A step darker looks dirty
+  there, not raised. A row under the mouse does go a step darker, because Raised hardly shows on a
+  panel that is nearly white itself.
+- **Black with white text gets strong lines** — that is `contrast`. Whoever picks it needs to see
+  where a box ends, not only what is in it.
+- **Not every accent can do what brass does**: lighter under the mouse, darker when pressed. A very
+  bright one, or one with a white label, goes darker and then darker still. One that is nearly black
+  goes lighter and then lighter still.
+- **A colour of the user's own** (`"#2FA37C"`, `"light #C2456B"`) becomes the accent, with a breath
+  of it in the background and the text. If it is itself a red or a green, danger or success moves
+  round the colour wheel, away from it: a red Save beside a red Delete is asking for the wrong click.
+  Success moves 35 degrees and danger 30. Five more, and danger would be nearly the brass of the
+  default look.
+
+**It can be read because the code sees to it, not because somebody looked.** These hold on Void,
+Surface, Raised, Hover, Active and all four washes of the band:
+
+| | At least |
+|---|---|
+| Text | 7:1 |
+| Secondary text | 4.5:1 |
+| Accent, danger, success — they are all used as text | 4.5:1 |
+| The label on an accent button, also under the mouse and pressed | 4.5:1 |
+| Disabled text — dimmer on purpose, but still there | 2.5:1, in `contrast` 4.5:1 |
+
+A colour that falls short is made lighter or darker until it passes, and no further.
+`LookTests` checks this for every scheme, for 2,640 colours somebody could type, and for the default
+look too. It also checks that a row and a button change under the mouse, and again when picked or
+pressed.
+
+**To add a scheme**, add its line to `Look.Schemes` and its name to `Settings.Template` and the
+manual, run the tests, and then look at it — the tests say it can be read, not that it is beautiful.
+
+**The rest that has to follow a scheme**, on Windows: the title bar gets the window's own colour, so
+that the two are one (Windows 10 cannot do that: there it is only dark or light, as the scheme is).
+Logos and letter marks change with the tile behind them (below). Selected text has 30% of the accent
+over it — at Windows' own 40%, the letters in `mono` were down to 3.65:1. And the list of sticks in the
+recovery window has rows of ours. The default look keeps what it had: Windows' own dark title bar, the
+40%, and Windows' rows in that list.
+
+**Three things Windows draws as if every window were light**: tooltips, the right-click menu of a text
+box, and the dotted line round whatever the keyboard is on. They have our colours in every look, the
+default one too. A button gets a 2px ring in the accent instead of the line — outside it, so that it
+shows round a filled one too.
 
 ## Type
 
@@ -124,6 +192,14 @@ Seven named entries. Anything not on this list does not animate.
 - [x] **The 12 words, read aloud.** A screen reader announces each word in the lists as
       *"Word 1 of 12: half"*. Shown as plain anonymous objects, it read out
       *"{ Number = 1, Word = half }"* (checked with UI Automation, which Narrator and NVDA use).
+- [x] **Scroll bars** — a thin thumb in the disabled grey, brighter under the mouse, no arrows and no
+      track. Windows' own are white, and beside a long list one of them was the brightest thing in a
+      dark window. Only the drawing is ours: the wheel, the keys, dragging and a click above or below
+      the thumb are WPF's. The thumb is never shorter than 30px, however long the list.
+- [x] **Tooltips, the right-click menu, and a ring round the button the keyboard is on.** Windows
+      draws them for a light window: a tooltip was near-white on white, and round the button there was
+      a black dotted line on black.
+- [x] **Colour schemes** — see above.
 
 ## Site icons, and why they are bundled
 
@@ -136,11 +212,15 @@ request at a time. That is your vault's contents leaking out in plain sight. Bun
 about 40KB of path data, works offline and instantly, and leaks nothing.
 
 Anything without bundled artwork still gets a mark: the first letter on a hue derived from a
-hash of the name, so the same site always looks the same. Saturation and lightness are fixed,
-so only the hue moves — the marks are tellable apart without any one shouting.
+hash of the name, so the same site always looks the same. Saturation and lightness are fixed —
+one lightness for dark schemes, a darker one for light — so only the hue moves, and the marks are
+tellable apart without any one shouting. In a scheme whose accent is a grey, as in `mono`, the
+letters are grey too.
 
-Brands that are black or near-black (GitHub, Apple, X, Steam) are lifted to a light neutral,
-because painted as-is they are invisible on a dark tile. Those marks are monochrome anyway.
+A logo that would vanish on its tile (under 1.7:1) is painted like the text instead. On a dark
+tile those are the black ones — GitHub, Apple, X, Steam — and two very dark blues, PayPal and
+Samsung. On a light tile they are the white ones and Snapchat's yellow. Every other brand keeps
+its own colour on both.
 
 ## Still to do
 
@@ -152,3 +232,5 @@ because painted as-is they are invisible on a dark tile. Those marks are monochr
 3. **Window open.** Root grid fading in over Settle with a 10px lift, started on
    `ContentRendered` rather than `Loaded` so the first frame is already composed. Never animate
    `Window.Opacity` — Win32 promotes it to a layered window, which flickers and degrades text.
+4. **The check boxes** still have Windows' own colours, a white box, in every look. So has the list of
+   sticks in the recovery window, but only in the default look: its picked row is a pale blue.

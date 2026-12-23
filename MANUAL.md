@@ -237,7 +237,8 @@ Nothing is deleted. Ever.
 
 The band counts down — `locks in 4:12` — so it never surprises you. In the Windows app it is at
 the bottom, unless you [move it to the top](#where-the-list-and-the-band-are), and turns brass in
-the last minute; in the Linux window app it is at the top.
+the last minute (with [other colours](#colours), their main one); in the Linux window app it is at
+the top.
 
 It also locks:
 
@@ -532,9 +533,10 @@ Your settings are in one plain text file. You do not need it — without it, eve
 values below.
 
 - **On Linux:** `~/.config/threeward/config.toml`. Both Linux programs read all of it.
-- **On Windows:** `%USERPROFILE%\PassVault\config.toml`. **For now the Windows app uses only two of
-  the settings**, `look.list_side` and `look.band` — see
-  [Where the list and the band are](#where-the-list-and-the-band-are). The others change nothing
+- **On Windows:** `%USERPROFILE%\PassVault\config.toml` — see
+  [Making the file on Windows](#making-the-file-on-windows). **For now the Windows app uses only
+  three of the settings**: `look.scheme`, the [colours](#colours), and `look.list_side` and
+  `look.band`, [where things are](#where-the-list-and-the-band-are). The others change nothing
   there yet: the clipboard always clears after 20 seconds, and it always locks after 5 minutes.
 
 In the terminal app:
@@ -573,13 +575,69 @@ theme = "dark"
 | `pin.min_length` | `4` | 4 to 12 | The shortest PIN set-up accepts |
 | `sticks.extra_places` | `[]` | a list of folders | Folders to treat as a stick too, for example `["/mnt/usb"]` |
 | `chip.use` | `"auto"` | `"auto"`, `"off"` | `"auto"`: this PC's TPM chip checks your PIN when there is one. `"off"`: never use it — your secret is then only as safe as your files |
-| `look.theme` | `"system"` | `"system"`, `"dark"`, `"light"` | Colours of the window app. `"system"` follows your desktop |
+| `look.scheme` | `"default"` | a name, or a colour of your own | The colours of the window apps, on Windows and on Linux — see [Colours](#colours) |
+| `look.theme` | `"system"` | `"system"`, `"dark"`, `"light"` | Linux only, while `look.scheme` is `"default"`: a dark or a light window. `"system"` follows your desktop |
 | `look.font_size` | `13` | 9 to 32 | Text size in the window app |
 | `look.backend` | `"auto"` | `"auto"`, `"wayland"`, `"x11"` | How the window app draws its window — see below |
 | `look.list_side` | `"left"` | `"left"`, `"right"` | Which side of the window your list of credentials is on — see below |
 | `look.band` | `"bottom"` | `"top"`, `"bottom"` | Windows only: where the band is — see below |
 | `linux.hide_memory` | `true` | `true`, `false` | Keep your other programs out of Threeward's memory — see below |
 | `linux.block_network` | `true` | `true`, `false` | Stop Threeward opening network connections — see below |
+
+### Colours
+
+`look.scheme` changes the colours of the window apps, on Windows and on Linux, and nothing else. The
+terminal app stays as it is.
+
+| `look.scheme` | What it looks like |
+|---|---|
+| `"default"` | The normal look: graphite and brass on Windows, your desktop's own light or dark style on Linux |
+| `"paper"` | Light. Warm paper, with dark brass |
+| `"contrast"` | Black, white and strong yellow, with a clear line round every box. The easiest to read |
+| `"midnight"` | Deep navy, with soft blue |
+| `"forest"` | A green that is nearly black, with the gold of lichen |
+| `"rose"` | Dark plum, with pink |
+| `"ocean"` | Dark teal, with aqua |
+| `"lavender"` | Light. Pale lilac, with violet |
+| `"sand"` | Light. Desert sand, with burnt orange |
+| `"ember"` | Warm black, with orange |
+| `"mono"` | Only greys — except red for danger and green for all is well |
+
+So for midnight, the file needs only this:
+
+```toml
+[look]
+scheme = "midnight"
+```
+
+**Or type one colour you like, and Threeward makes the rest from it.** Write it the way web pages
+do: a `#` and six characters, which any paint program or colour picker will give you. The window is
+then dark. Put `light` in front for a light one:
+
+```toml
+[look]
+scheme = "#2FA37C"
+```
+
+```toml
+[look]
+scheme = "light #C2456B"
+```
+
+The first is a dark window made from a green, the second a light one made from a rose red.
+
+Good to know:
+
+- **Keep the quotes.** Without them the `#` starts a comment, and Threeward never sees your colour.
+- **You can always read it.** Threeward works out how well every text stands out from what is behind
+  it. If your colour is too dark or too pale to be read, it is made lighter or darker, just enough —
+  so it may not come out exactly as you typed it.
+- **Red means danger and green means all is well**, in every scheme. If your own colour is a red or a
+  green itself, that one moves aside — danger turns orange, say — so that **Save** and **Delete**
+  never look alike.
+- **On Linux**, `look.theme` counts only with `"default"`. Every other scheme is dark or light
+  itself. And you can try one without touching the file: `threeward-gui --set look.scheme=ember`
+- **To go back**, set it to `"default"` or delete the line.
 
 ### Where the list and the band are
 
@@ -601,10 +659,21 @@ list_side = "right"
 band = "top"
 ```
 
-**To make the file on Windows:** open Notepad, paste those three lines, and choose **Save as**. Go to
-`%USERPROFILE%\PassVault`, set **Save as type** to **All files**, and name it `config.toml`. Left on
-*Text documents*, Notepad calls it `config.toml.txt`, and Threeward does not find it. Then close
-Threeward and open it again.
+### Making the file on Windows
+
+Open Notepad and type the settings you want, `[look]` first. This is one with everything the Windows
+app uses so far:
+
+```toml
+[look]
+scheme = "midnight"
+list_side = "right"
+band = "top"
+```
+
+Choose **Save as**. Go to `%USERPROFILE%\PassVault`, set **Save as type** to **All files**, and name
+it `config.toml`. Left on *Text documents*, Notepad calls it `config.toml.txt`, and Threeward does
+not find it. Then close Threeward and open it again.
 
 ### The settings that are only for Linux
 

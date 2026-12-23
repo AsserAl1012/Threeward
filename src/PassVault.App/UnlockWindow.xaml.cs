@@ -61,7 +61,7 @@ public partial class UnlockWindow : Window
 
             // First, which settings count here. On its own "clear_after_seconds = 2 ... Using 5." was
             // not true: this app always clears the clipboard after 20 seconds.
-            SayMore("Settings: this app uses only look.list_side and look.band so far. " + string.Join(" ", App.Settings.Problems));
+            SayMore("Settings: this app uses only look.scheme, look.list_side and look.band so far. " + string.Join(" ", App.Settings.Problems));
         }
         _watchStick.Tick += (_, _) => { if (!_midFlow) Refresh(); };
         _watchStick.Start();
@@ -567,7 +567,7 @@ public partial class UnlockWindow : Window
         => Say($"{Message.Text} {text}".Trim(), error: Message.Text.Length > 0 && ReferenceEquals(Message.Foreground, FindResource("Danger")));
 }
 
-/// <summary>Makes the window's title bar dark so it matches the app instead of glaring white.</summary>
+/// <summary>Makes the window's title bar match the app instead of glaring white: dark, or the colour of a scheme's window.</summary>
 internal static class DarkTitleBar
 {
     [DllImport("dwmapi.dll")]
@@ -578,8 +578,14 @@ internal static class DarkTitleBar
         try
         {
             var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
-            int on = 1;
+            int on = App.Dark ? 1 : 0;
             DwmSetWindowAttribute(handle, 20, ref on, sizeof(int));   // DWMWA_USE_IMMERSIVE_DARK_MODE
+
+            // Windows' own bar is a grey, and over a coloured window it looks like another program's. Windows 10
+            // cannot do this: it only says no, and its bar stays as it was.
+            if (App.Scheme?.Void is not { } c) return;
+            int bar = c.R | c.G << 8 | c.B << 16;
+            DwmSetWindowAttribute(handle, 35, ref bar, sizeof(int));   // DWMWA_CAPTION_COLOR
         }
         catch (DllNotFoundException)
         {

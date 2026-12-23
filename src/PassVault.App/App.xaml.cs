@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using PassVault.Core.Config;
 
@@ -25,6 +27,7 @@ public partial class App : Application
         _onlyOne = new Mutex(initiallyOwned: true, OnlyOneName, out bool mine);
         if (!mine)
         {
+            Paint(null);   // WPF still makes the first window after Shutdown, and without the styles that is a crash
             BringTheOtherOneForward();
             Shutdown();
             return;
@@ -39,10 +42,43 @@ public partial class App : Application
         // After the move: config.toml sits in this PC's folder. What is wrong in it is said on the
         // unlock screen, as the Linux app does - see UnlockWindow.OnLoaded.
         Settings = Settings.Load();
+        Paint(Look.For(Settings.Scheme));
         base.OnStartup(e);
     }
 
-    /// <summary>config.toml, read once as the app starts. For now this app uses only look.list_side and look.band.</summary>
+    /// <summary>
+    /// The scheme's colours over the ones in App.xaml, and only then the styles. A style takes its colours
+    /// once, as it is read. Changed after that, half the app keeps the old ones: tried, and the band turned
+    /// blue while Save and every background stayed as they were.
+    /// </summary>
+    /// <param name="look">Null for the default look, which is what App.xaml has.</param>
+    private void Paint(Look? look)
+    {
+        Scheme = look;
+        if (look is not null)
+            foreach (var colour in typeof(Look).GetProperties())
+                if (colour.GetValue(look) is Rgb c) Resources[colour.Name + "Color"] = Color.FromRgb(c.R, c.G, c.B);
+
+        // Windows lays 40% of the accent over selected text, letters and all. In "mono" that is white over white letters
+        // on grey, and left 3.65:1.
+        Resources["SelectionOpacity"] = look is null ? 0.4 : 0.3;
+        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Styles.xaml", UriKind.Relative) });
+
+        // A text box makes its right-click menu itself, from a class no style can name. So it is caught as it opens.
+        EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler(
+            (menu, _) => ((ContextMenu)menu).Template = (ControlTemplate)Resources["RightClickMenu"]));
+
+        // The list of sticks in the recovery window. The default look keeps the rows Windows draws.
+        if (look is not null) Resources[typeof(ListBoxItem)] = Resources["SchemeRow"];
+    }
+
+    /// <summary>The colours the app was painted with. Null for the default look.</summary>
+    internal static Look? Scheme { get; private set; }
+
+    /// <summary>Whether the windows are dark - for the title bar, and for the letters in SiteMark.</summary>
+    internal static bool Dark => Scheme?.Dark ?? true;
+
+    /// <summary>config.toml, read once as the app starts. For now this app uses only look.scheme, look.list_side and look.band.</summary>
     internal static Settings Settings { get; private set; } = Settings.Load("");
 
     protected override void OnExit(ExitEventArgs e)

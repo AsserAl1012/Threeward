@@ -11,7 +11,7 @@
                 </StackPanel>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="State" FontWeight="SemiBold" Text="Vault open" />
-                    <TextBlock x:Name="Detail" FontSize="12" Opacity="0.7" />
+                    <TextBlock x:Name="Detail" FontSize="12" Opacity="{DynamicResource FadeMore}" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -24,14 +24,14 @@
                 <Button DockPanel.Dock="Bottom" Classes="accent" Content="Add credential  (Ctrl+N)" Click="OnAdd" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
                 <Panel Margin="0,8,0,0">
                     <ListBox x:Name="EntryList" SelectionChanged="OnSelectionChanged" />
-                    <TextBlock x:Name="EmptyText" Opacity="0.6" Margin="8" TextWrapping="Wrap" />
+                    <TextBlock x:Name="EmptyText" Opacity="{DynamicResource FadeMost}" Margin="8" TextWrapping="Wrap" />
                 </Panel>
             </DockPanel>
 
             <!-- Sideways too: in a narrow window the fixed-width panel was cut off, Copy buttons and all. -->
             <ScrollViewer x:Name="DetailsPane" Grid.Column="1" Margin="24,0,0,0" HorizontalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <TextBlock x:Name="Pick" Opacity="0.6" Text="Pick something on the left, or add a credential." Margin="0,8" />
+                    <TextBlock x:Name="Pick" Opacity="{DynamicResource FadeMost}" Text="Pick something on the left, or add a credential." Margin="0,8" />
 
                     <!-- The one look before an import goes in: how many, how many are already here, and their names. -->
                     <StackPanel x:Name="ImportPanel" IsVisible="False" Width="520" HorizontalAlignment="Left">

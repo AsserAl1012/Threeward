@@ -73,7 +73,7 @@ which is what `dotnet run` makes. A Release build — the one people install —
 dotnet test
 ```
 
-About 290 tests. Most of the time goes on Argon2 and the TPM doing real work on purpose.
+About 360 tests. Most of the time goes on Argon2 and the TPM doing real work on purpose.
 
 `DeviceSecretTests` use this PC's real TPM and never give it a wrong PIN: the chip counts every
 wrong one, the count is shared with Windows Hello, and at 32 both lock for hours. Test refusals
@@ -522,13 +522,13 @@ src/PassVault.Core/       all the logic, no screens - shared by Windows and Linu
   Usb/                    finding sticks, the keyfile, safe writes
   Machine/                this PC's secret (the TPM on Windows, LinuxChip on Linux), machine.pvm,
                           enrolment, recovery, Unlocker, LinuxProtection, the Linux clipboard
-  Config/                 the settings: config.toml and --set
+  Config/                 the settings (config.toml and --set), and the colour schemes (Look.cs)
   Import/                 importing the CSV a browser or another password manager exports
   Licensing/              the offline licence check
 src/PassVault.App/        the Windows window app (WPF) - Threeward.exe
 src/PassVault.Cli/        the terminal app, Windows and Linux - threeward (full screen: Tui.cs)
 src/PassVault.Linux/      the Linux window app (Avalonia, Wayland first) - threeward-gui
-src/PassVault.Tests/      about 290 tests
+src/PassVault.Tests/      about 360 tests
 src/PassVault.Sync/       the LAN reachability probe (step 7, unfinished)
 
 ios/                      the iPhone app - built on GitHub's Macs
@@ -557,6 +557,11 @@ and MDL2 glyphs come out as empty boxes. The `Glyph` style opts back into `Ideal
 
 **Colours are declared as `<Color>` first, brushes derived from them.** A brush handed out by
 `StaticResource` is shared and frozen, and animating it throws.
+
+**Nothing but colours goes in `App.xaml`; styles go in `Styles.xaml`.** The app puts the colours of
+`look.scheme` in place first and loads the styles after them. A style that sits next to the colours
+keeps the default ones for good. [UI.md](UI.md#colour-schemes) says how a scheme is made and how to
+add one.
 
 **`tests/vectors.json` and `tests/fixture-vault.pv` are read by the C#, the Swift and the Kotlin
 tests, by path.** Do not copy them anywhere. That would let the two platforms drift apart
@@ -599,11 +604,11 @@ Wayland clipboard rule or Wayland's protection of the window — test those on a
 - **Check TPM and USB detection work inside an MSIX package.** This decides whether the free
   Microsoft Store route is possible, and nobody has documented it. Do this before any Store work.
   A Store package is planned — see [LAUNCH.md](https://github.com/AsserAl1012/Threeward/blob/main/LAUNCH.md).
-- **The Windows window app uses only `look.list_side` and `look.band` from `config.toml` so far**,
-  and still has its own copy of the unlock rules instead of `Unlocker`.
+- **The Windows window app uses only `look.scheme`, `look.list_side` and `look.band` from
+  `config.toml` so far**, and still has its own copy of the unlock rules instead of `Unlocker`.
 - **An independent security audit.** None has been done yet. See [SECURITY.md](SECURITY.md).
 - **Run the iPhone app on a real iPhone.** GitHub's Macs build it and start it in the
   Simulator; a real phone needs an Apple developer account. See [ios/README.md](ios/README.md).
 - **Sync.** Designed and reviewed, blocked on a network that isolates its clients. See the
   notes in `src/PassVault.Sync`.
-- Three small UI items listed at the end of [UI.md](UI.md).
+- A few small UI items listed at the end of [UI.md](UI.md).
