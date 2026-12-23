@@ -8,7 +8,7 @@ body:
       value: |
         **Never paste these here: your PIN, your 12 words, a password, your licence, or the files `vault.pv`, `keyfile.pvk` and `machine.pvm`.** Everyone can read this page, and I will never ask for them.
 
-        Is it a security problem? [Tell me privately](https://github.com/AsserAl1012/Threeward/security/advisories/new) instead. Is it one of the [known problems](https://asseral1012.github.io/Threeward/HELP.html#known-problems)? Then you do not need to write anything.
+        Is it a security problem? [Tell me privately](https://github.com/AsserAl1012/Threeward/security/advisories/new) instead. If that page does not open, write only "I have a security problem to report" in the boxes you must fill in, with no details, and I will give you a private way to send it. Is it one of the [known problems](https://asseral1012.github.io/Threeward/HELP.html#known-problems)? Then you do not need to write anything.
   - type: dropdown
     id: app
     attributes:

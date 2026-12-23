@@ -147,7 +147,7 @@ function Send-Winget {
             else { @("new", "AsserAl1012.Threeward", "--version", $version, "--urls", $url, "--publisher", "Threeward",
                      "--package-name", "Threeward", "--moniker", "threeward", "--license", "GPL-3.0",
                      "--license-url", "https://github.com/$github/blob/main/LICENSE", "--package-url", "https://github.com/$github",
-                     "--publisher-url", "https://github.com/AsserAl1012", "--publisher-support-url", "https://github.com/$github/issues",
+                     "--publisher-url", "https://github.com/AsserAl1012", "--publisher-support-url", "https://asseral1012.github.io/Threeward/HELP.html",
                      "--short-description", "A password manager that opens only with your USB stick, your PC's security chip and your PIN.") }
     $env:GITHUB_TOKEN = Invoke-GitHub auth token
     komac @send
