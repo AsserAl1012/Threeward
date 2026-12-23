@@ -7,7 +7,7 @@ This page covers two things: the licence the code is under (open source, GPL-3.0
 the paid licence buys. Threeward was called PassVault up to version 1.0.2.
 
 > **Not legal advice.** This was written to be honest and readable, not to be bulletproof in
-> court. Now that Threeward is sold properly, have a lawyer read it.
+> court. A lawyer should read it before the licence goes on sale.
 
 ---
 
@@ -102,7 +102,8 @@ count down at you, and never make itself worse to push you into paying.
 
 ## What buying gets you
 
-**One payment of £5, including VAT** - about the price of a coffee - or more if you like. Not a subscription. It buys the paid features:
+**It is not on sale yet.** When it is, it will be one payment of £5, including VAT - about the price
+of a coffee - or more if you like. Not a subscription. It buys the paid features:
 
 - Your name in the app, because you own it
 - Eight more colour schemes, and one made from any colour you like

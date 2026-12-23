@@ -950,7 +950,7 @@ it. The terms are in [LICENSE](https://github.com/AsserAl1012/Threeward/blob/mai
 12 words, backups, re-keying, importing from other password managers — none of that ever
 costs money.
 
-**A licence is one payment of £5, including VAT** — about the price of a coffee — or more if you like. Not a subscription. It buys the paid features:
+**A licence is one payment of £5, including VAT** — about the price of a coffee — or more if you like. Not a subscription, and not on sale yet. It buys the paid features:
 
 - your name in the app, because you own it
 - eight more [colour schemes](#colours), and one made from any colour you like

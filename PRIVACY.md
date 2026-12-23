@@ -72,9 +72,9 @@ From the sale I get only what I need to make and send your licence:
 - **your email address**, to send the licence to;
 - **the name to put in it**, which the app shows as the owner. Any name you like will do.
 
-I use these to send your licence and to answer you when you write to me. Nothing else. They are
-not sold, not shared, and not put on a mailing list. I keep a record of each sale because UK tax
-rules ask for one.
+I use these to send your licence, and to answer if you ask what I hold about you. Nothing else.
+They are not sold, not shared, and not put on a mailing list. I keep a record of each sale because
+UK tax rules ask for one.
 
 Your licence is checked on your own PC, offline. Threeward never tells anyone it is installed,
 or whether it is licensed.
