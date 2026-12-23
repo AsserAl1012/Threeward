@@ -123,21 +123,26 @@ public partial class VaultView : UserControl
         EntryList.Classes.Set("compact", Program.Settings.Rows == "compact");
     }
 
-    /// <summary>One of the three is up: the list with its details, the settings or the licence. Lock is there on all of them.</summary>
+    /// <summary>
+    /// One of the three is up: the list with its details, the settings or the licence. Lock is there on all of them.
+    /// The keyboard goes along, and back to the button it came from.
+    /// </summary>
     private void Show(Control pane)
     {
+        // With a frame round it for somebody who came by keyboard, and without one after a click, as everywhere else.
+        bool keys = (_window?.FocusManager?.GetFocusedElement() as Control)?.Classes.Contains(":focus-visible") == true;
+        var button = SettingsPane.IsVisible ? Gear : LicenceButton;
+
         foreach (var each in new Control[] { Panes, SettingsPane, LicencePane }) each.IsVisible = each == pane;
         Tools.IsVisible = pane == Panes;
-    }
 
-    /// <summary>
-    /// Queued behind layout: what has only just become visible does not take the keyboard yet. With a frame
-    /// round it for somebody who came here by keyboard, and without one after a click, as everywhere else.
-    /// </summary>
-    private void FocusNext(Control next)
-    {
-        bool keys = (_window?.FocusManager?.GetFocusedElement() as Control)?.Classes.Contains(":focus-visible") == true;
-        Dispatcher.UIThread.Post(() => next.Focus(keys ? NavigationMethod.Tab : NavigationMethod.Unspecified), DispatcherPriority.Input);
+        // Queued behind layout: what has only just become visible does not take the keyboard yet. On the licence it
+        // is not the box: in a small window that scrolls past all of the text.
+        Dispatcher.UIThread.Post(() =>
+        {
+            Control next = pane == SettingsPane ? SettingsPane.Picked : pane == LicencePane ? LicenceTitle : button;
+            next.Focus(keys ? NavigationMethod.Tab : NavigationMethod.Unspecified);
+        }, DispatcherPriority.Input);
     }
 
     // ---- the settings screen ----
@@ -147,14 +152,12 @@ public partial class VaultView : UserControl
         Show(SettingsPane);   // what is being edited stays in its boxes
         SettingsPane.Open();
         Say("");
-        FocusNext(SettingsPane.Picked);
     }
 
     private void OnSettingsCancelled()
     {
         Show(Panes);
         Say("");
-        FocusNext(Gear);
     }
 
     /// <summary>Every setting on the screen in one go. A look that comes with the licence asks for that first.</summary>
@@ -164,7 +167,7 @@ public partial class VaultView : UserControl
         if (_saveWaits)
         {
             OpenLicence();
-            Say($"Nothing is saved yet: {SettingsPane.PickedName} comes with the licence. Paste one here and it is, or close this to pick another look.", bad: false);
+            Say($"Nothing is saved yet: {SettingsPane.PickedName} comes with the licence. Paste yours above, or close this to pick another look.", bad: false);
             return;
         }
         try
@@ -173,14 +176,27 @@ public partial class VaultView : UserControl
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Show(SettingsPane);   // after a licence went in, that one was still up
+            if (LicencePane.IsVisible) Show(SettingsPane);   // a licence was just added there
             Say($"Could not write your settings - {ex.Message}");
             return;
         }
+
+        // The rows of the list can get another height, and then the same distance from the top is another place. So
+        // it is kept as a part of the whole. The picked one stays in view if it was.
+        var list = EntryList.Scroll!;
+        double whole = Math.Max(1, list.Extent.Height), top = list.Offset.Y / whole, bottom = top + list.Viewport.Height / whole;
+        var picked = (EntryList.SelectedIndex + 0.5) / Math.Max(1, EntryList.ItemCount);
         (_window as MainWindow)?.ShowSettings();
         Show(Panes);
+        Dispatcher.UIThread.Post(() =>
+        {
+            list = EntryList.Scroll!;   // the new look brings its own
+            list.Offset = default;      // it measures its rows from here. Left where it was, it took one row for another
+            EntryList.UpdateLayout();
+            list.Offset = new(0, top * list.Extent.Height);
+            if (picked > top && picked < bottom) EntryList.ScrollIntoView(EntryList.SelectedIndex);
+        }, DispatcherPriority.Loaded);   // once the rows have their new height
         Say("Your settings are saved.", bad: false);
-        FocusNext(Gear);
     }
 
     /// <summary>
@@ -629,9 +645,8 @@ public partial class VaultView : UserControl
 
     private void OpenLicence()
     {
-        Show(LicencePane);
         ShowLicence();
-        FocusNext(LicenceTitle);   // not the box: in a small window that scrolls past all of the text
+        Show(LicencePane);
     }
 
     private void ShowLicence()
@@ -693,12 +708,10 @@ public partial class VaultView : UserControl
             Show(SettingsPane);   // with everything as it was picked
             Say($"Nothing was saved: {SettingsPane.PickedName} comes with the licence. \"default\", "
                 + string.Join(" and ", Look.Schemes.Where(s => s.Free).Select(s => $"\"{s.Name}\"")) + " are free.");
-            FocusNext(SettingsPane.Picked);
             return;
         }
         Show(Panes);
         Say("");
-        FocusNext(LicenceButton);
     }
 
     // ---- locking ----

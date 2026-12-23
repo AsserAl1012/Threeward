@@ -46,18 +46,9 @@
         <Style Selector="Slider /template/ RepeatButton"><Setter Property="Opacity" Value="0" /></Style>
         <Style Selector="local|Preview :is(Control)"><Setter Property="Focusable" Value="False" /></Style>
     </UserControl.Styles>
-    <DockPanel>
-        <!-- Always in reach, however long the rest is. -->
-        <WrapPanel DockPanel.Dock="Bottom" ItemsAlignment="Justify" ItemSpacing="8" LineSpacing="8" Margin="0,12,20,14">
-            <Button Content="Back to default" Click="OnDefaults" Margin="0" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Cancel" IsCancel="True" Click="OnCancel" Margin="0" />
-                <Button Classes="accent" Content="Save" Click="OnSave" Margin="0" />
-            </StackPanel>
-        </WrapPanel>
-
+    <Grid RowDefinitions="*,Auto">
         <!-- The scroll bar goes in the margin. -->
-        <ScrollViewer>
+        <ScrollViewer x:Name="Scroller">
             <Grid x:Name="Halves" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" RowSpacing="20" Margin="0,0,20,0">
                 <StackPanel>
                     <TextBlock Classes="Heading" Text="Colours" />
@@ -145,5 +136,14 @@
                 </StackPanel>
             </Grid>
         </ScrollViewer>
-    </DockPanel>
+
+        <!-- Always in reach, however long the rest is. -->
+        <WrapPanel Grid.Row="1" ItemsAlignment="Justify" ItemSpacing="8" LineSpacing="8" Margin="0,12,20,14">
+            <Button Content="Back to default" Click="OnDefaults" Margin="0" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Cancel" IsCancel="True" Click="OnCancel" Margin="0" />
+                <Button Classes="accent" Content="Save" Click="OnSave" Margin="0" />
+            </StackPanel>
+        </WrapPanel>
+    </Grid>
 </UserControl>

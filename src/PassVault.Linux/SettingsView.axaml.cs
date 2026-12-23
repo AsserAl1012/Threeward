@@ -95,6 +95,7 @@ public partial class SettingsView : UserControl
     internal void Open()
     {
         UpdateLayout();
+        Scroller.Offset = default;
         Show(Draft.Of(Program.Settings));
     }
 

@@ -126,7 +126,7 @@
                         <TextBox x:Name="LicenceBox" AutomationProperties.Name="Paste your licence here" AcceptsReturn="True" TextWrapping="Wrap" Height="92" FontFamily="monospace" />
                         <WrapPanel>
                             <Button Classes="accent" Content="Use this licence" Click="OnLicenceUsed" />
-                            <Button Content="Close" Click="OnLicenceClosed" />
+                            <Button Content="Close" IsCancel="True" Click="OnLicenceClosed" />
                         </WrapPanel>
                     </StackPanel>
 
@@ -136,7 +136,7 @@
                         <TextBlock x:Name="LicenceId" FontFamily="monospace" />
                         <TextBlock x:Name="LicenceIssued" Classes="Sub" />
                         <WrapPanel>
-                            <Button Content="Close" Click="OnLicenceClosed" />
+                            <Button Content="Close" IsCancel="True" Click="OnLicenceClosed" />
                             <Button Content="Remove this licence from this PC" Click="OnLicenceRemoved" />
                         </WrapPanel>
                     </StackPanel>
