@@ -98,7 +98,7 @@
                                                             <Storyboard>
                                                                 <ColorAnimation Storyboard.TargetName="Row"
                                                                                 Storyboard.TargetProperty="Background.Color"
-                                                                                To="{StaticResource RaisedColor}"
+                                                                                To="{StaticResource HoverColor}"
                                                                                 Duration="{StaticResource Shift}"
                                                                                 EasingFunction="{StaticResource EaseOut}"/>
                                                             </Storyboard>

@@ -60,10 +60,19 @@ public partial class App : Application
         // What the palette does not reach. Selected text stood on the plain accent: white on yellow, in "contrast".
         Resources["Bad"] = new SolidColorBrush(C(look.Danger));
         Resources["TextControlSelectionHighlightColor"] = new SolidColorBrush(C(look.Accent), 0.3);
-        Resources["TextControlBackgroundFocused"] = Resources["MenuFlyoutPresenterBackground"] = new SolidColorBrush(C(look.Raised));
+        Resources["TextControlBackgroundFocused"] = Resources["MenuFlyoutPresenterBackground"] = Resources["ScrollBarTrackFillPointerOver"] = new SolidColorBrush(C(look.Raised));
+
+        // A row in a list, picked or under the mouse. The theme has one see-through colour for both, and on "contrast"
+        // that was as good as nothing. "Pressed" is also the picked row while the mouse is on it.
+        Resources["ListBoxItemBackgroundPointerOver"] = Resources["ListBoxItemBackgroundPressed"] = new SolidColorBrush(C(look.Active));
 
         // Dark text on light loses more when it is faded: "Pick something on the left" was down to 3.1:1 here.
-        if (!look.Dark) Resources["FadeSome"] = Resources["FadeMore"] = Resources["FadeMost"] = 0.8;
+        // And a filled button that is off had a white label on pale grey, 1.9:1.
+        if (!look.Dark)
+        {
+            Resources["FadeSome"] = Resources["FadeMore"] = Resources["FadeMost"] = 0.8;
+            Resources["AccentButtonForegroundDisabled"] = new SolidColorBrush(C(look.TextSecondary));
+        }
 
         // Only "contrast" has lines this strong, and they are for the edges of boxes and buttons.
         if (look.Hairline.Contrast(look.Void) > 3)

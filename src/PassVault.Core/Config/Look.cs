@@ -82,7 +82,7 @@ public readonly record struct Rgb(byte R, byte G, byte B)
 /// </summary>
 public sealed record Look(
     bool Dark,
-    Rgb Void, Rgb Surface, Rgb Raised, Rgb Active, Rgb Press,
+    Rgb Void, Rgb Surface, Rgb Raised, Rgb Hover, Rgb Active, Rgb Press,
     Rgb Hairline, Rgb HairStrong, Rgb Bevel,
     Rgb TextPrimary, Rgb TextSecondary, Rgb TextDisabled,
     Rgb Accent, Rgb AccentHover, Rgb AccentPress, Rgb AccentBevel, Rgb InkOnAccent,
@@ -96,14 +96,14 @@ public sealed record Look(
     [
         //  name       free   background text      accent    danger    success
         new("paper",    true,  0xF3EDE1, 0x2B261E, 0x7E560F, 0xB3261E, 0x2C6B46),   // light: warm paper, dark brass
-        new("contrast", true,  0x000000, 0xFFFFFF, 0xFFD60A, 0xFF6B6B, 0x3DDC84),   // black, white and yellow
+        new("contrast", true,  0x000000, 0xFFFFFF, 0xFFD60A, 0xFF8080, 0x3DDC84),   // black, white and yellow
         new("midnight", false, 0x0B1020, 0xE6EBF7, 0x8CB4FF, 0xFF7A85, 0x5FCB9A),   // deep navy, soft blue
-        new("forest",   false, 0x0D1511, 0xE7ECE4, 0xCDBB5E, 0xEE7063, 0x5CBF86),   // green-black, lichen gold: green means success
-        new("rose",     false, 0x170E15, 0xF4E9F0, 0xF08DB5, 0xFF7A59, 0x5FC598),   // plum-black, pink
+        new("forest",   false, 0x0A1A12, 0xE5EDE3, 0xCCC25F, 0xEE7063, 0x54C08A),   // green-black, lichen gold: green means success
+        new("rose",     false, 0x1C0D17, 0xF6E9F1, 0xF08DB5, 0xFF7A59, 0x5FC598),   // plum-black, pink
         new("ocean",    false, 0x07161A, 0xE3F0F2, 0x4FD1D9, 0xFF7B72, 0x6CCB7E),   // teal-black, aqua
         new("lavender", false, 0xEFECF8, 0x25203A, 0x6B46C1, 0xB42341, 0x1E6D46),   // light: violet
-        new("sand",     false, 0xEFE2CB, 0x33261A, 0x99400C, 0xA3123A, 0x2B6638),   // light: desert sand, burnt orange
-        new("ember",    false, 0x16100C, 0xF4EBE4, 0xFF8C42, 0xFF6B81, 0x6CC08B),   // warm black, orange
+        new("sand",     false, 0xF0DCC5, 0x35241A, 0x9C3808, 0x9C1040, 0x2B6537),   // light: desert sand, burnt orange
+        new("ember",    false, 0x1B0F08, 0xF6EBE2, 0xFF8C42, 0xFF6B81, 0x6CC08B),   // warm black, orange
         new("mono",     false, 0x111111, 0xDEDEDE, 0xFFFFFF, 0xEC6A60, 0x4FB286),   // greys: only danger and success have a colour
     ];
 
@@ -127,19 +127,20 @@ public sealed record Look(
     private static Look FromOne(Rgb colour, bool dark)
     {
         // Red still means danger and green still means success. When the colour is red or green itself, they step
-        // aside: a red Save beside a red Delete is asking for the wrong click.
-        double Clear(double hue)
+        // aside: a red Save beside a red Delete is asking for the wrong click. Danger by 30 degrees and no further:
+        // at 35 it is nearly the brass of the default look, and that is the colour of Save there.
+        double Clear(double hue, double step)
         {
             if (colour.Hue is not { } own) return hue;
             var apart = (hue - own + 540) % 360 - 180;
-            return Math.Abs(apart) >= 35 ? hue : own + (apart < 0 ? -35 : 35);
+            return Math.Abs(apart) >= step ? hue : own + (apart < 0 ? -step : step);
         }
 
         return dark
             ? From(new Rgb(0x0B0C0E).Mix(colour.Brightest, 0.07), new Rgb(0xE8EAED).Mix(colour.Brightest, 0.05), colour,
-                   Rgb.FromHsl(Clear(5), 0.78, 0.65), Rgb.FromHsl(Clear(145), 0.40, 0.52))
+                   Rgb.FromHsl(Clear(5, 30), 0.95, 0.62), Rgb.FromHsl(Clear(145, 35), 0.40, 0.52))
             : From(new Rgb(0xF6F5F3).Mix(colour.Brightest, 0.07), new Rgb(0x1E1F22).Mix(colour, 0.10), colour,
-                   Rgb.FromHsl(Clear(5), 0.72, 0.40), Rgb.FromHsl(Clear(145), 0.45, 0.28));
+                   Rgb.FromHsl(Clear(5, 30), 0.90, 0.34), Rgb.FromHsl(Clear(145, 35), 0.45, 0.28));
     }
 
     private static Look From(Rgb background, Rgb text, Rgb accent, Rgb danger, Rgb success)
@@ -153,6 +154,7 @@ public sealed record Look(
         var surface = dark ? Step(0.036) : background.Mix(Rgb.White, 0.55);
         var raised = dark ? Step(0.073) : background.Mix(Rgb.White, 0.9);
         var active = dark ? Step(strong ? 0.18 : 0.11) : Step(0.035).Mix(accent, 0.06);
+        var hover = dark ? raised : surface.Mix(active, 0.45);   // a row under the mouse. On light, raised hardly shows on a panel
         var line = strong ? 0.45 : dark ? 0.143 : 0.17;
 
         Rgb Wash(Rgb of) => dark ? background.Mix(Rgb.Black, 0.5).Mix(of.Brightest, 0.14) : surface.Mix(of.Brightest, 0.12);
@@ -163,17 +165,24 @@ public sealed record Look(
         text = text.ReadableOn(7, under);
         accent = accent.ReadableOn(4.5, under);
 
-        // The label on the accent: near-black or white, whichever reads better. Hover moves away from it, so it only reads better.
+        // The label on the accent: near-black or white, whichever reads better.
         Rgb nearBlack = new(0x0E0F12);
         bool darkInk = nearBlack.Contrast(accent) > Rgb.White.Contrast(accent);
         var ink = darkInk ? nearBlack : Rgb.White;
 
+        // An accent button answers the mouse as the brass one does: lighter under it, darker when pressed. A very bright
+        // one, or one with a white label, goes darker and then darker still. One that is nearly black goes lighter twice.
+        bool lift = accent.Luminance < (darkInk ? 0.6 : 0.03);
+        var away = lift ? Rgb.White : Rgb.Black;
+
         return new Look(dark,
-            background, surface, raised, active, Press: Step(dark ? 0.024 : 0.12),
+            background, surface, raised, hover, active, Press: Step(dark ? 0.024 : 0.17),
             Hairline: Step(line), HairStrong: Step(line * 1.35), Bevel: Step(line * (dark ? 1.7 : 0.6)),
-            text, TextSecondary: Step(strong ? 0.85 : 0.67).ReadableOn(4.5, under), TextDisabled: Step(0.39).ReadableOn(2.5, under),
-            accent, AccentHover: accent.Mix(darkInk ? Rgb.White : Rgb.Black, 0.13),
-            AccentPress: accent.Mix(Rgb.Black, darkInk ? 0.15 : 0.25).ReadableOn(4.5, ink), AccentBevel: accent.Mix(Rgb.White, 0.24), ink,
+            text, TextSecondary: Step(strong ? 0.85 : 0.67).ReadableOn(4.5, under),
+            TextDisabled: Step(strong ? 0.55 : 0.39).ReadableOn(strong ? 4.5 : 2.5, under),
+            accent, AccentHover: accent.Mix(away, 0.13),
+            AccentPress: (lift && darkInk ? accent.Mix(Rgb.Black, 0.15) : accent.Mix(away, 0.25)).ReadableOn(4.5, ink),
+            AccentBevel: accent.Mix(Rgb.White, 0.24), ink,
             danger.ReadableOn(4.5, under), success.ReadableOn(4.5, under),
             idle, work, good, bad);
     }

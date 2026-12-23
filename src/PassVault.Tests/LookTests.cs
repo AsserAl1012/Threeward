@@ -42,7 +42,7 @@ public class LookTests
 
     private static void AssertReadable(string scheme, Look look, bool? dark = null)
     {
-        Rgb[] under = [look.Void, look.Surface, look.Raised, look.Active, look.IdleWash, look.WorkWash, look.GoodWash, look.BadWash];
+        Rgb[] under = [look.Void, look.Surface, look.Raised, look.Hover, look.Active, look.IdleWash, look.WorkWash, look.GoodWash, look.BadWash];
 
         void Reads(string what, double atLeast, Rgb ink, params Rgb[] on)
         {
@@ -56,18 +56,29 @@ public class LookTests
         Reads("success", 4.5, look.Success, under);
         Reads("ink on the accent", 4.5, look.InkOnAccent, look.Accent, look.AccentHover, look.AccentPress);
 
-        // Switched off, and it shows - but it is still there.
-        Reads("disabled text", 2.5, look.TextDisabled, under);
+        // Switched off, and it shows - but it is still there. Whoever picks "contrast" has to be able to read it.
+        Reads("disabled text", scheme == "contrast" ? 4.5 : 2.5, look.TextDisabled, under);
         foreach (var b in under)
             Assert.True(look.TextDisabled.Contrast(b) < 0.7 * look.TextSecondary.Contrast(b), $"{scheme}: disabled text does not look disabled on {b}");
 
         // The Linux app fades its main text for the quieter ones: down to 60% on dark, and on light to 80% of the
         // 89% the theme draws text with. See FadeMost in its App.axaml, and App.Paint.
-        foreach (var b in new[] { look.Void, look.Surface })
+        foreach (var b in new[] { look.Void, look.Surface, look.Active })
             Assert.True(b.Mix(look.TextPrimary, look.Dark ? 0.6 : 0.8 * 0.89).Contrast(b) >= 4.5, $"{scheme}: faded text on {b}");
 
         // A panel comes towards you, on a light background too. A step darker looks dirty there.
         Assert.True(look.Raised.Luminance > look.Surface.Luminance && look.Surface.Luminance > look.Void.Luminance, $"{scheme}: panels");
+
+        // It answers the mouse: a row, a button and a filled button, each under it and then picked or pressed. A white
+        // Save stayed white. Most change by 1.1:1 or more. The faintest is Save under the mouse in "#FF00FF".
+        (Rgb Before, Rgb After)[] steps =
+        [
+            (look.Surface, look.Hover), (look.Hover, look.Active),
+            (look.Raised, look.Active), (look.Active, look.Press),
+            (look.Accent, look.AccentHover), (look.AccentHover, look.AccentPress), (look.AccentPress, look.Accent),
+        ];
+        foreach (var (before, after) in steps)
+            Assert.True(before.Contrast(after) >= 1.03, $"{scheme}: {before} and {after} look the same");
 
         // Save and Delete stand side by side. A grey accent has no hue to mix up.
         if (look.Accent.Hue is { } accent && look.Danger.Hue is { } danger)

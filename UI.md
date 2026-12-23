@@ -63,7 +63,8 @@ invisible and reads as a rendering bug rather than a state.
 | Void | `#0E0F12` | window background |
 | Surface | `#15171B` | panels, list, detail pane |
 | Raised | `#1C1F24` | inputs, buttons, top bar |
-| Active | `#23272E` | hover, selected row |
+| Hover | `#1C1F24` | a row under the mouse |
+| Active | `#23272E` | the picked row, a button under the mouse |
 | Press | `#121419` | a button being pressed |
 | Hairline | `#2A2E35` | every resting 1px border |
 | Bevel | `#3E444D` | 1px top-edge highlight |
@@ -83,20 +84,25 @@ worked out in `src/PassVault.Core/Config/Look.cs`, which both window apps use. T
 they look like are in [MANUAL.md](MANUAL.md#colours).
 
 **A scheme is five colours** — background, text, accent, danger, success — in one line of
-`Look.Schemes`. One function works out the other seventeen from them, in the same steps the default
-look takes from Void towards its text. Three things do not follow the default look:
+`Look.Schemes`. One function works out the other eighteen from them, in the same steps the default
+look takes from Void towards its text. Four things do not follow the default look:
 
 - **On a light background, panels go towards white**, not towards the text. A step darker looks dirty
-  there, not raised.
+  there, not raised. A row under the mouse does go a step darker, because Raised hardly shows on a
+  panel that is nearly white itself.
 - **Black with white text gets strong lines** — that is `contrast`. Whoever picks it needs to see
   where a box ends, not only what is in it.
+- **Not every accent can do what brass does**: lighter under the mouse, darker when pressed. A very
+  bright one, or one with a white label, goes darker and then darker still. One that is nearly black
+  goes lighter and then lighter still.
 - **A colour of the user's own** (`"#2FA37C"`, `"light #C2456B"`) becomes the accent, with a breath
-  of it in the background and the text. If it is itself a red or a green, danger or success moves 35
-  degrees round the colour wheel, away from it: a red Save beside a red Delete is asking for the
-  wrong click.
+  of it in the background and the text. If it is itself a red or a green, danger or success moves
+  round the colour wheel, away from it: a red Save beside a red Delete is asking for the wrong click.
+  Success moves 35 degrees and danger 30. Five more, and danger would be nearly the brass of the
+  default look.
 
 **It can be read because the code sees to it, not because somebody looked.** These hold on Void,
-Surface, Raised, Active and all four washes of the band:
+Surface, Raised, Hover, Active and all four washes of the band:
 
 | | At least |
 |---|---|
@@ -104,11 +110,12 @@ Surface, Raised, Active and all four washes of the band:
 | Secondary text | 4.5:1 |
 | Accent, danger, success — they are all used as text | 4.5:1 |
 | The label on an accent button, also under the mouse and pressed | 4.5:1 |
-| Disabled text — dimmer on purpose, but still there | 2.5:1 |
+| Disabled text — dimmer on purpose, but still there | 2.5:1, in `contrast` 4.5:1 |
 
 A colour that falls short is made lighter or darker until it passes, and no further.
 `LookTests` checks this for every scheme, for 2,640 colours somebody could type, and for the default
-look too.
+look too. It also checks that a row and a button change under the mouse, and again when picked or
+pressed.
 
 **To add a scheme**, add its line to `Look.Schemes` and its name to `Settings.Template` and the
 manual, run the tests, and then look at it — the tests say it can be read, not that it is beautiful.
@@ -116,11 +123,17 @@ manual, run the tests, and then look at it — the tests say it can be read, not
 with a licence, as a colour of the user's own does. "Eight more colour schemes" then becomes nine: a
 test points at `LicenceText.Adds`, and LICENCE.md, the manual and the website say it too.
 
-**The rest that has to follow a scheme**, on Windows: the title bar is dark only when the scheme is.
-Logos and letter marks change with the tile behind them (below). And three things Windows draws as if
-every window were light: tooltips, the right-click menu of a text box, and the dotted line round
-whatever the keyboard is on. With a scheme they take its colours, and a button gets a 2px ring in the
-accent instead of the line — outside it, so that it shows round a filled one too.
+**The rest that has to follow a scheme**, on Windows: the title bar gets the window's own colour, so
+that the two are one (Windows 10 cannot do that: there it is only dark or light, as the scheme is).
+Logos and letter marks change with the tile behind them (below). Selected text has 30% of the accent
+over it — at Windows' own 40%, the letters in `mono` were down to 3.65:1. And the list of sticks in the
+recovery window has rows of ours. The default look keeps what it had: Windows' own dark title bar, the
+40%, and Windows' rows in that list.
+
+**Three things Windows draws as if every window were light**: tooltips, the right-click menu of a text
+box, and the dotted line round whatever the keyboard is on. They have our colours in every look, the
+default one too. A button gets a 2px ring in the accent instead of the line — outside it, so that it
+shows round a filled one too.
 
 ## Type
 
@@ -186,6 +199,9 @@ Seven named entries. Anything not on this list does not animate.
       track. Windows' own are white, and beside a long list one of them was the brightest thing in a
       dark window. Only the drawing is ours: the wheel, the keys, dragging and a click above or below
       the thumb are WPF's. The thumb is never shorter than 30px, however long the list.
+- [x] **Tooltips, the right-click menu, and a ring round the button the keyboard is on.** Windows
+      draws them for a light window: a tooltip was near-white on white, and round the button there was
+      a black dotted line on black.
 - [x] **Colour schemes** — see above.
 
 ## Site icons, and why they are bundled
@@ -201,7 +217,8 @@ about 40KB of path data, works offline and instantly, and leaks nothing.
 Anything without bundled artwork still gets a mark: the first letter on a hue derived from a
 hash of the name, so the same site always looks the same. Saturation and lightness are fixed —
 one lightness for dark schemes, a darker one for light — so only the hue moves, and the marks are
-tellable apart without any one shouting.
+tellable apart without any one shouting. In a scheme whose accent is a grey, as in `mono`, the
+letters are grey too.
 
 A logo that would vanish on its tile (under 1.7:1) is painted like the text instead. On a dark
 tile those are the black ones — GitHub, Apple, X, Steam — and two very dark blues, PayPal and
@@ -218,10 +235,5 @@ its own colour on both.
 3. **Window open.** Root grid fading in over Settle with a 10px lift, started on
    `ContentRendered` rather than `Loaded` so the first frame is already composed. Never animate
    `Window.Opacity` — Win32 promotes it to a layered window, which flickers and degrades text.
-4. **In the default look, tooltips and the right-click menu cannot be read, and you cannot see which
-   button the keyboard is on.** Windows draws the first two pale, and the app-wide `TextBlock` style
-   paints their text near-white; the line round the button is black. With a scheme all three are
-   fixed. The default look was left alone, because it was to stay exactly as it was. To fix it there
-   too, take `if (look is null) return;` out of `App.Paint`.
-5. **The stick list in the recovery window and the check boxes** still have Windows' own colours — a
-   blue highlight, a white box — in every scheme.
+4. **The check boxes** still have Windows' own colours, a white box, in every look. So has the list of
+   sticks in the recovery window, but only in the default look: its picked row is a pale blue.

@@ -22,6 +22,7 @@
         <Color x:Key="VoidColor">#FF0E0F12</Color>
         <Color x:Key="SurfaceColor">#FF15171B</Color>
         <Color x:Key="RaisedColor">#FF1C1F24</Color>
+        <Color x:Key="HoverColor">#FF1C1F24</Color>
         <Color x:Key="ActiveColor">#FF23272E</Color>
         <Color x:Key="PressColor">#FF121419</Color>
         <Color x:Key="HairlineColor">#FF2A2E35</Color>
