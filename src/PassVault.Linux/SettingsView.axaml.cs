@@ -44,7 +44,8 @@ public partial class SettingsView : UserControl
     /// <summary>The controls are being set from the draft: what they say then is nobody's choice.</summary>
     private bool _showing;
 
-    public event Action? Cancelled, SaveAsked;
+    /// <summary>Picked is for anything on the screen, and for opening it: what was said about the look before is over.</summary>
+    public event Action? Picked, Cancelled, SaveAsked;
 
     public SettingsView()
     {
@@ -59,8 +60,8 @@ public partial class SettingsView : UserControl
         foreach (var s in Look.Schemes) Add(Cards, "Colours", s.Name, d => d.Scheme == s.Name, d => d with { Scheme = s.Name }, Painted(s));
         Add(Cards, "Colours", "your own", d => d.Scheme == "own", d => d with { Scheme = "own" }, _own);
 
-        Add(OwnShade, "Your own colour, on a window that is", "Dark", d => !d.Light, d => d with { Light = false });
-        Add(OwnShade, "Your own colour, on a window that is", "Light", d => d.Light, d => d with { Light = true });
+        Add(OwnShade, "Your own colour, window", "Dark", d => !d.Light, d => d with { Light = false });
+        Add(OwnShade, "Your own colour, window", "Light", d => d.Light, d => d with { Light = true });
         foreach (var (text, theme) in new[] { ("As the desktop", "system"), ("Dark", "dark"), ("Light", "light") })
             Add(WindowShade, "Window", text, d => d.Theme == theme, d => d with { Theme = theme });
         foreach (var (text, side) in new[] { ("Left", "left"), ("Right", "right") })
@@ -78,7 +79,8 @@ public partial class SettingsView : UserControl
     {
         var button = new RadioButton { Content = card ?? (object)text, GroupName = of };
         if (card is not null) button.Classes.Add("Card");
-        AutomationProperties.SetName(button, $"{of}: {text.ToLowerInvariant()}");   // on its own "Left" says nothing
+        // On its own "Left" says nothing. And the cup is only a drawing.
+        AutomationProperties.SetName(button, $"{of}: {text.ToLowerInvariant()}{(card is { Free: false } ? ", comes with the licence" : "")}");
         button.IsCheckedChanged += (_, _) =>
         {
             if (button.IsChecked != true) return;
@@ -99,9 +101,11 @@ public partial class SettingsView : UserControl
         Show(Draft.Of(Program.Settings));
     }
 
-    internal RadioButton Picked => _choices.First(c => c.Button.IsChecked == true).Button;   // the cards come first
+    internal RadioButton PickedCard => _choices.First(c => c.Button.IsChecked == true).Button;   // the cards come first
     internal string PickedName => _draft.Scheme == "own" ? "your own colour" : $"\"{_draft.Scheme}\"";
-    internal string Scheme => _draft.InFile;
+
+    /// <summary>look.scheme, or null while what is in the box for your own colour is not one.</summary>
+    internal string? Scheme => _draft.Scheme == "own" && Typed is null ? null : _draft.InFile;
     internal (string Key, object Value)[] Values =>
     [
         ("look.scheme", _draft.InFile), ("look.theme", _draft.Theme), ("look.list_side", _draft.Side),
@@ -121,7 +125,7 @@ public partial class SettingsView : UserControl
         _draft = draft;
         _showing = true;
         foreach (var (button, isOn) in _choices) button.IsChecked = isOn(draft);
-        if (Typed is not { } typed || typed.ToString() != draft.Own) OwnBox.Text = draft.Own;
+        if (Typed?.ToString() != draft.Own) OwnBox.Text = draft.Own;
         var own = Rgb.Parse(draft.Own)!.Value;
         if (own.Hue is { } hue) Hue.Value = hue;   // a grey is nowhere on the rainbow
         _showing = false;
@@ -147,6 +151,7 @@ public partial class SettingsView : UserControl
         Grid.SetColumn(List, right ? 1 : 0);
         Grid.SetColumn(Details, right ? 0 : 1);
         Rows.Classes.Set("compact", draft.Rows == "compact");
+        Picked?.Invoke();
     }
 
     /// <summary>
@@ -168,8 +173,7 @@ public partial class SettingsView : UserControl
 
     private Rgb? Typed => Rgb.Parse("#" + (OwnBox.Text ?? "").Trim().TrimStart('#'));
 
-    private void OnOwnTyped(object? sender, TextChangedEventArgs e) { if (Typed is { } own && own.ToString() != _draft.Own) Show(_draft with { Own = own.ToString() }); }
-    private void OnOwnLeft(object? sender, RoutedEventArgs e) => OwnBox.Text = _draft.Own;   // half a colour is none: this is the one that counts
+    private void OnOwnTyped(object? sender, TextChangingEventArgs e) { if (!_showing && Typed is { } own) Show(_draft with { Own = own.ToString() }); }
     private void OnHueMoved(object? sender, RangeBaseValueChangedEventArgs e) { if (!_showing) Show(_draft with { Own = FromHue(Hue.Value).ToString() }); }
     private void OnSmaller(object? sender, RoutedEventArgs e) => Resize(-1);
     private void OnBigger(object? sender, RoutedEventArgs e) => Resize(+1);
@@ -196,9 +200,11 @@ public partial class SettingsView : UserControl
     private sealed class Card : Border
     {
         private readonly Border _bar = new() { Width = 22, Height = 6, CornerRadius = new(2), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center };
+        public readonly bool Free;
 
         public Card(string name, bool free)
         {
+            Free = free;
             (Padding, CornerRadius) = (new(6, 5), new(3));
             // There on the free ones too, only not to be seen: so the names in a row are all at the same height.
             var cup = new PathIcon { Data = (Geometry)Application.Current!.Resources["Cup"]!, Opacity = free ? 0 : 0.65, HorizontalAlignment = HorizontalAlignment.Right };

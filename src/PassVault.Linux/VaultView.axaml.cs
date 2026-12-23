@@ -98,6 +98,7 @@ public partial class VaultView : UserControl
             _window?.RemoveHandler(KeyDownEvent, OnWindowKey);
         };
 
+        SettingsPane.Picked += () => Say("");
         SettingsPane.Cancelled += OnSettingsCancelled;
         SettingsPane.SaveAsked += SaveSettings;
         Arrange();
@@ -140,7 +141,7 @@ public partial class VaultView : UserControl
         // is not the box: in a small window that scrolls past all of the text.
         Dispatcher.UIThread.Post(() =>
         {
-            Control next = pane == SettingsPane ? SettingsPane.Picked : pane == LicencePane ? LicenceTitle : button;
+            Control next = pane == SettingsPane ? SettingsPane.PickedCard : pane == LicencePane ? LicenceTitle : button;
             next.Focus(keys ? NavigationMethod.Tab : NavigationMethod.Unspecified);
         }, DispatcherPriority.Input);
     }
@@ -151,7 +152,6 @@ public partial class VaultView : UserControl
     {
         Show(SettingsPane);   // what is being edited stays in its boxes
         SettingsPane.Open();
-        Say("");
     }
 
     private void OnSettingsCancelled()
@@ -163,7 +163,13 @@ public partial class VaultView : UserControl
     /// <summary>Every setting on the screen in one go. A look that comes with the licence asks for that first.</summary>
     private void SaveSettings()
     {
-        _saveWaits = !Look.IsFree(SettingsPane.Scheme) && LicenceStore.Load(MachineStore.DefaultFolder) is null;
+        if (SettingsPane.Scheme is not { } scheme)
+        {
+            Say("Nothing was saved: that is not a colour. Write it like #2FA37C.");
+            SettingsPane.OwnBox.Focus();
+            return;
+        }
+        _saveWaits = !Look.IsFree(scheme) && LicenceStore.Load(MachineStore.DefaultFolder) is null;
         if (_saveWaits)
         {
             OpenLicence();
@@ -177,7 +183,7 @@ public partial class VaultView : UserControl
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             if (LicencePane.IsVisible) Show(SettingsPane);   // a licence was just added there
-            Say($"Could not write your settings - {ex.Message}");
+            Say($"Nothing was saved: Threeward could not write config.toml. {ex.Message}");
             return;
         }
 
