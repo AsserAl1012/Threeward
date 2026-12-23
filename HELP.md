@@ -25,9 +25,9 @@ These are in version 1.2.2, the newest you can download, with the latest one fir
 means the next version puts it right. That one is not out yet.
 
 - **Windows: three small things can hardly be seen.** The label that appears when you point at an
-  icon, the key names in the right-click menu (like Ctrl+C), and the dotted line round the button
-  your keyboard is on. Everything still works. The icons are: two sheets of paper to copy, a round
-  arrow to make a strong password, an eye to show or hide it. *Fixed in 1.3.0.*
+  icon, the key names in the right-click menu (like Ctrl+C), and the dotted line that shows which
+  button the keyboard is on. Everything still works. The icons are: two sheets of paper to copy, a
+  round arrow to make a strong password, an eye to show or hide it. *Fixed in 1.3.0.*
 - **There is no button to change your PIN.** You can still get a new one:
   [I forgot my PIN](#i-forgot-my-pin) says how.
 - **Linux, on Wayland: a copied password stays on the clipboard** if wl-clipboard is not installed.
@@ -46,15 +46,18 @@ means the next version puts it right. That one is not out yet.
 
 ## Questions
 
+Threeward shows a message that is not here? The manual explains
+[more of them](MANUAL.md#when-something-goes-wrong).
+
 ### I lost my stick, or it broke
 
-Your passwords are not gone. Each PC you set up keeps a spare copy of your vault, and your **12
-words** open it. Take another USB stick, open Threeward and press **Stick lost, stolen or broken?**
-at the bottom. Do **not** press **Set up this stick**: that starts a new, empty vault.
+Your passwords are not gone: each PC you set up keeps a spare copy, and your **12 words** open it.
+Take another USB stick, open Threeward and press **Stick lost, stolen or broken?** at the bottom. Do
+**not** press **Set up this stick**: that starts a new, empty vault. Nobody can open the old stick
+without your PC and your PIN, or your 12 words.
 
-Whoever has your old stick cannot open it without your PC and your PIN, or your 12 words.
-
-[Step by step, in the manual](MANUAL.md#i-lost-my-stick--it-broke--it-was-stolen)
+[Step by step, in the manual](MANUAL.md#i-lost-my-stick--it-broke--it-was-stolen). If the PC is gone
+too, you need [a backup file](MANUAL.md#backing-up) and your 12 words.
 
 ### I set up a new stick, and now my vault is empty
 
@@ -62,8 +65,9 @@ Your old passwords are still on this PC. Threeward put your old vault aside when
 
 1. Take one more stick. Any will do: Threeward leaves what is on it alone. Unplug the others.
 2. Open Threeward and press **Stick lost, stolen or broken?**, then **Use a backup file instead**.
-3. Paste `%USERPROFILE%\PassVault` into the bar at the top of the window that opens. (On Linux, go to
-   `~/.local/share/threeward`.) Pick the file whose name starts with `vault-`.
+3. A window opens to pick a file. Click the bar at its top, paste `%USERPROFILE%\PassVault` there and
+   press Enter. (On Linux, go to `~/.local/share/threeward`.) Pick the file whose name starts with
+   `vault-`.
 4. Type your **old** 12 words, the ones from before, and follow the steps.
 
 ### I forgot my PIN
@@ -81,9 +85,9 @@ set this PC up again with your 12 words and a new PIN.
 
 ### It says too many wrong PINs
 
-Nothing is deleted. Ever. After ten wrong tries the PIN is switched off on that PC. Your 12 words
-open the vault and switch it back on. If Threeward says this PC's chip is resting, your 12 words
-work straight away too.
+Nothing is deleted, ever. After ten wrong tries the PIN is switched off on that PC, and your 12 words
+switch it back on. They also work straight away if Threeward says that this PC's chip is resting. If
+you do not remember the PIN, see [I forgot my PIN](#i-forgot-my-pin).
 
 [In the manual](MANUAL.md#if-you-type-the-pin-wrong)
 
@@ -134,10 +138,11 @@ PowerShell in the folder the file is in, and type:
 Get-FileHash Threeward-*-setup.exe
 ```
 
-The long number under **Hash** must be the same as the one in `SHA256SUMS.txt` on the releases page.
-Capital or small letters make no difference. If it is not the same, delete the file. If it is, tell
-me [in the forum](https://github.com/AsserAl1012/Threeward/discussions/categories/q-a) which antivirus
-you have and what it says.
+The long number under **Hash** must be the same as the one beside that file's name in
+`SHA256SUMS.txt`, on the releases page. Capital or small letters make no difference. If it is not the
+same, delete the file. If it is, tell me
+[in the forum](https://github.com/AsserAl1012/Threeward/discussions/categories/q-a) which antivirus you
+have and what it says.
 
 ### The window is black when I share my screen
 
@@ -165,9 +170,8 @@ name. On Linux, Threeward takes a licence from version 1.3.0 on.
 
 ### Can I get my money back?
 
-Yes. For 30 days after you buy, you can have all of it back, and you need no reason. You ask the shop
-that sold you the licence. A licence you already have keeps working either way. (The licence is not
-on sale yet.)
+Yes, all of it, within 30 days of buying, and you need no reason. Ask the shop that sold you the
+licence. A licence you already have keeps working either way. (The licence is not on sale yet.)
 
 [Refunds](LICENCE.md#refunds)
 
