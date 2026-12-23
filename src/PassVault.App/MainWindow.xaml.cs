@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using PassVault.Core.Crypto;
@@ -71,15 +72,14 @@ public partial class MainWindow : Window
 
     public MainWindow(string stickRoot, byte[] masterKey)
     {
-        InitializeComponent();
+        (Width, Height) = (1000, 710);
+        Build();
+        Loaded += OnLoaded;
+        Closing += OnClosing;
+        Closed += OnClosed;
+        PreviewMouseMove += OnUserActive;
+        PreviewKeyDown += OnUserActive;
         ScreenGuard.Protect(this);
-        ApplyLayout(App.Settings.ListSide, App.Settings.Band);
-
-        foreach (var box in new[] { UsernameBox, EmailBox, PasswordBoxText })
-        {
-            CommandManager.AddPreviewCanExecuteHandler(box, OnFieldCanCopy);
-            CommandManager.AddPreviewExecutedHandler(box, OnFieldCopyCommand);
-        }
 
         _stickRoot = stickRoot;
         _masterKey = masterKey;
@@ -94,6 +94,49 @@ public partial class MainWindow : Window
 
     /// <summary>Something the user has to be told as the vault opens - it stays until they act.</summary>
     public string? StartupNotice { get; init; }
+
+    /// <summary>Everything that comes out of MainWindow.xaml, in the look the app has now.</summary>
+    private void Build()
+    {
+        InitializeComponent();
+        TextSize.Apply(this);
+        ApplyLayout(App.Settings.ListSide, App.Settings.Band);
+
+        foreach (var box in new[] { UsernameBox, EmailBox, PasswordBoxText })
+        {
+            CommandManager.AddPreviewCanExecuteHandler(box, OnFieldCanCopy);
+            CommandManager.AddPreviewExecutedHandler(box, OnFieldCopyCommand);
+        }
+    }
+
+    /// <summary>
+    /// The settings screen has written config.toml: show it at once. What is in this window is thrown away and made
+    /// again from its XAML, in the new look, and the window itself stays - with the vault open, what is searched
+    /// for, the place in the list, the credential on screen and the countdown. Do not call it with an edit unsaved.
+    /// </summary>
+    internal void Redraw()
+    {
+        var search = SearchBox.Text;
+        double scrolled = Scroller.VerticalOffset;
+
+        App.ReadSettings();
+        _contentLoaded = false;               // InitializeComponent reads the file once, unless it is told it has not
+        NameScope.SetNameScope(this, null);   // and it stops at a name the window already knows
+        Resources = new ResourceDictionary();
+        Build();
+
+        _footer = Footer.Normal;
+        SearchBox.Text = search;
+        Fill();
+        Choose(_chosen);
+        EntryList.ApplyTemplate();            // there is no Scroller before this
+        Scroller.ScrollToVerticalOffset(scrolled);
+        UpdateLayout();                       // in one go: no picture of it half done
+        Countdown();
+    }
+
+    /// <summary>What moves the list: WPF's own, inside the ListBox.</summary>
+    private ScrollViewer Scroller => (ScrollViewer)((Border)VisualTreeHelper.GetChild(EntryList, 0)).Child;
 
     /// <summary>
     /// look.list_side and look.band from config.toml. Both only move things: nothing else here
@@ -121,11 +164,18 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    /// <summary>What a window fresh from its XAML does not show yet.</summary>
+    private void Fill()
     {
         DarkTitleBar.Apply(this);
         ApplyFilter();
-        ShowStatus();
+        ClearMessage();
+        ShowLicence();
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        Fill();
 
         _idleWatch.Tick += (_, _) => Countdown();
         _idleWatch.Start();
@@ -134,7 +184,6 @@ public partial class MainWindow : Window
         _toastWatch.Tick += (_, _) => ClearMessage();
         _confirmWatch.Tick += (_, _) => CancelDelete();
 
-        ShowLicence();
         if (StartupNotice is not null) Toast(StartupNotice, good: false);
         SearchBox.Focus();
     }

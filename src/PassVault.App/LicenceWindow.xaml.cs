@@ -21,6 +21,7 @@ public partial class LicenceWindow : Window
     public LicenceWindow()
     {
         InitializeComponent();
+        TextSize.Apply(this);
         ScreenGuard.Protect(this);
     }
 

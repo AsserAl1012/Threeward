@@ -19,6 +19,7 @@ public partial class ImportWindow : Window
     public ImportWindow(string fileName, int found, int leftOut, List<Entry> fresh)
     {
         InitializeComponent();
+        TextSize.Apply(this);
         ScreenGuard.Protect(this);
 
         _fileName = fileName;
