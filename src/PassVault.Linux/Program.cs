@@ -14,6 +14,11 @@ internal static class Program
     /// <summary>The settings for this run: config.toml, then any --set key=value given on the command line.</summary>
     public static Settings Settings { get; private set; } = Settings.Load("");
 
+    private static readonly List<string> _overrides = [];
+
+    /// <summary>config.toml again, once the settings screen has written it. What --set asked for still wins in this run.</summary>
+    internal static void ReadSettings() => Settings = Settings.Load(overrides: _overrides);
+
     /// <summary>What Linux would not do of the [linux] protections - shown on the first screen.</summary>
     public static List<string> ProtectionProblems { get; private set; } = [];
 
@@ -22,14 +27,13 @@ internal static class Program
     {
         LinuxProtection.StartHidden();   // before anything else: see there
 
-        var overrides = new List<string>();
         for (int i = 0; i < args.Length; i++)
         {
-            if (args[i] == "--set" && i + 1 < args.Length) overrides.Add(args[++i]);
-            else if (args[i].StartsWith("--set=")) overrides.Add(args[i][6..]);
+            if (args[i] == "--set" && i + 1 < args.Length) _overrides.Add(args[++i]);
+            else if (args[i].StartsWith("--set=")) _overrides.Add(args[i][6..]);
         }
 
-        Settings = Settings.Load(overrides: overrides);
+        ReadSettings();
         foreach (var problem in Settings.Problems) Console.Error.WriteLine($"settings: {problem}");
         ProtectionProblems = LinuxProtection.Apply(Settings);
         UsbDetect.ExtraPlaces.AddRange(Settings.ExtraStickPlaces);

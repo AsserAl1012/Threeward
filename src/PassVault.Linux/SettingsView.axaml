@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:PassVault.Linux"
+             x:Class="PassVault.Linux.SettingsView" XYFocus.NavigationModes="Keyboard">
+    <UserControl.Styles>
+        <!-- Radio buttons, for what a screen reader says of them. They look like buttons, and the one that is on is lit. -->
+        <Style Selector="RadioButton">
+            <Setter Property="Theme" Value="{DynamicResource {x:Type ToggleButton}}" />
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="StackPanel.Switch">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Spacing" Value="2" />
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="Once" />   <!-- the arrow keys go from one to the next -->
+        </Style>
+    </UserControl.Styles>
+    <ScrollViewer>
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="28" Margin="20,16">
+            <StackPanel>
+                <TextBlock Classes="Heading" Text="Colours" />
+                <UniformGrid x:Name="Cards" Columns="4" KeyboardNavigation.TabNavigation="Once" />
+                <DockPanel x:Name="OwnLine" Margin="0,8,0,0">
+                    <TextBlock Text="Your own colour" VerticalAlignment="Center" />
+                    <StackPanel x:Name="Own" Classes="Switch">
+                        <TextBox x:Name="OwnBox" AutomationProperties.Name="Your own colour, written like #2FA37C" MaxLength="7" Width="100" Margin="0,0,8,0" TextChanged="OnOwnChanged" />
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel x:Name="ThemeLine" Margin="0,8,0,0">
+                    <TextBlock Text="Window" VerticalAlignment="Center" />
+                    <StackPanel x:Name="Shade" Classes="Switch" />
+                </DockPanel>
+                <TextBlock Classes="Heading" Text="Layout" Margin="0,16,0,6" />
+                <DockPanel>
+                    <TextBlock Text="List of credentials" VerticalAlignment="Center" />
+                    <StackPanel x:Name="Side" Classes="Switch" />
+                </DockPanel>
+                <DockPanel Margin="0,8,0,0">
+                    <TextBlock Text="Rows" VerticalAlignment="Center" />
+                    <StackPanel x:Name="RowSize" Classes="Switch" />
+                </DockPanel>
+                <DockPanel Margin="0,8,0,0">
+                    <TextBlock Text="Text size" VerticalAlignment="Center" />
+                    <NumericUpDown x:Name="Size" AutomationProperties.Name="Text size" Minimum="9" Maximum="32" FormatString="0" HorizontalAlignment="Right" ValueChanged="OnSizeChanged" />
+                </DockPanel>
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+                <TextBlock Classes="Heading" Text="Preview" />
+                <!-- A small vault window in the look being tried. The theme in it is its own, so nothing outside it changes. -->
+                <local:Preview x:Name="Preview" AutomationProperties.Name="A preview of the vault window">
+                    <ThemeVariantScope.Styles>
+                        <Fluent2Theme />   <!-- Show puts another in its place, as App.Paint does -->
+                        <Style Selector=":is(Control)"><Setter Property="Focusable" Value="False" /></Style>
+                    </ThemeVariantScope.Styles>
+                    <Border Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" TextElement.Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                            BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Padding="14,10" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Lock" Margin="0" />
+                                    <TextBlock Text="Vault open" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="16" Margin="14">
+                                <StackPanel x:Name="List">
+                                    <TextBox PlaceholderText="Search" Margin="0,0,0,8" />
+                                    <ListBox x:Name="Rows" SelectedIndex="1">
+                                        <ListBoxItem>amazon.co.uk</ListBoxItem>
+                                        <ListBoxItem>github.com</ListBoxItem>
+                                        <ListBoxItem>My bank</ListBoxItem>
+                                        <ListBoxItem>netflix.com</ListBoxItem>
+                                    </ListBox>
+                                </StackPanel>
+                                <StackPanel x:Name="Details" Grid.Column="1">
+                                    <TextBlock Classes="Label" Text="Username" Margin="0,0,0,4" />
+                                    <TextBox Text="octo-tester" />
+                                    <TextBlock Classes="Label" Text="Password" />
+                                    <TextBox Text="made-up" PasswordChar="•" />
+                                    <WrapPanel>
+                                        <Button Classes="accent" Content="Save" />
+                                        <Button Content="Delete" />
+                                    </WrapPanel>
+                                    <TextBlock Classes="Message Bad" Text="This is how an error looks." />
+                                </StackPanel>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                </local:Preview>
+                <WrapPanel HorizontalAlignment="Right" Margin="0,8,0,0">
+                    <Button Content="Back to default" Click="OnDefaults" />
+                    <Button Content="Cancel" Click="OnCancel" />
+                    <Button Classes="accent" Content="Save" Click="OnSave" Margin="0,8,0,0" />
+                </WrapPanel>
+                <TextBlock x:Name="Message" Classes="Message Bad" IsVisible="False" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

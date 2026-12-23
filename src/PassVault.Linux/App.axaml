@@ -4,16 +4,8 @@
              Name="Threeward"
              RequestedThemeVariant="Default">
     <!-- The name screen readers announce. Unset, they said "Avalonia Application". -->
-    <Application.Resources>
-        <!-- For errors: the one colour of our own. A look.scheme brings another, see App.Paint. -->
-        <SolidColorBrush x:Key="Bad" Color="#E5534B" />
-        <!-- The quieter texts are the main text, faded: this much of it is left. On a light look.scheme more is. -->
-        <x:Double x:Key="FadeSome">0.75</x:Double>
-        <x:Double x:Key="FadeMore">0.7</x:Double>
-        <x:Double x:Key="FadeMost">0.6</x:Double>
-    </Application.Resources>
     <Application.Styles>
-        <Fluent2Theme />
+        <Fluent2Theme />   <!-- App.Paint puts another in its place, with the look in it -->
 
         <!-- Plain sizes and spacing, shared by every screen. -->
         <Style Selector="TextBlock.Heading">
@@ -39,6 +31,11 @@
         </Style>
         <Style Selector="Button">
             <Setter Property="Margin" Value="0,8,8,0" />
+        </Style>
+        <!-- look.rows = "compact": the theme's rows are 40 high, with 21 of that around the text. -->
+        <Style Selector="ListBox.compact ListBoxItem">
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="12,4" />
         </Style>
         <Style Selector="StackPanel.Panel">
             <Setter Property="MaxWidth" Value="560" />

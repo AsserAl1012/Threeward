@@ -94,24 +94,45 @@ public partial class VaultView : UserControl
             _window?.RemoveHandler(KeyDownEvent, OnWindowKey);
         };
 
-        if (Program.Settings.ListSide == "right") ListOnTheRight();
+        SettingsPane.Done += OnSettingsDone;
+        Arrange();
         Fill();
         Status();
         ShowLicence();
         Say(notice ?? "");
     }
 
-    /// <summary>look.list_side = "right". It only moves things: nothing else here cares which column the list is in.</summary>
-    private void ListOnTheRight()
+    /// <summary>look.list_side and look.rows. It only moves things: nothing else here cares which column the list is in.</summary>
+    internal void Arrange()
     {
-        Panes.ColumnDefinitions[0].Width = GridLength.Star;
-        Panes.ColumnDefinitions[1].Width = new GridLength(320);
-        Grid.SetColumn(ListPane, 1);
-        Grid.SetColumn(DetailsPane, 0);
-        DetailsPane.Margin = new Thickness(0, 0, 24, 0);
-        // Next to the list, as they are when it is on the left - not across the window from it.
-        Pick.HorizontalAlignment = Details.HorizontalAlignment = ImportPanel.HorizontalAlignment = LicencePanel.HorizontalAlignment = HorizontalAlignment.Right;
-        Pick.Text = "Pick something on the right, or add a credential.";
+        bool right = Program.Settings.ListSide == "right";
+        Panes.ColumnDefinitions[right ? 1 : 0].Width = new GridLength(320);
+        Panes.ColumnDefinitions[right ? 0 : 1].Width = GridLength.Star;
+        Grid.SetColumn(ListPane, right ? 1 : 0);
+        Grid.SetColumn(DetailsPane, right ? 0 : 1);
+        DetailsPane.Margin = right ? new Thickness(0, 0, 24, 0) : new Thickness(24, 0, 0, 0);
+        // Next to the list - not across the window from it.
+        Pick.HorizontalAlignment = Details.HorizontalAlignment = ImportPanel.HorizontalAlignment = LicencePanel.HorizontalAlignment
+            = right ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        Pick.Text = $"Pick something on the {Program.Settings.ListSide}, or add a credential.";
+        EntryList.Classes.Set("compact", Program.Settings.Rows == "compact");
+        // Rows of another height, or bigger text: the picked one could end up outside. Queued behind layout, which moves them.
+        Dispatcher.UIThread.Post(() => { if (EntryList.SelectedItem is { } picked) EntryList.ScrollIntoView(picked); }, DispatcherPriority.Background);
+    }
+
+    // ---- the settings screen, in the place of the list and the details ----
+
+    private void OnSettings(object? sender, RoutedEventArgs e)
+    {
+        SettingsPane.Open();
+        (Panes.IsVisible, SettingsPane.IsVisible) = (false, true);   // what is being edited stays in its boxes
+        Say("");
+    }
+
+    private void OnSettingsDone(string? said)
+    {
+        (Panes.IsVisible, SettingsPane.IsVisible) = (true, false);
+        Say(said ?? "", bad: false);
     }
 
     /// <summary>
