@@ -359,6 +359,7 @@ public partial class UnlockWindow : Window
             // Behind the busy screen, which has no PIN box to type a second try into and no link to the recovery
             // wizard: this try opens the vault when the wait is over, whatever is on screen by then.
             Thread.Sleep(waitFor);
+            report.Report(Waited);
             report.Report(StickFound);
 
             // The chip is asked inside the unlock, after the try has been counted - it is the
@@ -494,6 +495,7 @@ public partial class UnlockWindow : Window
     {
         switch (step)
         {
+            case Waited: Band.State = "Opening your vault"; break;
             case StickFound: Mechanism.Seat(1, "Your stick"); break;
             case ChipRead: Mechanism.Seat(2, "This PC's chip"); break;
             case Deriving: Mechanism.Breathe(3, "Deriving your key"); break;
@@ -501,6 +503,7 @@ public partial class UnlockWindow : Window
         }
     }
 
+    private const int Waited = 0;
     private const int StickFound = 1;
     private const int ChipRead = 2;
     private const int Deriving = 3;
