@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -31,6 +32,7 @@ public partial class RecoveryWindow : Window
         InitializeComponent();
         TextSize.Apply(this);
         ScreenGuard.Protect(this);
+        _watchDrives.Tick += (_, _) => RefreshDrives();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -40,6 +42,26 @@ public partial class RecoveryWindow : Window
     }
 
     private void OnClosed(object? sender, EventArgs e) => _watchDrives.Stop();
+
+    /// <summary>
+    /// As in the Linux app. Closed while the new stick was made, the work was killed, and the stick could be left with
+    /// new keys whose 12 words nobody had seen. And on those words the first close is stopped: they are the only way in.
+    /// </summary>
+    private void OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (BusyPanel.IsVisible)
+        {
+            Say("Not finished yet - wait a few seconds, then close.");
+            e.Cancel = true;
+        }
+        else if (DonePanel.IsVisible && !FinishButton.IsEnabled && !_closeWarned)
+        {
+            Say($"Write your new 12 words down first - they are the only way into the new stick. Close again to leave anyway. {Message.Text}");
+            _closeWarned = e.Cancel = true;
+        }
+    }
+
+    private bool _closeWarned;
 
     // ---- 1. where the credentials come from ----
 
@@ -77,25 +99,6 @@ public partial class RecoveryWindow : Window
         return $"epoch {header.Epoch}, save {header.Revision}";
     }
 
-    /// <summary>
-    /// How new the newest vault this PC can see is. Used to warn when a backup file is
-    /// older than what is already on the stick.
-    /// </summary>
-    private (int Epoch, long Revision)? Newest()
-    {
-        try
-        {
-            var stick = UsbDetect.Find().FirstOrDefault(s => s.IsSetUp);
-            var found = Recovery.FindVault(_folder, stick?.Root);
-            var header = PassVault.Core.Vault.VaultFile.ReadHeader(found.Vault);
-            return (header.Epoch, header.Revision);
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-
     private void OnPickBackupFile(object sender, RoutedEventArgs e)
     {
         var picker = new OpenFileDialog
@@ -108,25 +111,13 @@ public partial class RecoveryWindow : Window
         try
         {
             var bytes = File.ReadAllBytes(picker.FileName);
-            var header = PassVault.Core.Vault.VaultFile.ReadHeader(bytes);   // really one of ours?
+            var detail = Describe(bytes);   // really one of ours?
 
             _vault = bytes;
             SourceText.Text = picker.FileName;
-            SourceDetail.Text = Describe(bytes);
+            SourceDetail.Text = detail;
             SourceNext.IsEnabled = true;
-            Say("");
-
-            // "It picks whichever is newest" only ever applied to stick-versus-spare-copy.
-            // A file picked by hand skipped the comparison entirely, so recovering from an
-            // old backup quietly wiped everything saved since - on the stick AND on this PC.
-            var newest = Newest();
-            if (newest is { } n && (header.Epoch < n.Epoch
-                                    || (header.Epoch == n.Epoch && header.Revision < n.Revision)))
-            {
-                Say($"Careful: this backup is older (epoch {header.Epoch}, save {header.Revision}) than the "
-                    + $"vault this PC can already see (epoch {n.Epoch}, save {n.Revision}). Going on with it "
-                    + "will lose everything saved since this backup was made.");
-            }
+            Say(Recovery.OlderThanHere(bytes, _folder, UsbDetect.Find().Select(s => s.Root)) ?? "");
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -143,23 +134,39 @@ public partial class RecoveryWindow : Window
 
     // ---- 2. the old phrase ----
 
-    private void OnPhraseNext(object sender, RoutedEventArgs e)
+    private async void OnPhraseNext(object sender, RoutedEventArgs e)
     {
-        if (!Mnemonic.TryParse(PhraseBox.Text, out _, out var problem)) { Say(problem); return; }
+        var (vault, phrase) = (_vault!, PhraseBox.Text);   // no Continue on the step before without a vault
+        if (!Mnemonic.TryParse(phrase, out _, out var problem)) { Say(problem); return; }
 
-        _oldPhrase = PhraseBox.Text;
+        BusyText.Text = "Checking your words...";
+        Show(BusyPanel);
+        try
+        {
+            await Task.Run(() => Recovery.CheckWords(vault, phrase));
+        }
+        catch (Exception ex)
+        {
+            Show(PhrasePanel);
+            PhraseBox.Focus();
+            Say(ex.Message);
+            return;
+        }
+
+        _oldPhrase = phrase;
         PhraseBox.Clear();
-        Say("");
-
-        Step("The new stick", "Plug in the stick you want to use from now on.");
-        Show(StickPanel);
-        RefreshDrives();
-
-        _watchDrives.Tick += (_, _) => RefreshDrives();
-        _watchDrives.Start();
+        ChooseStick();
     }
 
     // ---- 3. which drive ----
+
+    private void ChooseStick()
+    {
+        Step("The new stick", "Plug in the stick you want to use from now on.");
+        Show(StickPanel);
+        RefreshDrives();
+        _watchDrives.Start();
+    }
 
     private void RefreshDrives()
     {
@@ -185,6 +192,7 @@ public partial class RecoveryWindow : Window
         Step("A PIN for this PC", "The new keys mean this PC has to be set up again.");
         Show(PinPanel);
         NewPinBox.Focus();
+        Say(Recovery.OlderThanHere(_vault!, _folder, [_targetStick!]) ?? "");
     }
 
     // ---- 4. the PIN, then do it ----
@@ -207,24 +215,23 @@ public partial class RecoveryWindow : Window
 
         BusyText.Text = "Making the new stick...";
         Show(BusyPanel);
-        Say("");
 
         var vault = _vault;
         var oldPhrase = _oldPhrase;
         var target = _targetStick;
 
-        // Step one: re-key the stick. After this the old phrase is dead and the new one is
-        // the only way in, so it has to reach the screen whatever happens next.
+        // Step one: re-key the stick. After this the old phrase does not open it and the new one
+        // is the only way in, so it has to reach the screen whatever happens next.
         string newPhrase;
         List<Entry> toChange;
         try
         {
-            (_, newPhrase, toChange) = await Task.Run(() => Recovery.ReplaceStick(vault, oldPhrase, target));
+            (_, newPhrase, toChange) = await Task.Run(() => Recovery.ReplaceStick(_folder, vault, oldPhrase, target));
         }
         catch (Exception ex)
         {
+            ChooseStick();   // the words are checked, so it is about the stick. From the PIN there was no way back to it
             Say(ex.Message);
-            Show(PinPanel);
             return;
         }
 
@@ -242,7 +249,7 @@ public partial class RecoveryWindow : Window
             {
                 var device = DeviceSecret.Create(pin);
                 protection = device.Protection;
-                Enrolment.Enrol(_folder, target, newPhrase, pin, device.Secret, device.Protection, device.Sealed);
+                Enrolment.Enrol(_folder, target, newPhrase, pin, device.Secret, device.Protection, device.Sealed, madeFrom: vault);
             });
         }
         catch (Exception ex)
@@ -265,7 +272,7 @@ public partial class RecoveryWindow : Window
 
     private void ShowDone(List<Entry> toChange)
     {
-        Step("Done - your new stick is ready", "The old stick is a dead key from this moment.");
+        Step("Done - your new stick is ready", "Nothing you save from now on opens with the old one.");
 
         WordsList.ItemsSource = ListedWord.From(_newPhrase);
 
@@ -300,6 +307,7 @@ public partial class RecoveryWindow : Window
     {
         foreach (var p in AllPanels())
             p.Visibility = p == panel ? Visibility.Visible : Visibility.Collapsed;
+        Say("");   // what was said belonged to the step before
     }
 
     private void Step(string title, string sub)

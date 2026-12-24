@@ -178,6 +178,7 @@ public static class VaultFile
 
     private static (VaultHeader Header, byte[] HeaderBytes, byte[] Body) Unpack(byte[] file)
     {
+        if (file.Length == 0) throw new InvalidDataException(KeyWrap.DamagedVault);
         if (file.Length < PrefixSize || !file.AsSpan(0, 4).SequenceEqual(Magic))
             throw new InvalidDataException("That is not a Threeward file.");
 

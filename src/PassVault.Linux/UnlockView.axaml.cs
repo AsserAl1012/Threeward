@@ -294,7 +294,7 @@ public partial class UnlockView : UserControl
         {
             var vault = new OpenVault(_folder, _stick!.Root, masterKey);
             _watchStick.Stop();
-            Opened?.Invoke(vault, notice);
+            Opened?.Invoke(vault, Unlocker.Notice(_folder, vault.StickRoot, notice));
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or System.Security.Cryptography.CryptographicException
                                        or System.Text.Json.JsonException)

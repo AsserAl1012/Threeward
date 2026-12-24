@@ -363,7 +363,7 @@ internal sealed class Tui
         _lastKey = DateTime.UtcNow;
         _chipLost = null;   // set up again, or opened with the 12 words
         VaultScreen();
-        if (notice is not null) Say(notice);
+        if (Unlocker.Notice(_folder, _vault.StickRoot, notice) is { } known) Say(known);
     }
 
     private void VaultScreen(Entry? select = null)

@@ -15,7 +15,7 @@ namespace PassVault.Linux;
 
 /// <summary>
 /// Replacing a stick that was stolen, lost or broken. All three end the same way - a new stick
-/// with new keys, the old one a dead key - so this is one walk-through, as in the Windows app.
+/// with new keys - so this is one walk-through, as in the Windows app.
 /// </summary>
 public partial class RecoveryView : UserControl
 {
@@ -81,17 +81,10 @@ public partial class RecoveryView : UserControl
             using var copy = new MemoryStream();
             await stream.CopyToAsync(copy);
             var bytes = copy.ToArray();
-            var header = VaultFile.ReadHeader(bytes);   // really one of ours?
 
-            (_vault, SourceText.Text, SourceDetail.Text) = (bytes, files[0].Name, Describe(bytes));
+            (_vault, SourceText.Text, SourceDetail.Text) = (bytes, files[0].Name, Describe(bytes));   // Describe: really one of ours?
             SourceNext.IsEnabled = true;
-            Say("");
-
-            // "The newest copy" only ever compared the stick with the spare copy. A file picked by hand
-            // skipped it, and recovering from an old backup quietly wiped everything saved since.
-            if (Newest() is { } n && (header.Epoch < n.Epoch || (header.Epoch == n.Epoch && header.Revision < n.Revision)))
-                Say($"Careful: this backup is older (epoch {header.Epoch}, save {header.Revision}) than the vault this PC can "
-                    + $"already see (epoch {n.Epoch}, save {n.Revision}). Going on with it loses everything saved since it was made.");
+            Say(Recovery.OlderThanHere(bytes, _folder, UsbDetect.Find().Select(s => s.Root)) ?? "");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
         {
@@ -99,36 +92,41 @@ public partial class RecoveryView : UserControl
         }
     }
 
-    /// <summary>How new the newest vault this PC can see is - to warn when a backup file is older.</summary>
-    private (int Epoch, long Revision)? Newest()
-    {
-        try
-        {
-            var header = VaultFile.ReadHeader(Recovery.FindVault(_folder, UsbDetect.Find().FirstOrDefault(s => s.IsSetUp)?.Root).Vault);
-            return (header.Epoch, header.Revision);
-        }
-        catch (Exception ex) when (ex is UnlockException or IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
-        {
-            return null;
-        }
-    }
-
     private void OnSourceNext(object? sender, RoutedEventArgs e) => Show(PhrasePanel, PhraseBox);
 
     // ---- 2. the 12 words you have now ----
 
-    private void OnPhraseNext(object? sender, RoutedEventArgs e)
+    private async void OnPhraseNext(object? sender, RoutedEventArgs e)
     {
-        var phrase = PhraseBox.Text ?? "";
+        var (vault, phrase) = (_vault!, PhraseBox.Text ?? "");   // no way past the step before without a vault
         if (!Mnemonic.TryParse(phrase, out _, out var problem)) { Say(problem); return; }
+
+        BusyText.Text = "Checking your words...";
+        Show(BusyPanel);
+        try
+        {
+            await Task.Run(() => Recovery.CheckWords(vault, phrase));
+        }
+        catch (Exception ex)
+        {
+            Show(PhrasePanel, PhraseBox);
+            Say(ex.Message);
+            return;
+        }
+
         _oldPhrase = phrase;
         PhraseBox.Text = "";
+        ChooseStick();
+    }
+
+    // ---- 3. the new stick ----
+
+    private void ChooseStick()
+    {
         Show(StickPanel);
         RefreshDrives();
         _watchDrives.Start();
     }
-
-    // ---- 3. the new stick ----
 
     private void RefreshDrives()
     {
@@ -150,6 +148,7 @@ public partial class RecoveryView : UserControl
         _watchDrives.Stop();
         PinRule.Text = $"The new keys mean this PC is set up again. {Program.Settings.MinPinLength} to 12 digits - 6 or more is much harder to guess.";
         Show(PinPanel, NewPinBox);
+        Say(Recovery.OlderThanHere(_vault!, _folder, [_target!]) ?? "");
     }
 
     // ---- 4. the PIN, then do it ----
@@ -170,16 +169,17 @@ public partial class RecoveryView : UserControl
 
         _busy = true;
         NewPinBox.Text = NewPinAgainBox.Text = "";
+        BusyText.Text = "Making the new stick...";
         Show(BusyPanel);
         var oldPhrase = _oldPhrase;
 
-        // Step one: the new stick. After this the old words are dead and the new ones are the only
+        // Step one: the new stick. The old words do not open it and the new ones are the only
         // way in, so they have to reach the screen whatever happens next.
         string newPhrase;
         List<Entry> toChange;
         try
         {
-            (_, newPhrase, toChange) = await Task.Run(() => Recovery.ReplaceStick(vault, oldPhrase, target));
+            (_, newPhrase, toChange) = await Task.Run(() => Recovery.ReplaceStick(_folder, vault, oldPhrase, target));
         }
         catch (Exception ex)
         {
@@ -187,7 +187,7 @@ public partial class RecoveryView : UserControl
             // vault damaged past its header (a broken recovery slot) threw FormatException - the app vanished
             // on the screen for when things broke.
             _busy = false;
-            Show(PinPanel, NewPinBox);
+            ChooseStick();   // the words are checked, so it is about the stick
             Say(ex.Message);
             return;
         }
@@ -199,7 +199,7 @@ public partial class RecoveryView : UserControl
         string? notice;
         try
         {
-            var (key, protection) = await Task.Run(() => Unlocker.SetUpThisPc(_folder, target, newPhrase, pin));
+            var (key, protection) = await Task.Run(() => Unlocker.SetUpThisPc(_folder, target, newPhrase, pin, madeFrom: vault));
             CryptographicOperations.ZeroMemory(key);
             notice = Unlocker.Weakness(protection);
         }
@@ -223,7 +223,7 @@ public partial class RecoveryView : UserControl
     private void ShowDone(string newPhrase, List<Entry> toChange)
     {
         StepTitle.Text = "Done - your new stick is ready";
-        StepSub.Text = "The old stick is a dead key from this moment.";
+        StepSub.Text = "Nothing you save from now on opens with the old one.";
         WordsGrid.Children.Clear();
         var words = newPhrase.Split(' ');
         for (int i = 0; i < words.Length; i++)

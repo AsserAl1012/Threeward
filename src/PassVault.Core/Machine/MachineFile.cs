@@ -192,7 +192,7 @@ public static class MachineStore
 
             try
             {
-                var machine = JsonSerializer.Deserialize<MachineFile>(File.ReadAllText(candidate), Json);
+                var machine = JsonSerializer.Deserialize<MachineFile>(VaultStorage.Read(candidate), Json);
                 if (machine is not null) return machine;
             }
             catch (JsonException)
@@ -213,73 +213,100 @@ public static class MachineStore
     /// <summary>
     /// The spare copy of the encrypted vault kept on this PC, so a dead stick is not the end.
     ///
-    /// A spare copy of a DIFFERENT vault is never written over, because it can be the last copy
-    /// of that vault anywhere: pressing "Set up this stick" on a PC whose own stick had just been
-    /// lost replaced it with the new, empty vault, and one unlock later it was gone for good.
-    /// It is kept beside this one instead, under a name of its own.
+    /// Only a later save of the same vault under the same 12 words is written over it. Anything else is put
+    /// aside first, because it can be the last copy anywhere of what is in it. "Set up this stick" on a PC
+    /// whose own stick had just been lost replaced it with the new, empty vault. And with two PCs and one
+    /// lost stick, the new stick made from the older spare copy replaced the newer one on the other PC, and
+    /// the passwords only that one had were gone.
     /// </summary>
-    public static void WriteMirrorVault(string folder, byte[] vault)
+    /// <param name="madeFrom">
+    /// What Replace stick made this vault from, on the PC where it did. All of that is in the new vault, so a
+    /// spare copy with no more in it is not put aside: somebody who re-keys because their 12 words were seen
+    /// must not be left with a copy those words open.
+    /// </param>
+    /// <param name="key">What opens this vault, when it came off a stick that may have been saved to elsewhere.</param>
+    public static void WriteMirrorVault(string folder, byte[] vault, byte[]? madeFrom = null, byte[]? key = null)
     {
         CreatePrivateFolder(folder);
-        KeepSpareOfAnotherVault(folder, VaultFile.ReadHeader(vault).VaultId);
+        if (key is not null && ReadCopy(MirrorVaultPathIn(folder)) is { } spare && HasMore(spare.Vault, vault, key))
+            PutAside(folder, MirrorVaultPathIn(folder));
+        else
+            PutAside(folder, MirrorVaultPathIn(folder), vault, madeFrom);
         VaultStorage.WriteFileSafely(MirrorVaultPathIn(folder), vault);
     }
 
     /// <summary>
-    /// Where a spare copy is kept once something is about to replace it - the newest copy of each
-    /// vault, one file per vault. It is an ordinary vault file: the recovery wizard's "Use a
-    /// backup file instead" opens it with that vault's 12 words.
+    /// One line of saves: a vault under one set of 12 words. A save carries the recovery slot forward as it is,
+    /// a re-key or a new vault makes a new one. The epoch does not tell lines apart: a stick made on one PC
+    /// and one made from the copy another PC had put aside are both epoch 2.
     /// </summary>
-    public static string KeptSparePathIn(string folder, string vaultId)
-        => Path.Combine(folder, $"vault-{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(vaultId)))[..16].ToLowerInvariant()}.pv");
+    private static string Line(VaultHeader header)
+        => header.VaultId + string.Concat(header.Slots.Where(s => s.Name == KeyWrap.RecoverySlot).Select(s => s.Salt + s.Blob));
 
-    private static void KeepSpareOfAnotherVault(string folder, string vaultId)
+    /// <summary>
+    /// Where a copy is put aside - the newest of each line, in a file of its own, so each file belongs to
+    /// one set of 12 words and no other copy pushes it out. It is an ordinary vault file: the walk-through for a
+    /// lost stick opens it with "Use a backup file instead". Up to 1.2.2 the name came from the VaultId alone.
+    /// A file with such a name is left as it is.
+    /// </summary>
+    public static string KeptSparePathIn(string folder, VaultHeader header)
+        => Path.Combine(folder, $"vault-{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Line(header))))[..16].ToLowerInvariant()}.pv");
+
+    /// <summary>
+    /// Put a copy where nothing writes over it, before something is about to: this PC's spare copy, or the vault on
+    /// a stick. Keeps the newest copy per line: an older one never replaces a kept newer one.
+    /// </summary>
+    /// <param name="unlessIn">Vaults that make it unnecessary, when one is the same file or a later save of its line.</param>
+    public static void PutAside(string folder, string path, params byte[]?[] unlessIn)
     {
-        if (ReadableMirror(folder) is { } mirror && mirror.Header.VaultId != vaultId)
-            Keep(folder, mirror.Vault, mirror.Header);
+        if (ReadCopy(path) is not { } copy) return;
+
+        foreach (var vault in unlessIn.OfType<byte[]>())
+        {
+            var header = VaultFile.ReadHeader(vault);
+            if (Line(header) == Line(copy.Header)
+                && (header.Revision > copy.Header.Revision || vault.AsSpan().SequenceEqual(copy.Vault))) return;
+        }
+
+        var keep = KeptSparePathIn(folder, copy.Header);
+        if (ReadCopy(keep) is { } kept && kept.Header.Revision > copy.Header.Revision) return;
+        VaultStorage.WriteFileSafely(keep, copy.Vault);
     }
 
     /// <summary>
-    /// Put the spare copy where nothing writes over it, before something is about to. Keeps the
-    /// newest copy per vault: an older one never replaces a kept newer one.
+    /// Whether a copy put aside here may have something the vault on the stick does not: the same vault, another
+    /// line, and as many saves or more. A re-key counts as one, so a new stick is one save ahead of the copy it was
+    /// made from. A copy that is just as far was saved once more - or is a new stick's too, with nothing more in it.
     /// </summary>
-    public static void KeepSpareCopy(string folder)
+    public static bool KeptCopyMayHaveMore(string folder, string stickRoot)
+        => ReadCopy(VaultStorage.VaultPathOn(stickRoot)) is { Header: var vault }
+           && Directory.GetFiles(folder, "vault-*.pv").Any(path => ReadCopy(path) is { Header: var kept }
+               && kept.VaultId == vault.VaultId && Line(kept) != Line(vault) && kept.Revision >= vault.Revision);
+
+    /// <summary>
+    /// Whether a copy under the same words has an entry the vault does not, or a later one. A later number does not say the
+    /// vault has it all: a save that never reached the stick (up to 1.2.2), then one on another PC, and the two had parted.
+    /// </summary>
+    private static bool HasMore(byte[] copy, byte[] vault, byte[] key)
     {
-        if (ReadableMirror(folder) is { } mirror) Keep(folder, mirror.Vault, mirror.Header);
+        if (!VaultFile.IsAuthentic(copy, key)) return false;   // other words, or damaged
+
+        var there = VaultFile.ReadEntries(vault, key).ToLookup(e => e.Id, e => e.UpdatedAt);
+        return VaultFile.ReadEntries(copy, key).Any(e => !there[e.Id].Any(at => at >= e.UpdatedAt));
     }
 
-    private static (byte[] Vault, VaultHeader Header)? ReadableMirror(string folder)
+    /// <summary>A vault file and what it says about itself - or null when there is none, or it is damaged.</summary>
+    private static (byte[] Vault, VaultHeader Header)? ReadCopy(string path)
     {
-        if (!HasMirrorVault(folder)) return null;
-
         try
         {
-            var vault = ReadMirrorVault(folder);
+            var vault = VaultStorage.ReadNewestCopy(path, "");
             return (vault, VaultFile.ReadHeader(vault));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
         {
-            return null;   // Nothing readable to keep.
+            return null;
         }
-    }
-
-    private static void Keep(string folder, byte[] current, VaultHeader header)
-    {
-        var keep = KeptSparePathIn(folder, header.VaultId);
-        if (File.Exists(keep))
-        {
-            try
-            {
-                var kept = VaultFile.ReadHeader(File.ReadAllBytes(keep));
-                if (VaultFile.IsRollback(header, kept.Epoch, kept.Revision)) return;   // what is kept is newer
-            }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException)
-            {
-                // A damaged kept copy is replaced by a readable one.
-            }
-        }
-
-        VaultStorage.WriteFileSafely(keep, current);
     }
 
     public static bool HasMirrorVault(string folder)
