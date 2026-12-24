@@ -2,8 +2,9 @@ THREEWARD: WHOSE WORK IS INSIDE
 ===============================
 
 Threeward itself is free software under the GNU General Public License, version 3: the text
-is in the file LICENSE. It is built with the work of many other people. This file says whose
-work that is and what they allow, because their licences ask for that to go with every copy.
+is in the file LICENSE (LICENSE.txt on Windows). It is built with the work of many other
+people. This file says whose work that is and what they allow, because their licences ask
+for that to go with every copy.
 
 It is for the Windows app, the Linux window app and the terminal app:
 

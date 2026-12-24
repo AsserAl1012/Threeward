@@ -788,7 +788,8 @@ Good to know:
 
 - **For your whole computer.** In Windows it is the switch **Animation effects**, in Settings →
   Accessibility → Visual effects. (Windows 10: Settings → Ease of Access → Display → **Show animations
-  in Windows**.) On Linux, Threeward asks your desktop as it starts, if your desktop has such a switch.
+  in Windows**.) On Linux it is your desktop's own switch, if it has one. Threeward looks at the
+  switch when it starts, so start Threeward again after you have changed it.
 - **For Threeward alone.** Pick **None** at **Movement** on the settings screen, or set `look.motion` to
   `"still"` in the file.
 
@@ -1114,8 +1115,9 @@ licence appear the next time Threeward starts — or without that, if you open t
 press **Save**.
 
 **To take it off a PC**, press the same button and choose **Remove this licence from this PC**, or
-type `threeward licence remove`. That PC is then back on the free version; your vault, your PIN and
-your settings stay as they are. The licence itself still works, so keep a copy of it.
+type `threeward licence remove`. That PC is then back on the free version: colours and a drawing that
+came with the licence go the next time Threeward starts. Your vault, your PIN and your settings stay as
+they are. The licence itself still works, so keep a copy of it.
 
 Your licence never expires, has no account, and is checked on your own machine. Nothing can
 switch it off. It starts with `BEGIN PASSVAULT LICENCE` — Threeward's first name, kept so every
