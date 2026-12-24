@@ -571,10 +571,11 @@ One question, for everything that comes with a licence:
 `LicenceStore.Load(MachineStore.DefaultFolder)` gives the licence, or null for the free version. It
 never throws, not even over a file it may not read. **Nothing about safety may ever ask it**, and
 nothing may nag: the button in the top bar is the only place that brings it up. The exceptions are for
-somebody who has asked for colours that come with a licence. In `config.toml`: then they are told on
-the first screen, once a run, why they do not see them (`Settings.Colours`). And with **Save** on the
-settings screen: then the licence comes up before anything is written. That is the same in both window
-apps, and what is free is said in one place, `Look.IsFree`.
+somebody who has asked for colours or a drawing that come with a licence. In `config.toml`: then they are
+told on the first screen, once a run, why they do not see them (`Settings.Colours` and
+`Settings.Drawing`). And with **Save** on the settings screen: then the licence comes up before anything
+is written, and `Settings.NeedsLicence` names what it is for. That is the same in both window apps. Which
+colours are free is said in one place, `Look.IsFree`. All the drawings come with the licence.
 
 The words on the licence screens are `LicenceText`, for both window apps too. When an extra is built,
 change `Adds` there, and the same list in LICENCE.md, the manual and the website.
@@ -603,8 +604,9 @@ src/PassVault.Core/       all the logic, no screens - shared by Windows and Linu
   Usb/                    finding sticks, the keyfile, safe writes
   Machine/                this PC's secret (the TPM on Windows, LinuxChip on Linux), machine.pvm,
                           enrolment, recovery, Unlocker, LinuxProtection, the Linux clipboard
-  Config/                 the settings (config.toml and --set), and the default look and the colour
-                          schemes (Look.cs)
+  Config/                 the settings (config.toml and --set), the default look and the colour
+                          schemes (Look.cs), and the unlock drawings (UnlockDrawing.cs)
+  Resources/              the 2,048 words of the recovery phrase, and the unlock drawings as Lottie files
   Import/                 importing the CSV a browser or another password manager exports
   Licensing/              the offline licence check
 src/PassVault.App/        the Windows window app (WPF) - Threeward.exe
@@ -645,6 +647,14 @@ look in place first and loads the styles after them — as the app starts, and a
 screen has saved a new look. A style anywhere else keeps the colours it was made with. The default
 colours are `Look.Standard` in `src/PassVault.Core/Config/Look.cs`. [UI.md](UI.md#colour-schemes) says
 how a scheme is made and how to add one.
+
+**SkiaSharp brings an 84 MB file that nobody needs**, `libSkiaSharp.pdb`. It is for finding faults inside
+Skia, and .NET puts it beside the Windows app and into the installer. The target `WithoutSkiasSymbols` in
+`PassVault.App.csproj` leaves it out. Look at the size of `dist/app` after every new version of SkiaSharp.
+
+**The two SkiaSharp packages go together.** `SkiaSharp.Skottie` in the Linux app has to be the version of
+the SkiaSharp that Avalonia brings, because both use the one library inside it. A new Avalonia can mean a
+new number there. Keep the Windows app at the same one, so that a drawing looks the same in both.
 
 **A new look makes everything in the vault window again, from its XAML** (`MainWindow.Redraw`). So what
 has to last belongs in a field of `MainWindow` and not only in a control. And what a control gets from

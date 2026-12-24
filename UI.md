@@ -40,7 +40,8 @@ brass is 8.38:1. (A scheme picks near-black or white, whichever reads better on 
 
 **Nothing overshoots.** No BackEase, no ElasticEase, no BounceEase, anywhere. Travel never
 exceeds 10px. Text is never scaled in a movement — WPF scaled text goes blurry. (`look.font_size` does
-enlarge whole windows, once, as they are made: see [Type](#type).)
+enlarge whole windows, once, as they are made: see [Type](#type).) Only what is inside an unlock drawing
+may do more: see [Motion](#motion).
 
 **A switch shows all its choices, with the one that is on lit.** Never one button whose text changes.
 See [the settings screen](#the-settings-screen).
@@ -164,7 +165,13 @@ why.
 - **The preview is a drawing of the vault window, not the window itself** (`LookPreview.xaml`), with
   brushes of its own. The rest of the screen keeps the look the app has, so Save and Cancel can be found
   whatever is being tried. **Whoever changes the vault window changes the drawing too.**
-- **Messages** come between the preview and the buttons: what was not saved, why, and what to do.
+- **It has a second page: the moment your vault opens.** That one is not a copy. It has the pins and the
+  player of the unlock window itself, in the look being tried. Something picked at **While unlocking** or
+  **Movement** brings it up and plays it once: two seconds of waiting, then the end. After that it stands
+  still. Anything else that is picked brings the vault page back.
+- **The unlock drawings are cards with only a name**, and the cup. What one looks like is in the preview
+  right above them, and it moves there. Eight small pictures beside each other would say less.
+- **Messages** come between those cards and the buttons: what was not saved, why, and what to do.
 - **For the keyboard and for screen readers**, Tab goes from group to group and the arrow keys pick
   inside one. The ring for the keyboard goes inside a switch, and outside the ring of a card, so the two
   can be told apart. Every choice says what it is for: "List of credentials: right". The preview is one
@@ -207,6 +214,27 @@ Seven named entries. Anything not on this list does not animate.
 | Breathe | 1100ms | QuadraticEase InOut, forever | the one working pin, nothing else |
 | Drain | linear | — | clocks. Easing a timer lies about elapsed time. |
 
+**The first four come from `App.Paint`**, beside the colours, and a style names them: `Duration="{StaticResource
+Shift}"`. Never write a number there. For somebody who wants nothing to move all four are 0, and what
+was to move is simply there. `App.Still` says who that is: `look.motion = "still"`, or "Animation effects"
+switched off in Windows. The pins ask it themselves: they are up or down, and none breathes. Colours may
+still change.
+
+**An unlock drawing is the one thing outside this list.** It may hop, spring and go round. In return:
+
+- It has a place of its own, 218 by 150, under the PIN box. It never lies over text or a button.
+- It is the only thing that moves. With a drawing there are no pins, and only the line of text under them
+  stays.
+- Waiting goes round without a jump. The end takes a second at most, and a key or a click ends it at once.
+- It is never the only one to say something. The line of text says what is being worked out, and the
+  message says that a PIN was wrong.
+- It has the colours of the scheme, and no edge: its background is the window's, and the floor in it runs
+  out softly at the sides.
+
+The four pins stay what everybody has without asking. How a drawing is played is in
+[DESIGN.md](DESIGN.md#the-unlock-drawings), and how one is made in
+[DEVELOPING.md](DEVELOPING.md#the-unlock-drawings).
+
 ## Done so far
 
 - [x] The token system, and control templates for Button, TextBox and PasswordBox — radius 3,
@@ -247,6 +275,7 @@ Seven named entries. Anything not on this list does not animate.
       vault, the search, its place in the list and the countdown.
 - [x] **Text size**, and **compact rows**: three pixels above and below a row instead of nine, so eleven
       rows fit where there were nine.
+- [x] **Unlock drawings, and an app that keeps still for whoever wants that** — see [Motion](#motion).
 
 ## Site icons, and why they are bundled
 
