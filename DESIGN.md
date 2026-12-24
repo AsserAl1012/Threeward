@@ -344,7 +344,7 @@ Both need the user in the `tss` group to reach the chip, and wl-clipboard (Wayla
 | | |
 |---|---|
 | `~/.local/share/threeward/` (`$XDG_DATA_HOME`) | This PC's set-up (`machine.pvm`), the spare copy of the vault, and `licence.txt` if you have a licence. Yours alone (`0700`). |
-| `~/.config/threeward/config.toml` (`$XDG_CONFIG_HOME`) | The settings, if you made the file. `PASSVAULT_CONFIG` points elsewhere. |
+| `~/.config/threeward/config.toml` (`$XDG_CONFIG_HOME`) | The settings, once any are saved. `PASSVAULT_CONFIG` points elsewhere. |
 | `PassVault/` on the stick | Exactly as on Windows. |
 
 **Finding sticks.** Windows says which drives are removable. An external USB hard drive or SSD
@@ -480,10 +480,10 @@ from the re-key check and the damaged PIN slot check.)
 ### Settings
 
 One plain text file, `config.toml`, plus `--set key=value` on the command line for one run. The
-terminal app (on both systems) and the Linux window app read all of it. The Windows window app
-reads it once as it starts, and for now uses only `look.scheme`, `look.list_side` and `look.band`:
-there the clipboard always clears after 20 seconds and the other values are fixed. What is wrong in
-the file is said on the first screen of both window apps, once a run.
+terminal app (on both systems) and the Linux window app read all of it. The Windows window app uses
+only what is on its settings screen for now — `look.scheme`, `look.font_size`, `look.list_side`,
+`look.rows` and `look.band`: there the clipboard always clears after 20 seconds and the other values
+are fixed. What is wrong in the file is said on the first screen of both window apps, once a run.
 
 - **Where:** `~/.config/threeward/config.toml` on Linux; next to this PC's set-up on Windows
   (`%USERPROFILE%\PassVault\config.toml`); or wherever `PASSVAULT_CONFIG` says.
@@ -497,6 +497,15 @@ the file is said on the first screen of both window apps, once a run.
   `threeward config init` writes the file with every setting at its default and explained, and
   never writes over one that is there. The exact wording is `Settings.Template` in
   `src/PassVault.Core/Config/Settings.cs`.
+- **The settings screen of the window apps writes it too**, with `Settings.Save`. Only the lines of the
+  settings on that screen change: comments, order, the encoding and everything else stay, and a setting
+  that was not in the file goes right under its `[section]`. The new file is written beside the old one
+  and then takes its place, as with the vault. That works for a read-only file too, so `Settings.Save`
+  looks for that first and leaves the file alone, and both screens say so.
+- **It is read as the app starts**, and by the window apps again when their settings screen has
+  written it. A change made by hand counts from the next start. On Linux most of them already count from
+  the next Save on the settings screen, because that app uses the whole file: only `sticks.extra_places`,
+  `chip.use`, `look.backend` and `[linux]` are things it does once, as it starts.
 
 | Setting | Default | Allowed | What it does |
 |---|---|---|---|
@@ -511,12 +520,58 @@ the file is said on the first screen of both window apps, once a run.
 | `chip.use` | `"auto"` | `"auto"`, `"off"` | `"off"` never uses the chip — weaker |
 | `look.scheme` | `"default"` | `"default"`, a scheme's name, `"#RRGGBB"`, `"light #RRGGBB"` | The colours of both window apps. The names and the colours are in `src/PassVault.Core/Config/Look.cs`. `"default"`, `"paper"` and `"contrast"` are for everybody; the rest need a licence, and without one the app keeps its normal colours and says so |
 | `look.theme` | `"system"` | `"system"`, `"dark"`, `"light"` | The Linux window app, while `look.scheme` is `"default"` |
-| `look.font_size` | 13 | 9 to 32 | |
+| `look.font_size` | 13 | 9 to 32 | Text size. Both window apps |
 | `look.backend` | `"auto"` | `"auto"`, `"wayland"`, `"x11"` | The Linux window app — see below |
 | `look.list_side` | `"left"` | `"left"`, `"right"` | Which side of the vault window the list is on. Both window apps |
+| `look.rows` | `"roomy"` | `"roomy"`, `"compact"` | How much room each row of that list gets. Both window apps |
 | `look.band` | `"bottom"` | `"top"`, `"bottom"` | Where the state band is in the vault window. Windows only: in the Linux window app it is always at the top |
 | `linux.hide_memory` | true | true/false | See Linux protections |
 | `linux.block_network` | true | true/false | See Linux protections |
+
+### The settings screen, and a new look without a restart
+
+From 1.3.0, the gear in the vault window of both window apps opens a screen for the `look` settings.
+On Windows it is a window over the vault window. On Linux it takes the place of the list and the
+details, in the one window there is. The rules are the same in both:
+
+- **It opens with what the app looks like now.** While a scheme waits for a licence the app has its
+  normal colours, so then the card that is lit is `default`. Once the licence is there it is the scheme
+  that waited, although the app has not put it on yet: or Save would write `default` over it.
+- **Only the preview changes before Save**, and Save writes everything on the screen in one go.
+- **A look that comes with the licence, without one:** nothing is written, and the licence comes up
+  first. What was picked is still there after it, with a licence or without. The question is
+  `Look.IsFree` and `LicenceStore.Load`, as in `Settings.Colours`. There is no second list of what is
+  free.
+- **It is no way round the lock.** The vault still locks behind it — after the time without use, when
+  the stick is pulled out, when the screen locks — and then the screen is gone as well, with whatever
+  was not saved on it. What is done on it counts as use.
+- **The preview shows made-up text**, never a credential.
+
+The lock needed work on Windows. There the countdown used to stand still while any window was open
+over the vault window. That is right for Windows' own file windows, which do not tell Threeward that
+somebody is using them, so for **Back up** and **Import** it still does. The settings and the licence
+are our own windows: the countdown goes on, and the mouse and the keys in them reset it. Locking
+closes them itself, the newest first, before the vault window. Left to Windows, they went with the
+vault window, but the code that had opened them waited for ever, and kept the vault window in memory
+with every password in it.
+
+**How a new look is put on.** Neither toolkit repaints what has already taken its colours. So neither
+app changes the old look; it makes a new one:
+
+- **Windows.** A WPF style takes its colours once, as it is read. `App.Paint` starts an empty resource
+  dictionary, puts the colours of the look in it, and only then reads `Styles.xaml` into it. The
+  default look goes the same way: it is `Look.Standard`, beside the others in `Look.cs`. Then
+  `MainWindow.Redraw` throws away what is in the open vault window and builds it again from its XAML.
+  The window itself stays, with the vault, the search, the place in the list, the credential on
+  screen and the countdown. The result is the same as a fresh start in that look. An edit that is not
+  saved would be lost, so the gear asks about that first.
+- **Linux.** An Avalonia theme keeps most of the colours it has handed out. `App.Paint` makes a whole
+  new theme with the look in it, and puts it in the old one's place. Everything on screen stays, and
+  so does an edit.
+- **The size of the text.** On Linux every text follows `look.font_size`, and the window stays as it
+  is. On Windows everything in a window is enlarged, and the window with it, as far as the screen has
+  room (`TextSize.cs`). Past that nothing grows: most of these windows cannot be made bigger by hand,
+  and the last button would be out of reach.
 
 ### Linux protections: `LinuxProtection`
 

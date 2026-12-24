@@ -76,9 +76,9 @@ public readonly record struct Rgb(byte R, byte G, byte B)
 }
 
 /// <summary>
-/// Every colour in a window, by the names App.xaml has for them. look.scheme picks the set. A scheme is only five
-/// colours. The rest is worked out here, and so is that all of it can be read - in the schemes below, and in one
-/// made from any colour somebody types.
+/// Every colour in a window, by name. look.scheme picks the set. A scheme is only five colours. The rest is worked
+/// out here, and so is that all of it can be read - in the schemes below, and in one made from any colour somebody
+/// types. Only the default look of the Windows app was picked by hand, colour by colour.
 /// </summary>
 public sealed record Look(
     bool Dark,
@@ -89,6 +89,19 @@ public sealed record Look(
     Rgb Danger, Rgb Success,
     Rgb IdleWash, Rgb WorkWash, Rgb GoodWash, Rgb BadWash)
 {
+    /// <summary>
+    /// The look the Windows app was made in, and what "default" is there. UI.md says what each colour is for. Four flat
+    /// surfaces, no gradients except the 1px top bevel, and one brass: this is live, or this commits. The washes are
+    /// the only backgrounds in the product that ever animate: the state band.
+    /// </summary>
+    public static readonly Look Standard = new(Dark: true,
+        Void: new(0x0E0F12), Surface: new(0x15171B), Raised: new(0x1C1F24), Hover: new(0x1C1F24), Active: new(0x23272E), Press: new(0x121419),
+        Hairline: new(0x2A2E35), HairStrong: new(0x343941), Bevel: new(0x3E444D),
+        TextPrimary: new(0xE8EAED), TextSecondary: new(0x9AA1AB), TextDisabled: new(0x5D646E),
+        Accent: new(0xD8A249), AccentHover: new(0xE2AE58), AccentPress: new(0xB8873A), AccentBevel: new(0xE6BA6E), InkOnAccent: new(0x0E0F12),
+        Danger: new(0xEC6A60), Success: new(0x4FB286),
+        IdleWash: new(0x191B20), WorkWash: new(0x241D10), GoodWash: new(0x10201A), BadWash: new(0x261518));
+
     /// <param name="Free">For everybody. The others come with a licence: see Settings.Colours.</param>
     public sealed record Scheme(string Name, bool Free, int Background, int Text, int Accent, int Danger, int Success);
 
@@ -119,7 +132,7 @@ public sealed record Look(
         if (Schemes.FirstOrDefault(s => s.Name == scheme) is { } s)
             return From(new(s.Background), new(s.Text), new(s.Accent), new(s.Danger), new(s.Success));
         if (Rgb.Parse(scheme) is { } onDark) return FromOne(onDark, dark: true);
-        if (scheme.StartsWith("light ") && Rgb.Parse(scheme[6..].Trim()) is { } onLight) return FromOne(onLight, dark: false);
+        if (scheme.StartsWith("light ") && Rgb.Parse(scheme[6..].TrimStart(' ')) is { } onLight) return FromOne(onLight, dark: false);
         return null;
     }
 

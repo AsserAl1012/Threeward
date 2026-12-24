@@ -14,6 +14,19 @@ internal static class Program
     /// <summary>The settings for this run: config.toml, then any --set key=value given on the command line.</summary>
     public static Settings Settings { get; private set; } = Settings.Load("");
 
+    private static readonly List<string> _overrides = [];
+
+    /// <summary>config.toml, and what --set asked for on top of it.</summary>
+    internal static void ReadSettings() => Settings = Settings.Load(overrides: _overrides);
+
+    /// <summary>For the settings screen. What is saved there counts at once, so a --set for the same thing no longer does.</summary>
+    internal static void SaveSettings(params (string Key, object Value)[] picked)
+    {
+        Settings.Save(Settings.DefaultPath, picked);
+        _overrides.RemoveAll(o => picked.Any(p => p.Key == o.Split('=')[0].Trim()));
+        ReadSettings();
+    }
+
     /// <summary>What Linux would not do of the [linux] protections - shown on the first screen.</summary>
     public static List<string> ProtectionProblems { get; private set; } = [];
 
@@ -22,14 +35,13 @@ internal static class Program
     {
         LinuxProtection.StartHidden();   // before anything else: see there
 
-        var overrides = new List<string>();
         for (int i = 0; i < args.Length; i++)
         {
-            if (args[i] == "--set" && i + 1 < args.Length) overrides.Add(args[++i]);
-            else if (args[i].StartsWith("--set=")) overrides.Add(args[i][6..]);
+            if (args[i] == "--set" && i + 1 < args.Length) _overrides.Add(args[++i]);
+            else if (args[i].StartsWith("--set=")) _overrides.Add(args[i][6..]);
         }
 
-        Settings = Settings.Load(overrides: overrides);
+        ReadSettings();
         foreach (var problem in Settings.Problems) Console.Error.WriteLine($"settings: {problem}");
         ProtectionProblems = LinuxProtection.Apply(Settings);
         UsbDetect.ExtraPlaces.AddRange(Settings.ExtraStickPlaces);

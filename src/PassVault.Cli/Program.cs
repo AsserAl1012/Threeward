@@ -134,6 +134,7 @@ static int Config(string what)
         look.font_size                = {s.FontSize}
         look.backend                  = "{s.Backend}"
         look.list_side                = "{s.ListSide}"
+        look.rows                     = "{s.Rows}"
         look.band                     = "{s.Band}"
         linux.hide_memory             = {Bool(s.HideMemory)}
         linux.block_network           = {Bool(s.BlockNetwork)}

@@ -107,7 +107,7 @@ with `export PASSVAULT_LICENCE_KEY=$(dotnet run throwaway.cs)`.
 dotnet test
 ```
 
-About 380 tests. Most of the time goes on Argon2 and the TPM doing real work on purpose.
+About 390 tests. Most of the time goes on Argon2 and the TPM doing real work on purpose.
 
 `DeviceSecretTests` use this PC's real TPM and never give it a wrong PIN: the chip counts every
 wrong one, the count is shared with Windows Hello, and at 32 both lock for hours. Test refusals
@@ -643,10 +643,11 @@ Verifies it exactly the way the app does.
 One question, for everything that comes with a licence:
 `LicenceStore.Load(MachineStore.DefaultFolder)` gives the licence, or null for the free version. It
 never throws, not even over a file it may not read. **Nothing about safety may ever ask it**, and
-nothing may nag: the button in the top bar is the only place that brings it up. The one exception is
-somebody asking in `config.toml` for colours that come with a licence — they are told on the first
-screen, once a run, why they do not see them. That check is `Settings.Colours`, and both window apps
-use it.
+nothing may nag: the button in the top bar is the only place that brings it up. The exceptions are for
+somebody who has asked for colours that come with a licence. In `config.toml`: then they are told on
+the first screen, once a run, why they do not see them (`Settings.Colours`). And with **Save** on the
+settings screen: then the licence comes up before anything is written. That is the same in both window
+apps, and what is free is said in one place, `Look.IsFree`.
 
 The words on the licence screens are `LicenceText`, for both window apps too. When an extra is built,
 change `Adds` there, and the same list in LICENCE.md, the manual and the website.
@@ -675,13 +676,14 @@ src/PassVault.Core/       all the logic, no screens - shared by Windows and Linu
   Usb/                    finding sticks, the keyfile, safe writes
   Machine/                this PC's secret (the TPM on Windows, LinuxChip on Linux), machine.pvm,
                           enrolment, recovery, Unlocker, LinuxProtection, the Linux clipboard
-  Config/                 the settings (config.toml and --set), and the colour schemes (Look.cs)
+  Config/                 the settings (config.toml and --set), and the default look and the colour
+                          schemes (Look.cs)
   Import/                 importing the CSV a browser or another password manager exports
   Licensing/              the offline licence check
 src/PassVault.App/        the Windows window app (WPF) - Threeward.exe
 src/PassVault.Cli/        the terminal app, Windows and Linux - threeward (full screen: Tui.cs)
 src/PassVault.Linux/      the Linux window app (Avalonia, Wayland first) - threeward-gui
-src/PassVault.Tests/      about 380 tests
+src/PassVault.Tests/      about 390 tests
 src/PassVault.Sync/       the LAN reachability probe (step 7, unfinished)
 
 ios/                      the iPhone app - built on GitHub's Macs
@@ -712,10 +714,23 @@ and MDL2 glyphs come out as empty boxes. The `Glyph` style opts back into `Ideal
 **Colours are declared as `<Color>` first, brushes derived from them.** A brush handed out by
 `StaticResource` is shared and frozen, and animating it throws.
 
-**Nothing but colours goes in `App.xaml`; styles go in `Styles.xaml`.** The app puts the colours of
-`look.scheme` in place first and loads the styles after them. A style that sits next to the colours
-keeps the default ones for good. [UI.md](UI.md#colour-schemes) says how a scheme is made and how to
-add one.
+**`App.xaml` is empty on purpose; styles go in `Styles.xaml`.** `App.Paint` puts the colours of the
+look in place first and loads the styles after them — as the app starts, and again when the settings
+screen has saved a new look. A style anywhere else keeps the colours it was made with. The default
+colours are `Look.Standard` in `src/PassVault.Core/Config/Look.cs`. [UI.md](UI.md#colour-schemes) says
+how a scheme is made and how to add one.
+
+**A new look makes everything in the vault window again, from its XAML** (`MainWindow.Redraw`). So what
+has to last belongs in a field of `MainWindow` and not only in a control. And what a control gets from
+code belongs in `Build` or `Fill`: the constructor and `OnLoaded` run once, and after the first **Save**
+in the settings it would be missing.
+
+**Every window of ours starts with three lines**: `InitializeComponent()`, `TextSize.Apply(this)` for
+`look.font_size`, and `ScreenGuard.Protect(this)` to keep it out of screenshots. (In the vault window the
+first two are in `Build`, because they are needed again for a new look.) One that opens over the vault
+window goes through `MainWindow.ShowOver`: then the countdown goes on, and what is done in it counts as
+use. The vault can lock while it is open, and closes it then. So look whether the vault is still open
+before you do anything with its answer.
 
 **`tests/vectors.json` and `tests/fixture-vault.pv` are read by the C#, the Swift and the Kotlin
 tests, by path.** Do not copy them anywhere. That would let the two platforms drift apart
@@ -758,8 +773,8 @@ Wayland clipboard rule or Wayland's protection of the window — test those on a
 - **Check TPM and USB detection work inside an MSIX package.** This decides whether the free
   Microsoft Store route is possible, and nobody has documented it. Do this before any Store work.
   A Store package is planned — see [LAUNCH.md](https://github.com/AsserAl1012/Threeward/blob/main/LAUNCH.md).
-- **The Windows window app uses only `look.scheme`, `look.list_side` and `look.band` from
-  `config.toml` so far**, and still has its own copy of the unlock rules instead of `Unlocker`.
+- **The Windows window app uses only the `look` settings from `config.toml` so far**, the ones on its
+  settings screen, and still has its own copy of the unlock rules instead of `Unlocker`.
 - **An independent security audit.** None has been done yet. See [SECURITY.md](SECURITY.md).
 - **Run the iPhone app on a real iPhone.** GitHub's Macs build it and start it in the
   Simulator; a real phone needs an Apple developer account. See [ios/README.md](ios/README.md).
