@@ -24,6 +24,8 @@ features. Threeward has **not had an independent security audit yet**.
 the original idea that don't work and what is done instead.
 **[UI.md](UI.md)** — the design system. **[LICENCE.md](LICENCE.md)** — what buying a licence
 gets you. **[LICENSE](LICENSE)** — the GPL-3.0, the terms the code is shared under.
+**[NOTICES.txt](NOTICES.txt)** — whose work is inside the programs, and the licences it came
+with. It is in every download too, beside the GPL.
 
 ## Get it
 
@@ -90,6 +92,7 @@ tools/IconMaker/             draws the logo as geometry and writes the .ico
 tools/drawings/              the unlock drawings, and what makes Lottie files of them
 tools/LicenceMaker/          the seller's tool - issues licences, never shipped
 LICENSE                      the GPL-3.0
+NOTICES.txt                  whose work is inside the programs, and its licences
 LICENCE.md                   what buying a Threeward licence actually gets you
 ```
 

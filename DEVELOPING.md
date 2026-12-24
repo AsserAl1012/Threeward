@@ -245,6 +245,7 @@ the version from `src/Directory.Build.props`.
 | `threeward.png` | the icon — `brand/passvault-256.png`, renamed |
 | `README.txt` | what it is, how to install it, what it needs |
 | `LICENSE` | the GPL-3.0 |
+| `NOTICES.txt` | whose work is inside the programs, and its licences |
 
 Running a newer tarball's `install.sh` over an older install upgrades it: the same places, and
 the vault and settings are left alone.
@@ -621,6 +622,7 @@ DESIGN.md         how the crypto, the file format and the Linux side work - the 
 UI.md             the design system and the rules behind it
 LICENCE.md        the GPL in plain words, and what buying a licence gets you
 LICENSE           the GPL-3.0 itself
+NOTICES.txt       whose work is inside the programs, and its licences - goes into every download
 SECURITY.md       how to report a security hole privately
 PRIVACY.md        what Threeward collects: nothing
 LAUNCH.md         getting into the Microsoft Store, and getting people to use it
@@ -685,6 +687,13 @@ Skia, and .NET puts it beside the Windows app and into the installer. The target
 **The two SkiaSharp packages go together.** `SkiaSharp.Skottie` in the Linux app has to be the version of
 the SkiaSharp that Avalonia brings, because both use the one library inside it. A new Avalonia can mean a
 new number there. Keep the Windows app at the same one, so that a drawing looks the same in both.
+
+**A new package brings somebody's work with it, and most licences ask that the name and the terms go with
+every copy.** `NOTICES.txt` is for that. It names everything that is in a download, and not what is only
+used to build or to test. After a new package, or a new version that brings others with it, compare it
+with `dotnet list <project> package --include-transitive`. Its last two parts are files out of the packages
+themselves, copied whole: `THIRD-PARTY-NOTICES` of `skiasharp.nativeassets.win32` and of
+`microsoft.netcore.app.runtime.win-x64`. Copy them again when those two move on.
 
 **A new look makes everything in the vault window again, from its XAML** (`MainWindow.Redraw`). So what
 has to last belongs in a field of `MainWindow` and not only in a control. And what a control gets from

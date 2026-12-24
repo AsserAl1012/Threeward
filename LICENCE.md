@@ -31,6 +31,11 @@ person gets the same freedoms. Versions up to 1.0.2 were not open source.
 a logo of your own, so nobody mistakes your version for mine — or blames either of us for the
 other's bugs.
 
+**Threeward is built with other people's work**, such as .NET, Avalonia and Skia. That work stays
+theirs: [NOTICES.txt](NOTICES.txt) says whose it is and which licence it is under. The file is in every
+download too, beside the GPL: on Windows in the folder Threeward is installed in, on Linux in the
+folder you unpacked.
+
 ---
 
 ## What you get
