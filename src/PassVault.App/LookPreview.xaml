@@ -1,6 +1,7 @@
 <UserControl x:Class="PassVault.App.LookPreview"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:PassVault.App"
              IsHitTestVisible="False" Focusable="False" UseLayoutRounding="False"
              TextOptions.TextFormattingMode="Ideal" AutomationProperties.Name="Preview of the vault window">
 
@@ -37,6 +38,7 @@
             <Border x:Name="Band" Background="{DynamicResource GoodWash}" Padding="11,7">
                 <DockPanel>
                     <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="15" Text="&#xE785;" Foreground="{DynamicResource Success}" Margin="0,0,10,0"/>
+                    <local:CrestImage x:Name="CrestAtTheEnd" DockPanel.Dock="Right" Height="25" Margin="11,0,-2,0"/>
                     <TextBlock DockPanel.Dock="Right" Style="{StaticResource Quiet}" FontFamily="Cascadia Mono, Consolas" Text="locks in 4:12"/>
                     <StackPanel>
                         <TextBlock Text="Vault open"/>

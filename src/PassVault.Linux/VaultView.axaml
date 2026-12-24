@@ -8,7 +8,7 @@
             <!-- The buttons go under the text when one line is too short for both: with large text, in a small window. -->
             <WrapPanel ItemsAlignment="Justify" ItemSpacing="20" LineSpacing="8">
                 <DockPanel>
-                    <local:CrestImage x:Name="CrestPicture" Height="34" Margin="0,0,14,0" />
+                    <local:CrestImage x:Name="CrestPicture" Height="{DynamicResource Size34}" Margin="0,0,14,0" />
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock x:Name="State" FontWeight="SemiBold" Text="Vault open" TextWrapping="Wrap" />
                         <TextBlock x:Name="Detail" FontSize="{DynamicResource Size12}" Opacity="{DynamicResource FadeMore}" TextTrimming="CharacterEllipsis" />

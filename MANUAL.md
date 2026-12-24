@@ -562,9 +562,9 @@ a screen for that. Open your vault and press the **gear** at the top right, betw
 | **Rows** | **Roomy**, or **Compact** to see more of your list at once |
 | **Text size** | From 9 to 32. 13 is the normal one. On Windows the whole window grows with it, as far as your screen has room |
 
-**The preview** is a small vault window in the look you are trying, with made-up names in it.
-Nothing else changes until you press **Save**. Then your vault window has the new look at once: you
-do not have to start Threeward again, and your vault stays open.
+**The preview** is a small vault window in the look you are trying, with made-up names and a made-up
+crest in it. Nothing else changes until you press **Save**. Then your vault window has the new look at
+once: you do not have to start Threeward again, and your vault stays open.
 
 **Cancel**, or the **Esc** key, leaves everything as it was. **Back to default** picks the normal
 look for you — and that, too, counts only once you press **Save**.

@@ -12,6 +12,7 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using PassVault.Core.Config;
+using PassVault.Core.Vault;
 
 namespace PassVault.Linux;
 
@@ -76,6 +77,7 @@ public partial class SettingsView : UserControl
         var rainbow = new LinearGradientBrush { EndPoint = new(1, 0, RelativeUnit.Relative) };
         for (int hue = 0; hue <= 360; hue += 60) rainbow.GradientStops.Add(new(Paint(FromHue(hue)).Color, hue / 360.0));
         Rainbow.Background = rainbow;
+        CrestPicture.Crest = Crest.Of("preview");   // made up, as everything in the preview
     }
 
     private void Add(Panel group, string of, string text, Func<Draft, bool> isOn, Func<Draft, Draft> pick, Card? card = null)
@@ -150,6 +152,7 @@ public partial class SettingsView : UserControl
         // Never "as the desktop" in here: that would be as the window round it.
         Preview.RequestedThemeVariant = look?.Dark ?? dark ? ThemeVariant.Dark : ThemeVariant.Light;
         TextElement.SetFontSize(Preview, draft.Size);
+        CrestPicture.Height = 34 * draft.Size / 13.0;   // as App.Paint has it
         bool right = draft.Side == "right";
         Grid.SetColumn(List, right ? 1 : 0);
         Grid.SetColumn(Details, right ? 0 : 1);

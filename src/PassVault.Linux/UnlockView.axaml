@@ -6,7 +6,7 @@
         <!-- Where things stand: the stick, and this PC. -->
         <Border DockPanel.Dock="Top" Padding="32,18" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
             <DockPanel>
-                <local:CrestImage x:Name="CrestPicture" Height="34" Margin="0,0,14,0" />
+                <local:CrestImage x:Name="CrestPicture" Height="{DynamicResource Size34}" Margin="0,0,14,0" />
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="State" FontWeight="SemiBold" Text="Threeward" TextWrapping="Wrap" />
                     <TextBlock x:Name="Detail" FontSize="{DynamicResource Size12}" Opacity="{DynamicResource FadeMore}" TextWrapping="Wrap" />

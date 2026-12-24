@@ -3,13 +3,18 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Media;
 using PassVault.Core.Config;
+using PassVault.Core.Vault;
 
 namespace PassVault.App;
 
 /// <summary>A small picture of the vault window in any look, while everything round it keeps the look the app has.</summary>
 public partial class LookPreview : UserControl
 {
-    public LookPreview() => InitializeComponent();
+    public LookPreview()
+    {
+        InitializeComponent();
+        CrestAtTheEnd.Crest = Crest.Of("preview");   // made up, as everything in here
+    }
 
     /// <summary>One credential of the list, with its brushes: they depend on which row it is.</summary>
     private sealed record Row(string Name, string Who, Brush Ink, Brush? Back, Brush? Edge, Thickness Room)
