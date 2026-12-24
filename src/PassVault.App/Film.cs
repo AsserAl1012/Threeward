@@ -24,20 +24,25 @@ public sealed class Film : FrameworkElement
     private double _shown = -1;
     private bool _running;
 
+    /// <summary>It never moves. The settings screen tries both.</summary>
+    public bool Still { get; set; } = App.Still;
+
     // Nothing is drawn while nobody can see it. A window that closes hides what is in it, so this lets go of it as well.
     public Film() => IsVisibleChanged += (_, _) => Run(IsVisible);
 
     /// <summary>Not on the window's thread: Skia's first time takes a tenth of a second.</summary>
     public async Task Load(UnlockDrawing drawing)
     {
-        _film = await Task.Run(() =>
+        _drawing = drawing;
+        var film = await Task.Run(() =>
         {
             // Skia's file from this app's folder, or none at all. Left to itself, Windows looks for a missing one in
             // every folder on the PATH, and took the copy another program has there.
             NativeLibrary.Load("libSkiaSharp", typeof(SKSurface).Assembly, DllImportSearchPath.AssemblyDirectory | DllImportSearchPath.SafeDirectories);
             return Animation.Parse(drawing.Json);
         });
-        _drawing = drawing;
+        if (_drawing != drawing) return;   // the next one was picked on the settings screen by now
+        (_film, _shown) = (film, -1);
         Run(IsVisible);
     }
 
@@ -52,14 +57,21 @@ public sealed class Film : FrameworkElement
         _clock.Restart();
         Run(IsVisible);
         if (part == "wait" || !_running) return;
-        await Task.WhenAny(mine.Task, Task.Delay(App.Still ? TimeSpan.Zero : _drawing!.Length(part)));
-        if (part == "fail" && _skip == mine) _part = "";   // unless something else plays by now
+        await Task.WhenAny(mine.Task, Task.Delay(Still ? TimeSpan.Zero : _drawing!.Length(part)));
+        if (part == "fail" && _skip == mine) Rest();   // unless something else plays by now
     }
 
     /// <summary>Ends "open" now. "fail" holds nobody up: it plays on while the PIN is typed again.</summary>
     public void Skip()
     {
         if (_part == "open") _skip.TrySetResult();
+    }
+
+    /// <summary>Back to standing still.</summary>
+    public void Rest()
+    {
+        _part = "";
+        Run(IsVisible);
     }
 
     private void Run(bool on)
@@ -72,7 +84,7 @@ public sealed class Film : FrameworkElement
 
     private void Tick(object? sender, EventArgs e)
     {
-        bool still = App.Still || _part == "";
+        bool still = Still || _part == "";
         Draw(!still ? Math.Floor(_drawing!.Frame(_part, _clock.Elapsed))
             : _part == "open" ? _drawing!.Frame("open", _drawing.Length("open")) : _drawing!.Frame("wait", TimeSpan.Zero));
         if (still) Run(false);

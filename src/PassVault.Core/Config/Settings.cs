@@ -149,6 +149,13 @@ public sealed class Settings
         => Unlock != "default" && Licensed(folder, keys, $"look.unlock = \"{Unlock}\"", "unlocking looks as it always did for now, and")
             ? new(Unlock, look) : null;
 
+    /// <summary>What of these comes with the licence, by the names on the settings screens. Empty when all of it is free.</summary>
+    public static string NeedsLicence(string scheme, string unlock) => string.Join(" and ", new[]
+    {
+        Look.IsFree(scheme) ? null : Look.Schemes.Any(s => s.Name == scheme) ? $"\"{scheme}\"" : "your own colour",
+        UnlockDrawing.All.Where(d => d.Name == unlock).Select(d => $"\"{d.Title}\"").FirstOrDefault(),
+    }.OfType<string>());
+
     private bool Licensed(string folder, string[] keys, string asked, string instead)
     {
         if (LicenceStore.Load(folder, keys) is not null) return true;

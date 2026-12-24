@@ -25,6 +25,9 @@ public partial class LockMechanism : UserControl
     private readonly DispatcherTimer _patience = new() { Interval = TimeSpan.FromSeconds(3) };
     private Storyboard? _breathing;
 
+    /// <summary>The pins do not travel: they are up or down. The settings screen tries both.</summary>
+    public bool Still { get; set; } = App.Still;
+
     public LockMechanism()
     {
         InitializeComponent();
@@ -39,7 +42,6 @@ public partial class LockMechanism : UserControl
     public void Reset(string caption = "")
     {
         StopBreathing();
-        _patience.Stop();
         Patience.Opacity = 0;
         Caption.Text = caption;
 
@@ -65,7 +67,7 @@ public partial class LockMechanism : UserControl
         Lift(pin).BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation
         {
             To = 0,
-            Duration = TimeSpan.FromMilliseconds(App.Still ? 0 : 140),
+            Duration = TimeSpan.FromMilliseconds(Still ? 0 : 140),
             EasingFunction = (IEasingFunction)FindResource("EaseOut"),
         });
 
@@ -97,9 +99,8 @@ public partial class LockMechanism : UserControl
 
         _breathing = new Storyboard();
         _breathing.Children.Add(breath);
-        if (!App.Still) _breathing.Begin();
+        if (!Still) _breathing.Begin();
 
-        _patience.Stop();
         Patience.Opacity = 0;
         _patience.Start();
     }
@@ -108,6 +109,7 @@ public partial class LockMechanism : UserControl
     {
         _breathing?.Stop();
         _breathing = null;
+        _patience.Stop();
     }
 
     private void Recolour(SolidColorBrush brush, string key, int ms)

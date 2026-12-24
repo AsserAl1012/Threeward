@@ -43,7 +43,7 @@
             </Rectangle>
         </Canvas>
 
-        <TextBlock x:Name="Caption" FontSize="12" Foreground="{StaticResource Muted}"
+        <TextBlock x:Name="Caption" FontSize="12" Foreground="{DynamicResource Muted}"
                    HorizontalAlignment="Center" Margin="0,16,0,0" MinHeight="16"/>
 
         <!-- Set once if the machine is being slow. Never ticks, never counts. -->

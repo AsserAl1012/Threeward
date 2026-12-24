@@ -16,7 +16,7 @@ public sealed partial class UnlockDrawing
     public static readonly (string Name, string Title)[] All =
     [
         ("bunny", "Bunny"), ("cat", "Cat"), ("dog", "Dog"), ("owl", "Owl"),
-        ("dial", "Safe dial"), ("clockwork", "Clockwork vault"), ("lantern", "Ramadan lantern"), ("envelope", "Red envelope"),
+        ("dial", "Safe dial"), ("clockwork", "Clockwork"), ("lantern", "Lantern"), ("envelope", "Envelope"),
     ];
 
     private readonly double _fps;
