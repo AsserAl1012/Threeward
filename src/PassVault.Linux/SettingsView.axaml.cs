@@ -30,7 +30,7 @@ public partial class SettingsView : UserControl
 
         /// <summary>What the app looks like now: its normal colours while the ones in the file wait for a licence, and no drawing while that waits.</summary>
         public static Draft Of(Settings s) => new(
-            App.Scheme is null ? "default" : Look.Schemes.Any(x => x.Name == s.Scheme) ? s.Scheme : "own",
+            App.Scheme is null || s.Scheme == "default" ? "default" : Look.Schemes.Any(x => x.Name == s.Scheme) ? s.Scheme : "own",
             Rgb.Parse(s.Scheme.Split(' ')[^1])?.ToString() ?? "#2FA37C", s.Scheme.StartsWith("light "), s.Theme, s.ListSide, s.Rows, s.FontSize,
             App.Drawing is null ? "default" : s.Unlock, s.Motion);
     }
