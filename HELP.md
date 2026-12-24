@@ -201,6 +201,9 @@ yourself, at any time.
 Paste all of it, from the BEGIN line to the END line. Nothing in it may be changed, not even the
 name. On Linux, Threeward takes a licence from version 1.3.0 on.
 
+Did it work until you updated Threeward? Then you may need a fresh one, which is free.
+[Here is why](LICENCE.md#what-you-get).
+
 [In the manual](MANUAL.md#the-licence)
 
 ### Can I get my money back?

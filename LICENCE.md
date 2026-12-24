@@ -40,6 +40,12 @@ someone can take back.
 
 **It never expires.** There is no renewal date. There is nothing to re-buy.
 
+**One thing could make you swap it, and that is free.** The shop signs its licences with a key of its
+own. If that key is ever stolen, the next version of Threeward stops taking licences signed with it.
+Otherwise the thief could make them too. You then get a fresh one from the licence page, with the key
+you got when you paid. The version you have goes on taking the licence you have, and opening your vault
+never depends on a licence.
+
 **There is no account.** Threeward has no sign-up, no login and no profile. Nothing to lose
 access to.
 

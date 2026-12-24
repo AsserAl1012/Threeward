@@ -73,7 +73,8 @@ const done = (name, licence) => `
   <h2>Now put it in Threeward</h2>
   <p>You need Threeward 1.3.0 or newer. Open your vault, press <b>Free version</b> at the top, paste your licence and press
     <b>Use this licence</b>. In a terminal, save it as a file and type <code>threeward licence add threeward-licence.txt</code>.</p>
-  <p>It never expires, and the app checks it without the internet. If you lose it, come back here with the same key.</p>`;
+  <p>It never expires, and the app checks it without the internet. If you lose it, come back here with the same key. Do the
+    same if a newer version stops taking it. That can only happen if our signing key is stolen, and a fresh one is free.</p>`;
 
 // The colours are the website's: assets/css/threeward.css.
 const page = (body, status = 200) => {
