@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text;
 using PassVault.Core.Config;
 using PassVault.Core.Crypto;
 
@@ -264,6 +265,34 @@ public class SettingsTests : IDisposable
             string Rest(Settings s) => string.Join("\n", All(s).Split('\n').Where(l => !l.StartsWith("Scheme") && !l.StartsWith("FontSize")));
             Assert.True(Rest(before) == Rest(after), text);
         }
+    }
+
+    /// <summary>Not every program writes UTF-8. And 0x85, which some take for the end of a line, is in the middle of an Å, a х and a م.</summary>
+    [Fact]
+    public void Notes_come_out_as_they_went_in_whatever_the_file_was_written_with()
+    {
+        foreach (var encoding in new Encoding[] { new UTF8Encoding(false), Encoding.UTF8, Encoding.Unicode, Encoding.BigEndianUnicode, Encoding.Latin1 })
+        {
+            byte[] With(string scheme) => [.. encoding.Preamble, .. encoding.GetBytes($"# Größe, Åse, хлеб, اسم \u0085\n[look]\nscheme = \"{scheme}\"\n\n\n")];
+            File.WriteAllBytes(_file, With("paper"));
+
+            Settings.Save(_file, ("look.scheme", "rose"));
+
+            Assert.Equal(With("rose"), File.ReadAllBytes(_file));
+        }
+    }
+
+    [Fact]
+    public void A_read_only_file_is_left_alone()
+    {
+        File.WriteAllText(_file, "# mine");
+        File.SetAttributes(_file, FileAttributes.ReadOnly);
+        try
+        {
+            Assert.Throws<UnauthorizedAccessException>(() => Settings.Save(_file, ("look.scheme", "rose")));
+            Assert.Equal("# mine", File.ReadAllText(_file));
+        }
+        finally { File.SetAttributes(_file, FileAttributes.Normal); }
     }
 
     [Fact]

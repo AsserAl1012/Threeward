@@ -197,10 +197,6 @@ public partial class SettingsWindow : Window
 
         try
         {
-            // The new file takes the place of the old one, and Windows allows that for a read-only one too. With a link in
-            // that place, the file behind it is the one that counts: that is what Save writes.
-            var file = new FileInfo(Settings.DefaultPath);
-            if (file.Exists && (file.ResolveLinkTarget(true) ?? file) is FileInfo { Exists: true, IsReadOnly: true }) throw new UnauthorizedAccessException();
             Settings.Save(Settings.DefaultPath, ("look.scheme", scheme), ("look.font_size", _size), ("look.list_side", ListSide), ("look.rows", Rows), ("look.band", Band));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
