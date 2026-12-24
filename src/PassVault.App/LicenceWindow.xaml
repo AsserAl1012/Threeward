@@ -25,7 +25,7 @@
             <!-- ============ already owned ============ -->
             <StackPanel x:Name="OwnedPanel" Visibility="Collapsed" VerticalAlignment="Top">
                 <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap"
-                           Text="Thank you. This copy is yours: it never expires, it has no account, and it never contacts anything. Nobody can switch it off, including me."/>
+                           Text="{x:Static licensing:LicenceText.Owned}"/>
 
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,18,0,0">
                     <StackPanel>
@@ -41,10 +41,7 @@
 
             <!-- ============ free version ============ -->
             <StackPanel x:Name="FreePanel" Visibility="Collapsed" VerticalAlignment="Top">
-                <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap"
-                           Text="You are using the free version. It is complete and it is safe - nothing about your security is behind a payment, and it never will be."/>
-
-                <Border Style="{StaticResource Card}" Padding="16" Margin="0,18,0,0">
+                <Border Style="{StaticResource Card}" Padding="16">
                     <StackPanel>
                         <TextBlock Text="Free, always" Style="{StaticResource Label}"/>
                         <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap"
@@ -58,9 +55,10 @@
 
                 <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="2,16,0,0" TextWrapping="Wrap"
                            Text="{x:Static licensing:LicenceText.Price}"/>
+                <Button Content="Buy a licence in your browser" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OnBuy"/>
 
-                <TextBlock Text="Already have a licence? Paste it here" Style="{StaticResource Label}" Margin="0,20,0,6"/>
-                <TextBox x:Name="PasteBox" AutomationProperties.Name="Paste your licence here" Height="92" TextWrapping="Wrap" AcceptsReturn="True"
+                <TextBlock Text="Already have a licence? Paste it here" Style="{StaticResource Label}" Margin="0,16,0,6"/>
+                <TextBox x:Name="PasteBox" AutomationProperties.Name="Paste your licence here" Height="72" TextWrapping="Wrap" AcceptsReturn="True"
                          FontFamily="{StaticResource MonoFont}" FontSize="11"
                          VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"/>
 
@@ -71,7 +69,7 @@
 
         <!-- Side by side: in one cell, a message of two lines ran on underneath the button. -->
         <DockPanel Grid.Row="2" Margin="0,16,0,0">
-            <Button DockPanel.Dock="Right" Content="Close" VerticalAlignment="Bottom" Margin="12,0,0,0" Click="OnClose"/>
+            <Button DockPanel.Dock="Right" Content="Close" IsCancel="True" VerticalAlignment="Bottom" Margin="12,0,0,0"/>
             <TextBlock x:Name="Message" FontSize="12" TextWrapping="Wrap"
                        VerticalAlignment="Center" Foreground="{StaticResource Danger}"/>
         </DockPanel>

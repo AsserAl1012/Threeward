@@ -12,10 +12,14 @@ enabled = false
 # with the real key, anybody could "buy" a real licence there with a test card.
 [env.test.vars]
 POLAR_API = "https://sandbox-api.polar.sh"
-POLAR_ORG = ""      # Polar: Settings, Identifiers
-POLAR_PORTAL = ""   # https://sandbox.polar.sh/<your shop's name>/portal
+POLAR_ORG = "55e23e7b-d373-4f30-bfc6-58c9302dacd4"   # Polar: Settings, General, Organization ID
+POLAR_PORTAL = "https://sandbox.polar.sh"
+
+# The real shop. The name is the first word of the page's address, which every buyer sees.
+[env.live]
+name = "licence"
 
 [env.live.vars]
 POLAR_API = "https://api.polar.sh"
-POLAR_ORG = ""
-POLAR_PORTAL = ""   # https://polar.sh/<your shop's name>/portal
+POLAR_ORG = "6db4c530-f2a6-4bec-8a02-5e8323ddddab"
+POLAR_PORTAL = "https://polar.sh/threeward/portal"
