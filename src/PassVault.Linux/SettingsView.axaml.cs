@@ -12,6 +12,8 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using PassVault.Core.Config;
+using PassVault.Core.Licensing;
+using PassVault.Core.Machine;
 
 namespace PassVault.Linux;
 
@@ -28,11 +30,14 @@ public partial class SettingsView : UserControl
         /// <summary>look.scheme, as config.toml has it.</summary>
         public string InFile => Scheme == "own" ? (Light ? "light " : "") + Own : Scheme;
 
-        /// <summary>What the app looks like now: its normal colours while the ones in the file wait for a licence, and no drawing while that waits.</summary>
+        /// <summary>
+        /// What the app looks like now: its normal colours while the ones in the file wait for a licence, and no drawing while
+        /// that waits. Once there is a licence it is the drawing in the file, or Save would write "default" over it.
+        /// </summary>
         public static Draft Of(Settings s) => new(
             App.Scheme is null || s.Scheme == "default" ? "default" : Look.Schemes.Any(x => x.Name == s.Scheme) ? s.Scheme : "own",
             Rgb.Parse(s.Scheme.Split(' ')[^1])?.ToString() ?? "#2FA37C", s.Scheme.StartsWith("light "), s.Theme, s.ListSide, s.Rows, s.FontSize,
-            App.Drawing is null ? "default" : s.Unlock, s.Motion);
+            App.Drawing is null && LicenceStore.Load(MachineStore.DefaultFolder) is null ? "default" : s.Unlock, s.Motion);
     }
 
     private Draft _draft = Draft.Of(Program.Settings);
