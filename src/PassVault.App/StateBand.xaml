@@ -1,6 +1,7 @@
 <UserControl x:Class="PassVault.App.StateBand"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:PassVault.App">
 
     <!-- The one thing in the product that ever changes background colour. Built once, used
          on all three windows, so a sequence of screens reads as one instrument rather than
@@ -17,6 +18,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
@@ -48,6 +50,9 @@
                     <SolidColorBrush x:Name="TrailInk" Color="{StaticResource TextSecondaryColor}"/>
                 </TextBlock.Foreground>
             </TextBlock>
+
+            <!-- Which vault it is about. -->
+            <local:CrestImage x:Name="CrestAtTheEnd" Grid.Column="3" Height="30" Margin="14,0,-3,0"/>
         </Grid>
     </Border>
 </UserControl>

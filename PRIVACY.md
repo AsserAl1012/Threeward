@@ -63,24 +63,25 @@ recordings and screen sharing, so a password on screen does not end up in a reco
 
 You never have to. The free version is complete.
 
-If you do buy one (£5 or more, once), the payment is handled by the **seller of record**: a company
-that is legally the seller, and takes care of the card payment and the tax. Their own privacy
-policy is shown when you pay. I never see your card details.
+If you do buy one (£5 or more, once), two companies have a part in it:
 
-From the sale I get only what I need to make and send your licence:
+- **[Polar](https://polar.sh) is the shop**, and legally the seller. It takes the card payment and the
+  tax, and gives you a key. Its own privacy policy is shown when you pay. I never see your card details.
+- **[Cloudflare](https://www.cloudflare.com) runs my licence page.** There you paste the key and type the
+  name the app should show. Any name you like will do. The page asks Polar if the key is real, makes your
+  licence, and keeps neither the key nor the name. Like every company that runs websites, Cloudflare sees
+  the internet address (IP address) of whoever opens a page.
 
-- **your email address**, to send the licence to;
-- **the name to put in it**, which the app shows as the owner. Any name you like will do.
-
-I use these to send your licence and to answer you when you write to me. Nothing else. They are
-not sold, not shared, and not put on a mailing list. I keep a record of each sale because UK tax
-rules ask for one.
+Of each sale, Polar shows me your email address, what you typed for the bill, and what you paid. I use
+that to answer you, and for nothing else. It is not sold, not shared, and not put on a mailing list. I
+keep a record of each sale because UK tax rules ask for one.
 
 Your licence is checked on your own PC, offline. Threeward never tells anyone it is installed,
 or whether it is licensed.
 
 Under UK data protection law you can ask me what I hold about you, and ask me to delete it
-(except the sale record tax rules make me keep).
+(except the sale record tax rules make me keep). The licence is not on sale yet. Before it is, this
+page will say how to ask me that in private.
 
 ---
 
@@ -92,8 +93,8 @@ A few things around Threeward are not Threeward, and have their own rules:
   and updates under its own privacy statement.
 - **Windows itself**, depending on your Windows settings, may send Microsoft a report when any
   program crashes — Threeward included.
-- **GitHub.** If you write to me there, GitHub's privacy statement covers it. Ordinary issues
-  are public; security reports sent privately are not (see [SECURITY.md](SECURITY.md)).
+- **GitHub.** If you write to me there, GitHub's privacy statement covers it. Ordinary issues and the
+  forum are public; security reports sent privately are not (see [SECURITY.md](SECURITY.md)).
 
 ---
 
@@ -105,7 +106,6 @@ is what the app does.
 
 ## Questions
 
-Open an issue on Threeward's repository:
-[github.com/AsserAl1012/Threeward](https://github.com/AsserAl1012/Threeward). For a security problem, please use the
-private route in [SECURITY.md](SECURITY.md) instead. If you bought a licence, you can also reply
-to the email your licence came in.
+Ask in [the forum](https://github.com/AsserAl1012/Threeward/discussions/categories/q-a), where I and
+other users answer. Everyone can read it, so write nothing private there. For a security problem,
+please use the private route in [SECURITY.md](SECURITY.md) instead.

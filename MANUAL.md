@@ -217,6 +217,18 @@ thing is genuinely in hand: your stick, this PC's chip, your key, your vault. Wh
 with your 12 words instead, the second pin stays up — because your phrase does not use this
 PC's chip.
 
+### Your vault's crest
+
+From version 1.3.0 on, your vault has a small shield of its own. You see it at the end of the coloured band,
+and on Linux at the top left. Threeward works it out from your vault, so it is the same on every PC, and it
+stays the same when you replace your stick. With two vaults on two sticks, it shows which one is
+which. A stick that you have replaced shows the same crest as the new one.
+
+Rest the mouse on it to read it in words, such as "a gold star on green and blue, in quarters". A screen reader
+says the same, and so does `threeward status` in a terminal.
+
+It is a decoration, not a lock: a copy of your stick shows the same crest.
+
 ### If you type the PIN wrong
 
 It tells you how many tries are left. After three wrong tries it starts making you wait
@@ -763,8 +775,8 @@ unless you switch them off. What each one does, and what it does not do, is in
 Press **Back up** (top right, once the vault is open) and save the file somewhere. In the
 terminal: `threeward backup /media/you/STICK ~/Documents`.
 
-That file **plus your 12 words** is a complete recovery. You do not need your stick or your
-PC — just those two things.
+That file **plus the 12 words you had when you made it** is a complete recovery. You do not need
+your stick or your PC — just those two things.
 
 **It is safe to put in OneDrive, Google Drive or Dropbox.** It is encrypted, and it does not
 contain the USB secret, so a cloud breach gets a cloud provider nothing but noise.
@@ -780,6 +792,9 @@ time you unlock or save. That is what saves you if the stick snaps.
 ---
 
 ## When something goes wrong
+
+In a hurry? [HELP.md](HELP.md) has the short answers, the problems I already know about, and where to
+ask.
 
 ### Threeward is a black box, or the person helping me cannot see it
 
@@ -845,7 +860,7 @@ and why. Threeward works either way.
 ### I forgot my PIN
 
 Press **Use my 12 words instead** on the unlock screen. Type them in. You are back in, and
-the PIN is switched back on.
+the PIN is switched back on. That is still the old PIN: [how to get a new one](HELP.md#i-forgot-my-pin).
 
 ### I lost my stick / it broke / it was stolen
 
@@ -855,13 +870,15 @@ the unlock screen.
 It walks you through five steps:
 
 1. **Where your credentials come from** — your stick if it is here, otherwise the spare copy
-   on this PC, or a backup file you point it at. It picks whichever is newest.
+   on this PC, or a backup file you point it at. It picks whichever is newest. If the stick is gone
+   and you use more than one PC, do this on the one you used last: its spare copy is the newest.
 2. **Your current 12 words**
 3. **Which stick to use from now on** — plug in a new one and pick it
 4. **A PIN for this PC**
 5. **Done** — you get **new** 12 words, and a list of every password that was on the old stick
 
-**Write the new 12 words down. The old ones stop working.**
+**Write the new 12 words down. The old ones no longer open your stick.** Then open your vault, press
+**Back up** and save a new backup: a backup file from before still needs the old words.
 
 The old stick becomes a dead key the moment this finishes, even if somebody else has it.
 
@@ -1002,13 +1019,14 @@ it. The terms are in [LICENSE](https://github.com/AsserAl1012/Threeward/blob/mai
 12 words, backups, re-keying, importing from other password managers — none of that ever
 costs money.
 
-**A licence is one payment of £5, including VAT** — about the price of a coffee — or more if you like. Not a subscription. It buys the paid features and support:
+**A licence is one payment of £5, including VAT** — about the price of a coffee — or more if you like. Not a subscription, and not on sale yet. It buys the paid features:
 
 - your name in the app, because you own it
 - eight more [colour schemes](#colours), and one made from any colour you like
 - unlock animations and more ways to make the app yours — each as it is built
 - auto-type, more than one vault, the browser extension and sync — each as it is built
-- help from me when something goes wrong
+
+Help is the same for everybody, with a licence or without. [HELP.md](HELP.md) says where to get it.
 
 **Your licence is a small block of text.** You add it once on each PC, and always all of it, from the
 BEGIN line to the END line:

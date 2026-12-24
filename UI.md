@@ -243,6 +243,10 @@ Seven named entries. Anything not on this list does not animate.
 - [x] **Tooltips, the right-click menu, and a ring round the button the keyboard is on.** Windows
       draws them for a light window: a tooltip was near-white on white, and round the button there was
       a black dotted line on black.
+- [x] **The crest** — the vault's own small shield, at the end of the state band. Its colours are its own and the
+      same in every scheme, like a site mark's: it says *which* vault this is, never what state it is in. It
+      does not move, and nothing happens when it is pressed. A screen reader and the tooltip say it in words.
+      [DESIGN.md](DESIGN.md#the-crest) has how it is worked out.
 - [x] **Colour schemes** — see above.
 - [x] **The settings screen, and a new look without a restart** — see above. The vault window keeps its
       vault, the search, its place in the list and the countdown.

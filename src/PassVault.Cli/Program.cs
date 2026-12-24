@@ -291,6 +291,7 @@ static int Status(string root)
         Console.WriteLine("STICK");
         Console.WriteLine($"  stick      {keyfile.ShortId}");
         Console.WriteLine($"  vault      {header.VaultId}");
+        Console.WriteLine($"  crest      {Crest.Of(header.VaultId).Words}");
         Console.WriteLine($"  epoch      {header.Epoch}   (goes up when you re-key after a theft)");
         Console.WriteLine($"  revision   {header.Revision}   (goes up on every save)");
         Console.WriteLine($"  ways in    {string.Join(", ", header.Slots.Select(s => s.Name))}");

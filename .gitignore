@@ -17,6 +17,9 @@ brand/_sizes.png
 .passvault-signing-key
 licence.txt
 
+# Cloudflare's tool writes the name of your account in here
+.wrangler/
+
 # the iPhone app: xcodegen makes these from ios/App/project.yml, xcodebuild makes build/
 ios/App/Threeward.xcodeproj/
 ios/App/Info.plist

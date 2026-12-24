@@ -66,6 +66,7 @@ public partial class VaultView : UserControl
     public VaultView(OpenVault vault, string? notice) : this()
     {
         _vault = vault;
+        CrestPicture.Crest = Crest.Of(vault.VaultId);
 
         // Pointer movement over the vault counts as use, for the idle lock. Keys are caught at the
         // window - see OnWindowKey.
