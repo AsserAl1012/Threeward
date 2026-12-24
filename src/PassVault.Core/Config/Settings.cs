@@ -404,7 +404,7 @@ public sealed class Settings
         unlock = "default"            # what you see while your PIN is checked. With a licence also "bunny", "cat", "dog",
                                       # "owl", "dial", "clockwork", "lantern" or "envelope"
         motion = "system"             # "system": things move, unless your desktop asks programs to keep still.
-                                      # "still": nothing in the window apps moves
+                                      # "still": nothing moves while your vault opens, nor in the Windows app after that
 
         [linux]
         hide_memory = true            # your other programs cannot read Threeward's memory or attach to it,

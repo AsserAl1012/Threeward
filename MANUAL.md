@@ -215,7 +215,8 @@ It opens as soon as the last digit lands. No Enter needed.
 **The four pins** (Windows app) are the four things being checked, and each one drops when that
 thing is genuinely in hand: your stick, this PC's chip, your key, your vault. When you unlock
 with your 12 words instead, the second pin stays up — because your phrase does not use this
-PC's chip.
+PC's chip. One of eight drawings can take the place of the pins: see
+[While your vault opens](#while-your-vault-opens).
 
 ### If you type the PIN wrong
 
@@ -536,9 +537,9 @@ The terminal app runs on Windows too, if you build it yourself (the stick is the
 
 ### The settings screen
 
-The colours, where things are, and how big the text is: from version 1.3.0 on, both window apps have
-a screen for that. Open your vault and press the **gear** at the top right, between **Back up** and
-**Lock**.
+The colours, where things are, how big the text is, and what you see while your vault opens: from
+version 1.3.0 on, both window apps have a screen for that. Open your vault and press the **gear** at the
+top right, between **Back up** and **Lock**.
 
 | On the screen | What you can pick |
 |---|---|
@@ -549,18 +550,22 @@ a screen for that. Open your vault and press the **gear** at the top right, betw
 | **Status bar** | Windows only: the band that says *Vault open* and counts down to locking, at the **Bottom** or at the **Top**. In the Linux window app it is always at the top |
 | **Rows** | **Roomy**, or **Compact** to see more of your list at once |
 | **Text size** | From 9 to 32. 13 is the normal one. On Windows the whole window grows with it, as far as your screen has room |
+| **Movement** | **As Windows** — on Linux, **As the desktop** — or **None** for a Threeward that keeps still. See [While your vault opens](#while-your-vault-opens) |
+| **While unlocking** | Below the preview: **Default**, or one of the eight drawings that come with [the licence](#the-licence). See [While your vault opens](#while-your-vault-opens) |
 
-**The preview** is a small vault window in the look you are trying, with made-up names in it.
-Nothing else changes until you press **Save**. Then your vault window has the new look at once: you
-do not have to start Threeward again, and your vault stays open.
+**The preview** is a small vault window in the look you are trying, with made-up names in it. Pick
+something at **While unlocking** or **Movement**, and it shows you how your vault would open instead,
+once. Nothing else changes until you press **Save**. Then your vault window has the new look at once:
+you do not have to start Threeward again, and your vault stays open. A drawing you picked is there the
+next time you unlock.
 
 **Cancel**, or the **Esc** key, leaves everything as it was. **Back to default** picks the normal
 look for you — and that, too, counts only once you press **Save**.
 
 Good to know:
 
-- **You can try the looks that come with the licence without one.** Threeward asks for the licence
-  when you press **Save**, and saves nothing before it has one. Close the licence again, and
+- **You can try the looks and the drawings that come with the licence without one.** Threeward asks for
+  the licence when you press **Save**, and saves nothing before it has one. Close the licence again, and
   everything on the settings screen is still as you picked it.
 - **Your vault still locks while this screen is open**: after the same time without use, when you
   pull the stick out, and when your computer locks its screen. What you had not saved there is gone
@@ -575,12 +580,13 @@ screen are in there too. You do not need the file — without it, everything is 
 
 - **On Linux:** `~/.config/threeward/config.toml`. Both Linux programs read all of it.
 - **On Windows:** `%USERPROFILE%\PassVault\config.toml`. **For now the Windows app uses only the
-  settings that are on its settings screen**: `look.scheme`, `look.font_size`, `look.list_side`,
-  `look.rows` and `look.band`. The others change nothing there yet: the clipboard always clears
-  after 20 seconds, and it always locks after 5 minutes.
+  settings that are on its settings screen**: `look.scheme`, `look.unlock`, `look.motion`,
+  `look.font_size`, `look.list_side`, `look.rows` and `look.band`. The others change nothing there
+  yet: the clipboard always clears after 20 seconds, and it always locks after 5 minutes.
 
 **The Windows app reads this file from version 1.3.0 on** — 1.2.2 does not look for it.
-`look.scheme`, `look.list_side` and `look.rows` are new in 1.3.0 on Linux too.
+`look.scheme`, `look.unlock`, `look.motion`, `look.list_side` and `look.rows` are new in 1.3.0 on
+Linux too.
 
 **You can also change the file yourself**, with any text editor. The settings screen changes only the
 lines of the settings it has. Everything else in the file, your own notes too, stays as it is. (To
@@ -631,6 +637,8 @@ theme = "dark"
 | `look.list_side` | `"left"` | `"left"`, `"right"` | Which side of the window your list of credentials is on — see [Where things are](#where-things-are) |
 | `look.rows` | `"roomy"` | `"roomy"`, `"compact"` | How much room each row of that list gets — see [Where things are](#where-things-are) |
 | `look.band` | `"bottom"` | `"top"`, `"bottom"` | Windows only: where the band is — see [Where things are](#where-things-are) |
+| `look.unlock` | `"default"` | `"default"`, or the name of a drawing | What you see while your PIN is checked, on Windows and on Linux — see [While your vault opens](#while-your-vault-opens) |
+| `look.motion` | `"system"` | `"system"`, `"still"` | `"system"`: things move, unless your computer asks programs to keep still. `"still"`: they do not — see [While your vault opens](#while-your-vault-opens) |
 | `linux.hide_memory` | `true` | `true`, `false` | Keep your other programs out of Threeward's memory — see below |
 | `linux.block_network` | `true` | `true`, `false` | Stop Threeward opening network connections — see below |
 
@@ -721,6 +729,58 @@ list_side = "right"
 band = "top"
 ```
 
+### While your vault opens
+
+It takes about a second to work out your key from your PIN, on purpose. Both window apps show you
+something in that second. Normally it is [the four pins](#every-day-after-that) on Windows, and a moving
+bar on Linux. Those are free.
+
+**With a [licence](#the-licence) it can be one of eight drawings instead**, the same eight in both
+apps. The drawing is there while you type your PIN, and moves while it is checked. Then it shows you how
+that went. On [the settings screen](#the-settings-screen) they are under **While unlocking**; in the
+file, it is `look.unlock`.
+
+| `look.unlock` | While it waits | Your vault opens | A wrong PIN |
+|---|---|---|---|
+| `"bunny"` | A bunny sniffs at a round brass door | The door swings open and the bunny hops in | Its ears droop |
+| `"cat"` | A ginger cat naps on a safe | It wakes up, lifts its tail, and the safe opens | It glares at you |
+| `"dog"` | A dog wags its tail beside an arched door | It hops with its tongue out, and the door swings open | It growls and barks |
+| `"owl"` | An owl holds a small round vault door in its wings | It spreads them, and the door swings open | It narrows its eyes |
+| `"dial"` | The dial of a safe turns to and fro | It spins, and the safe opens to three keys | The mark above the dial goes red |
+| `"clockwork"` | Gears turn behind the glass of a round vault door | The bolts pull in and the door swings open to brass light | The gears jam, and the rim of the glass goes red |
+| `"lantern"` | A Ramadan lantern hangs in an archway | It lights up, and the doors behind it open to a warm light | Its flame sinks, and its glass goes red |
+| `"envelope"` | A red envelope for Lunar New Year, between two paper lanterns | It opens, and a key slides out with confetti | It shakes, and its coin goes red |
+
+So for the cat, the file needs only this:
+
+```toml
+[look]
+unlock = "cat"
+```
+
+Good to know:
+
+- **A drawing never keeps you waiting.** The part where your vault opens takes a second, and any key, or
+  a click anywhere in the window, ends it at once.
+- **After a wrong PIN you can type again straight away**, while the drawing still shows it. The message
+  says how many tries are left, as always.
+- **It has your colours.** The doors and the brass follow [the scheme](#colours) you picked. Fur, glass
+  and flames keep their own. Linux's normal look can be light, so there the drawing is a small dark
+  picture.
+- **Ask for a drawing in the file without a licence**, and Threeward keeps the normal one and says so on
+  its first screen. Nothing else is different.
+
+**If you would rather have nothing move**, that is free, and there are two ways:
+
+- **For your whole computer.** In Windows it is the switch **Animation effects**, in Settings →
+  Accessibility → Visual effects. (Windows 10: Settings → Ease of Access → Display → **Show animations
+  in Windows**.) On Linux, Threeward asks your desktop as it starts, if your desktop has such a switch.
+- **For Threeward alone.** Pick **None** at **Movement** on the settings screen, or set `look.motion` to
+  `"still"` in the file.
+
+The pins then drop at once, there is no moving bar, and a drawing stands still. In the Windows app the
+small movements of its buttons and lists stop as well.
+
 ### Making the file yourself on Windows
 
 You do not have to: **Save** on [the settings screen](#the-settings-screen) makes it for you. If you
@@ -734,6 +794,8 @@ font_size = 15
 list_side = "right"
 rows = "compact"
 band = "top"
+motion = "still"
+unlock = "default"   # or a drawing, with a licence
 ```
 
 Choose **Save as**. Go to `%USERPROFILE%\PassVault`, set **Save as type** to **All files**, and name
@@ -838,10 +900,16 @@ Install wl-clipboard (Wayland) or xclip (X11). Over SSH there is no desktop clip
 ### The first screen shows "Settings:" or "Protection:"
 
 **Settings:** something in your [settings](#settings) file was wrong and was put back to a safe
-value. Or the file asks for [colours](#colours) that come with a licence and there is none on this
-PC, so you see the normal ones. **Protection:** (Linux only) one of
-[Linux's extra protections](#linuxs-extra-protections) could not be switched on. It says which,
-and why. Threeward works either way.
+value. Or the file asks for [colours](#colours) or [a drawing](#while-your-vault-opens) that come with
+a licence and there is none on this PC, so everything looks as it normally does. **Protection:** (Linux
+only) one of [Linux's extra protections](#linuxs-extra-protections) could not be switched on. It says
+which, and why. Threeward works either way.
+
+### "Your unlock drawing cannot be shown"
+
+Windows only. The file that draws it, `libSkiaSharp.dll` beside `Threeward.exe`, is missing, or
+something on your PC blocks it. Your vault opens as always, and you see the four pins instead. Install
+Threeward again, over the old one, and the file is back.
 
 ### I forgot my PIN
 
