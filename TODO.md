@@ -16,7 +16,7 @@ first, because a code may never change its colours once a version with it is out
 - [ ] "The code is all there is to such a look" is not true: dark or light belongs to it. In the manual, and in two comments.
 - [ ] Smaller: Shuffle on a light look should stay light the first time; the message about a wrong code should show what a code looks like;
       a screen reader should say the new code; a test that a code needs a licence; a way back to the look before the last press.
-- [ ] Join it with the unlock drawings: both change the settings screens, LICENCE.md, MANUAL.md, index.md and `LicenceText.Adds`.
+- [ ] Join it with main, where the unlock drawings are now: both change the settings screens, LICENCE.md, MANUAL.md, index.md and `LicenceText.Adds`.
 
 ## Around the lost stick
 
@@ -37,10 +37,16 @@ first, because a code may never change its colours once a version with it is out
 - [ ] Windows: a very large text size on a screen 1024 wide, maximised and then made smaller again: the window stands 4 px over the right edge.
 - [ ] Windows: the PIN window closed in the last moment before the vault opens, about a twentieth of a second: the vault opens all the same.
 - [ ] Windows: animations switched off in Windows while the PIN screen is up count from the next start.
+- [ ] Windows: 115 MB of memory after the first unlock, about 325 MB after 50 of them, with and without a drawing. Find out what holds on to
+      it. A vault window that is closed should be let go, so that nothing of the vault stays in memory longer than it has to.
+- [ ] Windows: "Dll was not found" is said when the file for the drawings is missing, and also when something blocks it. Tell the two apart.
+- [ ] Settings screen: a click on the drawing that is already picked should play it once more.
+- [ ] Never tried with the unlock drawings: Windows 10, a second screen, 200 % on Windows, Wayland on GNOME and on KDE.
 - [ ] Seasonal looks and sounds, more unlock drawings: a few with each version.
 - [ ] A private way to ask about your data, in PRIVACY.md.
 
 ## For whoever builds it
 
 - [ ] Run the play-tests of the real Windows and Linux app on GitHub for every pull request, not only by hand.
+- [ ] NOTICES.txt, part 7, comes from .NET 10.0.16. Copy it again when GitHub builds with a newer .NET 10.
 - [ ] Skip the Mac jobs when nothing they use has changed. They are slow and scarce.
