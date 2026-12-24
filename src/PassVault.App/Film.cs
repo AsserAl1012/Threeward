@@ -30,6 +30,15 @@ public sealed class Film : FrameworkElement
     // Nothing is drawn while nobody can see it. A window that closes hides what is in it, so this lets go of it as well.
     public Film() => IsVisibleChanged += (_, _) => Run(IsVisible);
 
+    /// <summary>218 by 150, and where there is less room as big as that allows.</summary>
+    protected override Size MeasureOverride(Size room)
+    {
+        double part = Math.Min(1, Math.Min(room.Width / 218, room.Height / 150));
+        return new(218 * part, 150 * part);
+    }
+
+    protected override void OnRenderSizeChanged(SizeChangedInfo info) => Run(IsVisible);   // once more, at the new size
+
     /// <summary>Not on the window's thread: Skia's first time takes a tenth of a second.</summary>
     public async Task Load(UnlockDrawing drawing)
     {
@@ -96,6 +105,7 @@ public sealed class Film : FrameworkElement
         var source = PresentationSource.FromVisual(this)!;
         double scale = source.CompositionTarget.TransformToDevice.M11 * TransformToAncestor(source.RootVisual).TransformBounds(new Rect(0, 0, 1, 1)).Width;
         var (w, h) = ((int)Math.Round(ActualWidth * scale), (int)Math.Round(ActualHeight * scale));
+        if (w == 0 || h == 0) return;   // a very long message leaves no room at all
         if (w != _paper?.PixelWidth || h != _paper.PixelHeight) { _paper = new(w, h, 96, 96, PixelFormats.Pbgra32, null); InvalidateVisual(); }
         else if (frame == _shown) return;
 
