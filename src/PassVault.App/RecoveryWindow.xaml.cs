@@ -29,6 +29,7 @@ public partial class RecoveryWindow : Window
     public RecoveryWindow()
     {
         InitializeComponent();
+        TextSize.Apply(this);
         ScreenGuard.Protect(this);
     }
 

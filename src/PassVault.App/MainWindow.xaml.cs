@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using PassVault.Core.Crypto;
@@ -72,15 +73,14 @@ public partial class MainWindow : Window
     /// <summary>The vault is read already: a constructor of a window must not fail. See UnlockWindow.ReadVault.</summary>
     public MainWindow(string stickRoot, byte[] masterKey, VaultHeader header, List<Entry> entries)
     {
-        InitializeComponent();
+        (Width, Height) = (1000, 710);
+        Build();
+        Loaded += OnLoaded;
+        Closing += OnClosing;
+        Closed += OnClosed;
+        PreviewMouseMove += OnUserActive;
+        PreviewKeyDown += OnUserActive;
         ScreenGuard.Protect(this);
-        ApplyLayout(App.Settings.ListSide, App.Settings.Band);
-
-        foreach (var box in new[] { UsernameBox, EmailBox, PasswordBoxText })
-        {
-            CommandManager.AddPreviewCanExecuteHandler(box, OnFieldCanCopy);
-            CommandManager.AddPreviewExecutedHandler(box, OnFieldCopyCommand);
-        }
 
         _stickRoot = stickRoot;
         _masterKey = masterKey;
@@ -93,13 +93,61 @@ public partial class MainWindow : Window
     /// <summary>Something the user has to be told as the vault opens - it stays until they act.</summary>
     public string? StartupNotice { get; init; }
 
+    /// <summary>Everything that comes out of MainWindow.xaml, in the look the app has now.</summary>
+    private void Build()
+    {
+        InitializeComponent();
+        TextSize.Apply(this);
+        ApplyLayout(App.Settings.ListSide, App.Settings.Band, App.Settings.Rows);
+
+        foreach (var box in new[] { UsernameBox, EmailBox, PasswordBoxText })
+        {
+            CommandManager.AddPreviewCanExecuteHandler(box, OnFieldCanCopy);
+            CommandManager.AddPreviewExecutedHandler(box, OnFieldCopyCommand);
+        }
+    }
+
     /// <summary>
-    /// look.list_side and look.band from config.toml. Both only move things: nothing else here
+    /// The settings screen has written config.toml: show it at once. What is in this window is thrown away and made
+    /// again from its XAML, in the new look, and the window itself stays - with the vault open, what is searched
+    /// for, the place in the list, the credential on screen and the countdown. Do not call it with an edit unsaved.
+    /// </summary>
+    internal void Redraw()
+    {
+        var search = SearchBox.Text;
+        double top = Scroller.VerticalOffset;   // in rows
+        bool inView = EntryList.SelectedIndex >= top && EntryList.SelectedIndex < top + Scroller.ViewportHeight;
+
+        App.ReadSettings();
+        _contentLoaded = false;               // InitializeComponent reads the file once, unless it is told it has not
+        NameScope.SetNameScope(this, null);   // and it stops at a name the window already knows
+        Resources = new ResourceDictionary();
+        Build();
+
+        _footer = Footer.Normal;
+        SearchBox.Text = search;
+        Fill();
+        Choose(_chosen);
+        EntryList.ApplyTemplate();            // there is no Scroller before this
+        Scroller.ScrollToVerticalOffset(top);
+        UpdateLayout();                       // in one go: no picture of it half done
+        if (inView) EntryList.ScrollIntoView(_chosen);   // the rows can be higher now
+        SettingsButton.Focus();               // where it was - and before UpdateLayout nothing new takes the keyboard
+        Countdown();
+    }
+
+    /// <summary>What moves the list: WPF's own, inside the ListBox.</summary>
+    private ScrollViewer Scroller => (ScrollViewer)((Border)VisualTreeHelper.GetChild(EntryList, 0)).Child;
+
+    /// <summary>
+    /// look.list_side, look.band and look.rows from config.toml. They only move things: nothing else here
     /// cares which column the list is in or which row the band is in. The brass bar on the picked
     /// row stays on the row's left edge: with the list on the right, that is the side next to the details.
     /// </summary>
-    private void ApplyLayout(string listSide, string band)
+    private void ApplyLayout(string listSide, string band, string rows)
     {
+        if (rows == "compact") Resources["RowRoom"] = new Thickness(13, 3, 11, 3);
+
         if (listSide == "right")
         {
             Panes.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
@@ -119,11 +167,18 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    /// <summary>What a window fresh from its XAML does not show yet.</summary>
+    private void Fill()
     {
         DarkTitleBar.Apply(this);
         ApplyFilter();
-        ShowStatus();
+        ClearMessage();
+        ShowLicence();
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        Fill();
 
         _idleWatch.Tick += (_, _) => Countdown();
         _idleWatch.Start();
@@ -132,7 +187,6 @@ public partial class MainWindow : Window
         _toastWatch.Tick += (_, _) => ClearMessage();
         _confirmWatch.Tick += (_, _) => CancelDelete();
 
-        ShowLicence();
         if (StartupNotice is not null) Toast(StartupNotice, good: false);
         SearchBox.Focus();
     }
@@ -149,7 +203,7 @@ public partial class MainWindow : Window
 
     private void OnLicence(object sender, RoutedEventArgs e)
     {
-        WhileDialogIsUp(() => new LicenceWindow { Owner = this }.ShowDialog());
+        ShowOver(new LicenceWindow { Owner = this });
         ShowLicence();
     }
 
@@ -772,6 +826,28 @@ public partial class MainWindow : Window
         }
     }
 
+    // ---- how it looks ----
+
+    private void OnSettings(object sender, RoutedEventArgs e)
+    {
+        // A new look fills the boxes again. After Discard they show what is saved - and nothing, for a credential that never was.
+        if (!Settled(() => { Choose(_all.Contains(_chosen!) ? _chosen : null); OnSettings(sender, e); })) return;
+
+        if (ShowOver(new SettingsWindow { Owner = this }) == true) Redraw();
+        else ShowLicence();   // one can have been added there, before Cancel
+    }
+
+    /// <summary>
+    /// One of our own windows over this one. The countdown goes on, and what is done in there counts as use. Lock closes
+    /// it, so look whether the vault is still open before anything is done with the answer.
+    /// </summary>
+    internal bool? ShowOver(Window window)
+    {
+        window.PreviewMouseMove += OnUserActive;
+        window.PreviewKeyDown += OnUserActive;
+        return window.ShowDialog();
+    }
+
     // ---- backing up ----
 
     /// <summary>
@@ -813,7 +889,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Hold the idle countdown while a dialog owns the input.
+    /// Hold the idle countdown while a dialog owns the input. For the file pickers, and the import that one of
+    /// them begins: they are Windows' own, and do not tell us that somebody is using them. See ShowOver for ours.
     ///
     /// The timer kept ticking inside the dialog's own message loop, but the mouse and key
     /// events that reset it never reached this window - so the vault locked out from under an
@@ -845,6 +922,11 @@ public partial class MainWindow : Window
     {
         if (_locking) return;
         _locking = true;
+
+        // What is open over this window goes first, the newest before the one under it. Windows would close them along with
+        // this one, but then their ShowDialog never returns, and this window stays in memory with every password in it.
+        foreach (var over in Application.Current.Windows.OfType<Window>().Reverse())
+            if (over.Owner is not null) over.Close();
 
         var unlock = new UnlockWindow { Notice = notice };
         Application.Current.MainWindow = unlock;

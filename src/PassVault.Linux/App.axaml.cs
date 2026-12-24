@@ -22,15 +22,7 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        RequestedThemeVariant = Program.Settings.Theme switch
-        {
-            "dark" => ThemeVariant.Dark,
-            "light" => ThemeVariant.Light,
-            _ => ThemeVariant.Default,   // follows the desktop
-        };
-        var look = Program.Settings.Colours(MachineStore.DefaultFolder);
-        if (look is not null) Paint(look);
-        Drawing = Program.Settings.Drawing(look, MachineStore.DefaultFolder);
+        Paint();
 
         Dispatcher.UIThread.UnhandledException += OnUnhandled;
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -38,20 +30,57 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
+    /// <summary>The colours the app has now. Null for its own.</summary>
+    internal static Look? Scheme { get; private set; }
+
     /// <summary>What plays while the PIN is checked. Null for the moving bar alone.</summary>
     internal static UnlockDrawing? Drawing { get; private set; }
 
     /// <summary>
-    /// look.scheme, in the names Avalonia's theme has for its colours. A scheme is dark or light itself, so
-    /// look.theme does not count. What is not set here is see-through white or black, and fits any colour.
-    /// Avalonia reads a palette only once, so this comes before the first window.
+    /// The look in the settings, on every window that is open and every one still to come. A theme keeps most of
+    /// the colours it has handed out, so a new look is a whole new theme object in the old one's place.
+    /// Once for each time the settings are read: a missing licence is one more line in their Problems.
     /// </summary>
-    private void Paint(Look look)
+    internal void Paint()
+    {
+        Scheme = Program.Settings.Colours(MachineStore.DefaultFolder);
+        Drawing = Program.Settings.Drawing(Scheme, MachineStore.DefaultFolder);
+        RequestedThemeVariant = VariantFor(Scheme, Program.Settings.Theme);
+        Styles[0] = ThemeFor(Scheme);
+
+        // What is not as big as the rest of the text, by its size when that is 13, the normal one. So it follows look.font_size too.
+        foreach (var at13 in new[] { 12, 16, 18, 24, 150 }) Resources[$"Size{at13}"] = at13 * Program.Settings.FontSize / 13.0;
+    }
+
+    /// <summary>Dark or light. A scheme is one or the other itself, so look.theme does not count with one.</summary>
+    internal static ThemeVariant VariantFor(Look? look, string theme) => (look?.Dark, theme) switch
+    {
+        (true, _) or (null, "dark") => ThemeVariant.Dark,
+        (false, _) or (null, "light") => ThemeVariant.Light,
+        _ => ThemeVariant.Default,   // follows the desktop
+    };
+
+    /// <summary>
+    /// Avalonia's theme with this look in it, in the names it has for its colours - or with its own colours, for none.
+    /// What is not set here is see-through white or black, and fits any colour. Everything a look brings is in
+    /// this one object, so taking it out takes all of it out.
+    /// </summary>
+    internal static Fluent2Theme ThemeFor(Look? look)
     {
         static Color C(Rgb c) => Color.FromRgb(c.R, c.G, c.B);
 
-        RequestedThemeVariant = look.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
-        Styles.OfType<Fluent2Theme>().First().Palettes[RequestedThemeVariant] = new ColorPaletteResources
+        var theme = new Fluent2Theme();
+        var own = theme.Resources;
+
+        // Ours, not the theme's: the colour of errors, and how much is left of the main text where it is quieter.
+        // Dark text on light loses more when it is faded: "Pick something on the left" was down to 3.1:1 there.
+        own["Bad"] = new SolidColorBrush(look is null ? Color.FromRgb(0xE5, 0x53, 0x4B) : C(look.Danger));
+        (own["FadeSome"], own["FadeMore"], own["FadeMost"]) = look is { Dark: false } ? (0.8, 0.8, 0.8) : (0.75, 0.7, 0.6);
+        // Behind an unlock drawing. It has the scheme's colours, and stands on the window. Without a scheme it is always a dark one.
+        own["Night"] = look is null ? new SolidColorBrush(C(Look.Standard.Void)) : Brushes.Transparent;
+        if (look is null) return theme;
+
+        theme.Palettes[VariantFor(look, "")] = new ColorPaletteResources
         {
             RegionColor = C(look.Void), BaseHigh = C(look.TextPrimary), Accent = C(look.Accent), ErrorText = C(look.Danger),
             ChromeMediumLow = C(look.Surface),   // the strip along the top of every screen
@@ -60,30 +89,24 @@ public partial class App : Application
 
         // On dark the theme paints its buttons a paler accent, on light a deeper one, and works both out itself.
         // Ours is right for its background already.
-        Resources["SystemAccentColorLight2"] = Resources["SystemAccentColorDark1"] = C(look.Accent);
+        own["SystemAccentColorLight2"] = own["SystemAccentColorDark1"] = C(look.Accent);
 
         // What the palette does not reach. Selected text stood on the plain accent: white on yellow, in "contrast".
-        Resources["Bad"] = new SolidColorBrush(C(look.Danger));
-        Resources["Night"] = Brushes.Transparent;   // a drawing has the scheme's colours then, and stands on the window
-        Resources["TextControlSelectionHighlightColor"] = new SolidColorBrush(C(look.Accent), 0.3);
-        Resources["TextControlBackgroundFocused"] = Resources["MenuFlyoutPresenterBackground"] = Resources["ScrollBarTrackFillPointerOver"] = new SolidColorBrush(C(look.Raised));
+        own["TextControlSelectionHighlightColor"] = new SolidColorBrush(C(look.Accent), 0.3);
+        own["TextControlBackgroundFocused"] = own["MenuFlyoutPresenterBackground"] = own["ScrollBarTrackFillPointerOver"] = new SolidColorBrush(C(look.Raised));
 
         // A row in a list, picked or under the mouse. The theme has one see-through colour for both, and on "contrast"
         // that was as good as nothing. "Pressed" is also the picked row while the mouse is on it.
-        Resources["ListBoxItemBackgroundPointerOver"] = Resources["ListBoxItemBackgroundPressed"] = new SolidColorBrush(C(look.Active));
+        own["ListBoxItemBackgroundPointerOver"] = own["ListBoxItemBackgroundPressed"] = new SolidColorBrush(C(look.Active));
 
-        // Dark text on light loses more when it is faded: "Pick something on the left" was down to 3.1:1 here.
-        // And a filled button that is off had a white label on pale grey, 1.9:1.
-        if (!look.Dark)
-        {
-            Resources["FadeSome"] = Resources["FadeMore"] = Resources["FadeMost"] = 0.8;
-            Resources["AccentButtonForegroundDisabled"] = new SolidColorBrush(C(look.TextSecondary));
-        }
+        // On light, a filled button that is off had a white label on pale grey, 1.9:1.
+        if (!look.Dark) own["AccentButtonForegroundDisabled"] = new SolidColorBrush(C(look.TextSecondary));
 
         // Only "contrast" has lines this strong, and they are for the edges of boxes and buttons.
         if (look.Hairline.Contrast(look.Void) > 3)
-            foreach (var edge in new[] { "ButtonBorderBrush", "ButtonBorderBrushPointerOver", "TextControlBorderBrush", "TextControlBorderBrushPointerOver" })
-                Resources[edge] = new SolidColorBrush(C(look.Hairline));
+            foreach (var edge in new[] { "Button", "ToggleButton", "RepeatButton", "TextControl" })
+                own[edge + "BorderBrush"] = own[edge + "BorderBrushPointerOver"] = new SolidColorBrush(C(look.Hairline));
+        return theme;
     }
 
     /// <summary>

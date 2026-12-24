@@ -2,8 +2,16 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
-    <!-- Everything that uses a colour. The colours themselves are in App.xaml, and App.Paint loads this file
-         after look.scheme has had its say in them: a style takes its colours once, as this file is read. -->
+    <!-- ================================================================================
+         Everything that uses a colour. The colours themselves are in Look.cs, and App.Paint puts
+         those of the look in before it reads this file: a style takes its colours once, as it is
+         read. So a new look reads all of this again.
+
+         Each one is a Color first, with a brush made from it here. This is not tidiness: a brush
+         handed out by StaticResource is shared and frozen, and animating it throws "Cannot animate
+         on an immutable object instance". Templates that animate a colour mint their own brush from
+         the Color instead.
+         ================================================================================ -->
 
     <SolidColorBrush x:Key="Void"        Color="{StaticResource VoidColor}"/>
     <SolidColorBrush x:Key="Surface"     Color="{StaticResource SurfaceColor}"/>
@@ -46,12 +54,9 @@
          Settle  320ms  window open
          Throw   220ms  the shear line, once per unlock
          Breathe 1100ms the one working pin, and nothing else ever loops
-         ================================================================================ -->
 
-    <Duration x:Key="Tick">0:0:0.09</Duration>
-    <Duration x:Key="Shift">0:0:0.16</Duration>
-    <Duration x:Key="Travel">0:0:0.24</Duration>
-    <Duration x:Key="Settle">0:0:0.32</Duration>
+         The first four come from App.Paint, where they are all 0 for somebody who wants things still.
+         ================================================================================ -->
 
     <CubicEase x:Key="EaseOut" EasingMode="EaseOut"/>
     <CubicEase x:Key="EaseInOut" EasingMode="EaseInOut"/>
@@ -274,10 +279,11 @@
                                 <GradientStop Offset="1" Color="{StaticResource AccentPressColor}"/>
                             </LinearGradientBrush>
                         </Border.BorderBrush>
-                        <!-- Disabled veil: see the default Button style above. -->
+                        <!-- Disabled veil: see the default Button style above. This one covers the edge too: with
+                             the text enlarged, a line of brass showed between the edge and the veil. -->
                         <Grid>
-                            <Border x:Name="Veil" CornerRadius="2" Visibility="Collapsed"
-                                    Background="{StaticResource Surface}"/>
+                            <Border x:Name="Veil" CornerRadius="3" Visibility="Collapsed" Margin="-1" BorderThickness="1"
+                                    Background="{StaticResource Surface}" BorderBrush="{StaticResource Hairline}"/>
                             <!-- Label takes the button's colour: see the default Button template. -->
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
                                               Margin="{TemplateBinding Padding}">
@@ -656,11 +662,13 @@
     <Style TargetType="ToolTip">
         <Setter Property="Background" Value="{StaticResource Raised}"/>
         <Setter Property="BorderBrush" Value="{StaticResource HairStrong}"/>
+        <Setter Property="LayoutTransform" Value="{StaticResource TextScale}"/>
     </Style>
 
-    <!-- App.Paint puts this on the menu as it opens. -->
+    <!-- App.CatchWhatWindowsDraws puts this on the menu as it opens. -->
     <ControlTemplate x:Key="RightClickMenu" TargetType="ContextMenu">
-        <Border Background="{StaticResource Raised}" BorderBrush="{StaticResource HairStrong}" BorderThickness="1" Padding="2">
+        <Border Background="{StaticResource Raised}" BorderBrush="{StaticResource HairStrong}" BorderThickness="1" Padding="2"
+                LayoutTransform="{StaticResource TextScale}">
             <ItemsPresenter/>
         </Border>
     </ControlTemplate>

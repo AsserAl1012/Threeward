@@ -41,41 +41,60 @@ public partial class App : Application
 
         // After the move: config.toml and the licence sit in this PC's folder. What is wrong is said on
         // the unlock screen, as the Linux app does - see UnlockWindow.OnLoaded.
+        CatchWhatWindowsDraws();
+        ReadSettings();
+        base.OnStartup(e);
+    }
+
+    /// <summary>config.toml, as the app starts and again when the settings screen has written it.</summary>
+    internal static void ReadSettings()
+    {
         Settings = Settings.Load();
 
         // First, which settings count here. On its own "clear_after_seconds = 2 ... Using 5." was not
         // true: this app always clears the clipboard after 20 seconds.
-        if (Settings.Problems.Count > 0) Settings.Problems.Insert(0, "this app uses only look.scheme, look.list_side and look.band so far.");
+        if (Settings.Problems.Count > 0)
+            Settings.Problems.Insert(0, "this app uses only look.scheme, look.unlock, look.motion, look.font_size, look.list_side, look.rows and look.band so far.");
         Paint(Settings.Colours(PassVault.Core.Machine.MachineStore.DefaultFolder));
         Drawing = Settings.Drawing(Scheme, PassVault.Core.Machine.MachineStore.DefaultFolder);
-        base.OnStartup(e);
     }
 
     /// <summary>
-    /// The scheme's colours over the ones in App.xaml, and only then the styles. A style takes its colours
-    /// once, as it is read. Changed after that, half the app keeps the old ones: tried, and the band turned
-    /// blue while Save and every background stayed as they were.
+    /// The colours of a look, and then the styles made from them. A style takes its colours once, as it is read, so
+    /// a new look means reading Styles.xaml again, into an empty dictionary: nothing of the old look stays behind.
+    /// What is open already keeps the colours it was made with - see MainWindow.Redraw.
     /// </summary>
-    /// <param name="look">Null for the default look, which is what App.xaml has.</param>
-    private void Paint(Look? look)
+    /// <param name="look">Null for the default look, Look.Standard.</param>
+    private static void Paint(Look? look)
     {
         Scheme = look;
-        if (look is not null)
-            foreach (var colour in typeof(Look).GetProperties())
-                if (colour.GetValue(look) is Rgb c) Resources[colour.Name + "Color"] = Color.FromRgb(c.R, c.G, c.B);
+        var colours = new ResourceDictionary();
+        foreach (var colour in typeof(Look).GetProperties())
+            if (colour.GetValue(look ?? Look.Standard) is Rgb c) colours[colour.Name + "Color"] = Color.FromRgb(c.R, c.G, c.B);
 
         // Windows lays 40% of the accent over selected text, letters and all. In "mono" that is white over white letters
         // on grey, and left 3.65:1.
-        Resources["SelectionOpacity"] = look is null ? 0.4 : 0.3;
-        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Styles.xaml", UriKind.Relative) });
+        colours["SelectionOpacity"] = look is null ? 0.4 : 0.3;
+        // How long things take to move: see MOTION in Styles.xaml. No time at all, for somebody who wants them still.
+        foreach (var (name, ms) in new[] { ("Tick", 90), ("Shift", 160), ("Travel", 240), ("Settle", 320) })
+            colours[name] = new Duration(TimeSpan.FromMilliseconds(Still ? 0 : ms));
+        // Tooltips and menus are windows of their own: TextSize does not reach them.
+        colours["TextScale"] = new ScaleTransform(Settings.FontSize / 13.0, Settings.FontSize / 13.0);
 
-        // A text box makes its right-click menu itself, from a class no style can name. So it is caught as it opens.
-        EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler(
-            (menu, _) => ((ContextMenu)menu).Template = (ControlTemplate)Resources["RightClickMenu"]));
+        Current.Resources = colours;   // before the styles, which look for their colours in here
+        colours.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Styles.xaml", UriKind.Relative) });
 
         // The list of sticks in the recovery window. The default look keeps the rows Windows draws.
-        if (look is not null) Resources[typeof(ListBoxItem)] = Resources["SchemeRow"];
+        if (look is not null) colours[typeof(ListBoxItem)] = colours["SchemeRow"];
     }
+
+    /// <summary>
+    /// A text box makes its right-click menu itself, from a class no style can name. So it is caught as it opens.
+    /// Once is enough: it asks for the look of that moment.
+    /// </summary>
+    private static void CatchWhatWindowsDraws()
+        => EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler(
+            (menu, _) => ((ContextMenu)menu).Template = (ControlTemplate)Current.Resources["RightClickMenu"]));
 
     /// <summary>The colours the app was painted with. Null for the default look.</summary>
     internal static Look? Scheme { get; private set; }
@@ -89,7 +108,10 @@ public partial class App : Application
     /// <summary>Whether the windows are dark - for the title bar, and for the letters in SiteMark.</summary>
     internal static bool Dark => Scheme?.Dark ?? true;
 
-    /// <summary>config.toml, read once as the app starts. For now this app uses only look.scheme, look.list_side and look.band.</summary>
+    /// <summary>
+    /// config.toml, as it was when the app started or when the settings screen last wrote it. For now this app uses
+    /// only what [look] has, and of that not theme and backend.
+    /// </summary>
     internal static Settings Settings { get; private set; } = Settings.Load("");
 
     protected override void OnExit(ExitEventArgs e)

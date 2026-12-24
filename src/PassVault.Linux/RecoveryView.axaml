@@ -4,8 +4,8 @@
     <DockPanel>
         <Border DockPanel.Dock="Top" Padding="32,18" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
             <StackPanel>
-                <TextBlock x:Name="StepTitle" FontSize="13" FontWeight="SemiBold" Text="Replace your stick" />
-                <TextBlock x:Name="StepSub" FontSize="12" Opacity="{DynamicResource FadeMore}"
+                <TextBlock x:Name="StepTitle" FontWeight="SemiBold" Text="Replace your stick" TextWrapping="Wrap" />
+                <TextBlock x:Name="StepSub" FontSize="{DynamicResource Size12}" Opacity="{DynamicResource FadeMore}" TextWrapping="Wrap"
                            Text="Stolen, lost or broken: all three end with a new stick and new keys." />
             </StackPanel>
         </Border>
@@ -13,7 +13,7 @@
         <TextBlock x:Name="Message" DockPanel.Dock="Bottom" Classes="Message Bad" Margin="32,0,32,24" MaxWidth="560"
                    HorizontalAlignment="Left" IsVisible="False" />
 
-        <ScrollViewer>
+        <ScrollViewer x:Name="Scroller">
             <Panel>
                 <StackPanel x:Name="SourcePanel" Classes="Panel" HorizontalAlignment="Left">
                     <TextBlock Classes="Heading" Text="Where your credentials come from" />
@@ -43,7 +43,7 @@
                     <TextBlock Classes="Sub" Text="Plug in the stick you want to use from now on. Anything already on it is left alone - Threeward only uses its own folder. A stick holding a different Threeward vault is refused." />
                     <ListBox x:Name="DriveList" AutomationProperties.Name="Sticks" SelectionChanged="OnDriveChosen"
                              MaxHeight="200" Width="520" HorizontalAlignment="Left" />
-                    <TextBlock x:Name="NoDrives" Opacity="{DynamicResource FadeMore}" Text="No stick found yet - plug one in and it shows up here." />
+                    <TextBlock x:Name="NoDrives" Opacity="{DynamicResource FadeMore}" TextWrapping="Wrap" Text="No stick found yet - plug one in and it shows up here." />
                     <WrapPanel>
                         <Button x:Name="StickNext" Classes="accent" Content="Continue" IsEnabled="False" Click="OnStickNext" />
                         <Button Content="Cancel" Click="OnCancel" />
@@ -73,7 +73,7 @@
                 <StackPanel x:Name="DonePanel" Classes="Panel" HorizontalAlignment="Left">
                     <TextBlock Classes="Heading" Text="Your NEW 12 words - write them down now" />
                     <TextBlock Classes="Sub" Text="They are shown once and stored nowhere. The old words and the old stick no longer open anything." />
-                    <UniformGrid x:Name="WordsGrid" Columns="3" Margin="0,4,0,12" />
+                    <WrapPanel x:Name="WordsGrid" ItemWidth="{DynamicResource Size150}" ItemsAlignment="StretchAll" Margin="0,4,0,12" />
                     <TextBlock Classes="Label" Text="Change these passwords" />
                     <TextBlock Classes="Sub" Text="Whoever had the old stick may have copied the encrypted vault off it. They cannot open it, but the safe move is to change these passwords." />
                     <ListBox x:Name="ChangeList" AutomationProperties.Name="Passwords to change" MaxHeight="200" Width="520"

@@ -14,6 +14,24 @@ internal static class Program
     /// <summary>The settings for this run: config.toml, then any --set key=value given on the command line.</summary>
     public static Settings Settings { get; private set; } = Settings.Load("");
 
+    private static readonly List<string> _overrides = [];
+
+    /// <summary>config.toml, and what --set asked for on top of it.</summary>
+    internal static void ReadSettings() => Settings = Settings.Load(overrides: _overrides);
+
+    /// <summary>For the settings screen. What is saved there counts at once, so a --set for the same thing no longer does.</summary>
+    internal static void SaveSettings(params (string Key, object Value)[] picked)
+    {
+        // The new file takes the place of the old one, and that works for a read-only one too. A link itself is never
+        // read-only: there it is the file behind it that counts, the one that Save writes.
+        var file = new FileInfo(Settings.DefaultPath);
+        if (file.Exists && (file.ResolveLinkTarget(true) ?? file) is FileInfo { Exists: true, IsReadOnly: true })
+            throw new UnauthorizedAccessException("It is read-only.");
+        Settings.Save(Settings.DefaultPath, picked);
+        _overrides.RemoveAll(o => picked.Any(p => p.Key == o.Split('=')[0].Trim()));
+        ReadSettings();
+    }
+
     /// <summary>What Linux would not do of the [linux] protections - shown on the first screen.</summary>
     public static List<string> ProtectionProblems { get; private set; } = [];
 
@@ -22,14 +40,13 @@ internal static class Program
     {
         LinuxProtection.StartHidden();   // before anything else: see there
 
-        var overrides = new List<string>();
         for (int i = 0; i < args.Length; i++)
         {
-            if (args[i] == "--set" && i + 1 < args.Length) overrides.Add(args[++i]);
-            else if (args[i].StartsWith("--set=")) overrides.Add(args[i][6..]);
+            if (args[i] == "--set" && i + 1 < args.Length) _overrides.Add(args[++i]);
+            else if (args[i].StartsWith("--set=")) _overrides.Add(args[i][6..]);
         }
 
-        Settings = Settings.Load(overrides: overrides);
+        ReadSettings();
         foreach (var problem in Settings.Problems) Console.Error.WriteLine($"settings: {problem}");
         ProtectionProblems = LinuxProtection.Apply(Settings);
         UsbDetect.ExtraPlaces.AddRange(Settings.ExtraStickPlaces);
@@ -41,7 +58,7 @@ internal static class Program
         if (reader) ProtectionProblems.Add("A screen reader is on, so Threeward uses X11 - where other programs can see "
                                            + "its window and your keys. Set look.backend = \"wayland\" to keep them hidden.");
         // Not waited for: the desktop may have to start the portal first.
-        if (Settings.Motion != "still") Task.Run(() => Still = DesktopWantsStill()); else Still = true;
+        Task.Run(() => _desktopStill = DesktopWantsStill());
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
@@ -63,7 +80,8 @@ internal static class Program
     }
 
     /// <summary>Nothing moves: look.motion says so, or the desktop asks every program for less movement.</summary>
-    public static bool Still { get; private set; }
+    public static bool Still => Settings.Motion == "still" || _desktopStill;
+    private static bool _desktopStill;
 
     /// <summary>What the desktop tells every app (org.a11y.Status) - GNOME's Orca and KDE's alike.</summary>
     private static bool ScreenReaderOn() => Ask("get-property org.a11y.Bus /org/a11y/bus org.a11y.Status ScreenReaderEnabled") == "b true";

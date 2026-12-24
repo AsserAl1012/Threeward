@@ -227,7 +227,7 @@ public partial class RecoveryView : UserControl
         WordsGrid.Children.Clear();
         var words = newPhrase.Split(' ');
         for (int i = 0; i < words.Length; i++)
-            WordsGrid.Children.Add(new TextBlock { Text = $"{i + 1,2}. {words[i]}", FontFamily = "monospace", FontSize = 16, Margin = new(0, 4, 24, 4) });
+            WordsGrid.Children.Add(new TextBlock { Text = $"{i + 1,2}. {words[i]}", Classes = { "Word" } });
         ChangeList.ItemsSource = toChange;
         NewWordsWritten.IsChecked = false;
         FinishButton.IsEnabled = false;
@@ -272,6 +272,7 @@ public partial class RecoveryView : UserControl
     {
         foreach (var p in new Panel[] { SourcePanel, PhrasePanel, StickPanel, PinPanel, BusyPanel, DonePanel })
             p.IsVisible = p == panel;
+        Scroller.Offset = default;   // from the top, not from where the last panel was left
         Say("");
         if (focus is not null) Dispatcher.UIThread.Post(() => focus.Focus(), DispatcherPriority.Input);
     }

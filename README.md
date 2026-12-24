@@ -49,8 +49,8 @@ DESIGN.md                    how it works - frozen, every app follows it
 tests/vectors.json           fixed inputs and answers, read by the C# AND Swift tests
 tests/fixture-vault.pv       a real vault file every app must open (fake data, public phrase)
 src/PassVault.Core/          all the logic, no screens - shared by Windows and Linux
-  Config/Settings.cs         the settings: config.toml and --set key=value (the Windows app uses only three so far)
-  Config/Look.cs             the colour schemes: five colours each, the rest worked out so that it can be read
+  Config/Settings.cs         the settings: config.toml and --set key=value (the Windows app uses only the look so far)
+  Config/Look.cs             the default look, and the colour schemes: five colours each, the rest worked out so that it can be read
   Crypto/Aead.cs             AES-256-GCM
   Crypto/Kdf.cs              Argon2id settings and derivation
   Crypto/Mnemonic.cs         the 12-word phrase
@@ -75,6 +75,7 @@ src/PassVault.Core/          all the logic, no screens - shared by Windows and L
 src/PassVault.App/           the Windows app, Threeward.exe (the window you actually use)
   UnlockWindow.xaml          setup, PIN unlock, recovery
   MainWindow.xaml            search, list, add and edit
+  SettingsWindow.xaml        its colours, where things are and the text size, with a preview
   RecoveryWindow.xaml        replacing a lost, stolen or broken stick
 src/PassVault.Linux/         threeward-gui, the Linux window app (Avalonia, Wayland first) - the same screens
 src/PassVault.Cli/           threeward, the terminal app - commands, and full screen (Tui.cs)
@@ -159,6 +160,8 @@ On Windows and Linux:
 - replace a lost, stolen or broken stick: new keys, new words, old stick dead (the window apps)
 - save a backup file that plus your 12 words gets everything back
 - import from 14 browsers and password managers, keeping 2FA secrets and leaving cards behind
+- change its colours, its text size and where things are, on a settings screen with a preview - at once,
+  with the vault still open (the window apps)
 
 In the Windows app:
 

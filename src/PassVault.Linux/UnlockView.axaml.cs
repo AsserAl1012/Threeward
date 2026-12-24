@@ -132,7 +132,7 @@ public partial class UnlockView : UserControl
             WordsGrid.Children.Clear();
             var words = phrase.Split(' ');
             for (int i = 0; i < words.Length; i++)
-                WordsGrid.Children.Add(new TextBlock { Text = $"{i + 1,2}. {words[i]}", FontFamily = "monospace", FontSize = 16, Margin = new(0, 4, 24, 4) });
+                WordsGrid.Children.Add(new TextBlock { Text = $"{i + 1,2}. {words[i]}", Classes = { "Word" } });
             WrittenDown.IsChecked = false;
             Show(WordsPanel, midFlow: true);
         }
@@ -361,7 +361,12 @@ public partial class UnlockView : UserControl
         // Somewhere sensible for the keys to go - left alone, the first Tab went to the title bar's buttons.
         Control? first = panel == PinPanel ? PinBox : panel == EnrolPanel ? PhraseBox : panel == PinSetupPanel ? NewPinBox
                        : panel == PhrasePanel ? RecoveryBox : panel == NewStickPanel ? SetUpButton : panel == WordsPanel ? WrittenDown : null;
-        if (first is not null) Dispatcher.UIThread.Post(() => first.Focus(), DispatcherPriority.Input);
+        Scroller.Offset = default;   // from the top, not from where the last panel was left
+        if (first is not null) Dispatcher.UIThread.Post(() =>
+        {
+            first.Focus();
+            if (panel == WordsPanel) Scroller.Offset = default;   // the words, and not the tick box under them
+        }, DispatcherPriority.Input);
     }
 
     public void Say(string text, bool bad = true)
