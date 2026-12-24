@@ -130,7 +130,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            Say($"The unlock drawings cannot be shown on this PC: {ex.GetBaseException().Message}");   // see UnlockWindow.OnLoaded
+            Say($"The unlock drawings cannot be shown on this PC. libSkiaSharp.dll: {ex.GetBaseException().Message}");   // see UnlockWindow.OnLoaded
         }
     }
 

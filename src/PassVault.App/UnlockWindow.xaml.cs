@@ -76,8 +76,9 @@ public partial class UnlockWindow : Window
         }
         catch (Exception ex)
         {
-            // Skia's file is gone, or something on this PC blocks it. Nobody is kept out of a vault by a drawing.
-            SayMore($"Your unlock drawing cannot be shown: {ex.GetBaseException().Message}");
+            // Skia's file is gone, or something on this PC blocks it. Nobody is kept out of a vault by a drawing. The
+            // file is named here because .NET does not do it in the published app: "Dll was not found." is all it says.
+            SayMore($"Your unlock drawing cannot be shown. libSkiaSharp.dll: {ex.GetBaseException().Message}");
         }
     }
 
