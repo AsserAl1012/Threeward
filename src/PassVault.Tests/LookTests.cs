@@ -146,6 +146,7 @@ public class LookTests
     [InlineData("K7Q2-9XW")]
     [InlineData("k7q2-9xwm")]
     [InlineData("K7Q2-9XW1")]
+    [InlineData("K7Q2-9XWM\n")]
     public void The_default_and_anything_unknown_change_no_colour(string scheme) => Assert.Null(Look.For(scheme));
 
     /// <summary>The Windows app's own look is the only one picked by hand, colour by colour. It keeps the same promise.</summary>

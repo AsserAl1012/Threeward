@@ -157,7 +157,7 @@ public sealed partial record Look(
         return $"{code[..4]}-{code[4..]}";
     }
 
-    [GeneratedRegex("^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$")]
+    [GeneratedRegex(@"^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}\z")]
     private static partial Regex Code();
 
     /// <summary>
