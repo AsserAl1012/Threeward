@@ -304,6 +304,13 @@ public class LicenceTests : IDisposable
         Assert.StartsWith("look.unlock = \"cat\" comes with a licence", said);
         Assert.Contains("\"Free version\" button", said);
 
+        // Colours that wait as well: two sentences, and only the first says where the button is.
+        settings = Settings.Load(Path.Combine(_folder, "no-config.toml"), ["look.scheme=ocean", "look.unlock=cat"]);
+        settings.Drawing(settings.Colours(_folder, _publicKey), _folder, _publicKey);
+        Assert.Equal(2, settings.Problems.Count);
+        Assert.Contains("\"Free version\" button", settings.Problems[0]);
+        Assert.EndsWith("so unlocking looks as it always did for now.", settings.Problems[1]);
+
         LicenceStore.Save(_folder, Issue("Asser Moemen"), _publicKey);
         foreach (var (name, _) in UnlockDrawing.All)
         {

@@ -140,13 +140,13 @@ public sealed class Settings
     /// <param name="folder">This PC's folder, where the licence is.</param>
     /// <param name="keys">For the tests: see LicenceKey.Verify.</param>
     public Look? Colours(string folder, params string[] keys)
-        => Look.IsFree(Scheme) || Licensed(folder, keys, $"look.scheme = \"{Scheme}\"", "these are the normal colours for now - \"paper\" and \"contrast\" are free, and")
+        => Look.IsFree(Scheme) || Licensed(folder, keys, $"look.scheme = \"{Scheme}\"", "these are the normal colours for now - \"paper\" and \"contrast\" are free")
             ? Look.For(Scheme) : null;
 
     /// <summary>The drawing that plays while the PIN is checked. Null means what each app always had: all drawings come with a licence.</summary>
     /// <param name="look">The colours the app really uses: what Colours gave it.</param>
     public UnlockDrawing? Drawing(Look? look, string folder, params string[] keys)
-        => Unlock != "default" && Licensed(folder, keys, $"look.unlock = \"{Unlock}\"", "unlocking looks as it always did for now, and")
+        => Unlock != "default" && Licensed(folder, keys, $"look.unlock = \"{Unlock}\"", "unlocking looks as it always did for now")
             ? new(Unlock, look) : null;
 
     /// <summary>What of these comes with the licence, by the names on the settings screens. Empty when all of it is free.</summary>
@@ -159,8 +159,9 @@ public sealed class Settings
     private bool Licensed(string folder, string[] keys, string asked, string instead)
     {
         if (LicenceStore.Load(folder, keys) is not null) return true;
+        var how = LookWaits ? "" : ", and you can add a licence with the \"Free version\" button once your vault is open";   // said once is enough
+        Problems.Add($"{asked} comes with a licence, so {instead}{how}.");
         LookWaits = true;
-        Problems.Add($"{asked} comes with a licence, so {instead} you can add a licence with the \"Free version\" button once your vault is open.");
         return false;
     }
 
