@@ -277,11 +277,12 @@ public static class MachineStore
     /// Whether a copy put aside here may have something the vault on the stick does not: the same vault, another
     /// line, and as many saves or more. A re-key counts as one, so a new stick is one save ahead of the copy it was
     /// made from. A copy that is just as far was saved once more - or is a new stick's too, with nothing more in it.
+    /// One under the same words always may: it is only put aside when it had more in it, or was newer.
     /// </summary>
     public static bool KeptCopyMayHaveMore(string folder, string stickRoot)
         => ReadCopy(VaultStorage.VaultPathOn(stickRoot)) is { Header: var vault }
            && Directory.GetFiles(folder, "vault-*.pv").Any(path => ReadCopy(path) is { Header: var kept }
-               && kept.VaultId == vault.VaultId && Line(kept) != Line(vault) && kept.Revision >= vault.Revision);
+               && kept.VaultId == vault.VaultId && (Line(kept) == Line(vault) || kept.Revision >= vault.Revision));
 
     /// <summary>
     /// Whether a copy under the same words has an entry the vault does not, or a later one. A later number does not say the
@@ -307,6 +308,13 @@ public static class MachineStore
         {
             return null;
         }
+    }
+
+    /// <summary>Whether the spare copy is a later save under the same 12 words. Then the words that open this vault open it too.</summary>
+    public static bool SpareCopyIsLater(string folder, byte[] vault)
+    {
+        var header = VaultFile.ReadHeader(vault);
+        return ReadCopy(MirrorVaultPathIn(folder)) is { Header: var spare } && Line(spare) == Line(header) && spare.Revision > header.Revision;
     }
 
     public static bool HasMirrorVault(string folder)

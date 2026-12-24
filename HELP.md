@@ -92,7 +92,12 @@ when you made it.
 
 The new stick was made from a copy that was not your newest one: on a PC you had not used for a while,
 or from an old backup file. What is missing is in the newer copy, on the PC you used **last** before
-that. Look there first:
+that.
+
+(You made no new stick? Then an older copy of your vault got onto your stick, and you saved in it. The way
+back is the same. Your 12 words have not changed: type the ones you have now.)
+
+Look on that PC first:
 
 - **You have never opened the new stick on that PC?** Good. Do not do it now. Its spare copy has
   everything.
