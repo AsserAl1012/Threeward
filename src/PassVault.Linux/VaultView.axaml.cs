@@ -160,6 +160,9 @@ public partial class VaultView : UserControl
         Say("");
     }
 
+    /// <summary>As Settings.Colours has it.</summary>
+    internal static bool Allowed(string scheme) => Look.IsFree(scheme) || LicenceStore.Load(MachineStore.DefaultFolder) is not null;
+
     /// <summary>Every setting on the screen in one go. A look that comes with the licence asks for that first.</summary>
     private void SaveSettings()
     {
@@ -169,7 +172,7 @@ public partial class VaultView : UserControl
             SettingsPane.OwnBox.Focus();
             return;
         }
-        _saveWaits = !Look.IsFree(scheme) && LicenceStore.Load(MachineStore.DefaultFolder) is null;
+        _saveWaits = !Allowed(scheme);
         if (_saveWaits)
         {
             OpenLicence();

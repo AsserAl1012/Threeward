@@ -28,9 +28,12 @@ public partial class SettingsView : UserControl
         /// <summary>look.scheme, as config.toml has it.</summary>
         public string InFile => Scheme == "own" ? (Light ? "light " : "") + Own : Scheme;
 
-        /// <summary>What the app looks like now: its normal colours while the ones in the file wait for a licence.</summary>
+        /// <summary>
+        /// What the app looks like now: its normal colours while the ones in the file wait for a licence. Once there is
+        /// one it is the ones in the file, or Save would write "default" over them.
+        /// </summary>
         public static Draft Of(Settings s) => new(
-            s.ColoursWait || s.Scheme == "default" ? "default" : Look.Schemes.Any(x => x.Name == s.Scheme) ? s.Scheme : "own",
+            (s.ColoursWait && !VaultView.Allowed(s.Scheme)) || s.Scheme == "default" ? "default" : Look.Schemes.Any(x => x.Name == s.Scheme) ? s.Scheme : "own",
             Rgb.Parse(s.Scheme.Split(' ')[^1])?.ToString() ?? "#2FA37C", s.Scheme.StartsWith("light "), s.Theme, s.ListSide, s.Rows, s.FontSize);
     }
 

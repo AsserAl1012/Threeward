@@ -48,10 +48,11 @@ public partial class SettingsWindow : Window
             Cards.Children.Add(new RadioButton { Style = (Style)Resources["SchemeCard"], DataContext = new Card(name, Look.For(name) ?? Look.Standard) });
         Hue.Background = new LinearGradientBrush([.. Enumerable.Range(0, 7).Select(i => new GradientStop(SiteMark.Ink(OnRainbow(i * 60)).Color, i / 6.0))], 0);
 
-        // What the app looks like now. A scheme that waits for a licence is not that: the app has its normal colours.
+        // What the app looks like now. A scheme that waits for a licence is not that: the app has its normal colours. Once
+        // there is a licence it is lit all the same, or Save would write "default" over it.
         var scheme = App.Settings.Scheme;
         var own = Rgb.Parse(scheme.Split(' ')[^1]);
-        Put(App.Scheme is null ? "default" : own is null ? scheme : Own, App.Settings);
+        Put(App.Scheme is null && !Allowed(scheme) ? "default" : own is null ? scheme : Own, App.Settings);
         (scheme.StartsWith("light ") ? OwnLight : OwnDark).IsChecked = true;
         OwnBox.Text = $"{own ?? new Rgb(0x2FA37C)}";
     }
