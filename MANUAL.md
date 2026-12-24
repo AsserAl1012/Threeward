@@ -233,10 +233,11 @@ Nothing is deleted. Ever.
 ### Locking
 
 - Press **Lock** any time (on Linux: **Ctrl+L**, in both apps)
-- It locks itself after **5 minutes** of you not touching it
+- It locks itself after **5 minutes** of you not touching it. It goes on counting while the settings
+  screen or your licence is open, and what you do there counts as touching it.
 
 The band counts down — `locks in 4:12` — so it never surprises you. In the Windows app it is at
-the bottom, unless you [move it to the top](#where-the-list-and-the-band-are), and turns brass in
+the bottom, unless you [move it to the top](#where-things-are), and turns brass in
 the last minute (with [other colours](#colours), their main one); in the Linux window app it is at
 the top.
 
@@ -425,6 +426,7 @@ The same, with these differences:
   closing the window a second time throws that edit away. So make a new password only when you
   are ready to set it on the website. (The terminal app's **Cancel** does leave without saving.)
 - There are no site logos yet.
+- The **gear** at the top right opens [the settings screen](#the-settings-screen), as on Windows.
 - **Import** and **Back up** are at the top right, as on Windows — see
   [Bringing them in](#bringing-them-in-from-a-browser-or-another-password-manager) and
   [Backing up](#backing-up). Their file picker is Threeward's own, not your desktop's: the
@@ -532,18 +534,58 @@ The terminal app runs on Windows too, if you build it yourself (the stick is the
 
 ## Settings
 
-Your settings are in one plain text file. You do not need it — without it, everything is at the
-values below.
+### The settings screen
+
+The colours, where things are, and how big the text is: from version 1.3.0 on, both window apps have
+a screen for that. Open your vault and press the **gear** at the top right, between **Back up** and
+**Lock**.
+
+| On the screen | What you can pick |
+|---|---|
+| **Colours** | A card for each look, painted in its own colours. The one that is on has a ring round it. A small coffee cup marks the ones that come with [the licence](#the-licence). See [Colours](#colours) |
+| **Your own colour** | Only there once you pick the card **your own**: drag along the rainbow, or type a colour like `#2FA37C`, and choose a **Dark** or a **Light** window |
+| **Window** | Linux only, while **default** is picked: **As the desktop**, **Dark** or **Light** |
+| **List of credentials** | On the **Left** or on the **Right** |
+| **Status bar** | Windows only: the band that says *Vault open* and counts down to locking, at the **Bottom** or at the **Top**. In the Linux window app it is always at the top |
+| **Rows** | **Roomy**, or **Compact** to see more of your list at once |
+| **Text size** | From 9 to 32. 13 is the normal one. On Windows the whole window grows with it, as far as your screen has room |
+
+**The preview** is a small vault window in the look you are trying, with made-up names in it.
+Nothing else changes until you press **Save**. Then your vault window has the new look at once: you
+do not have to start Threeward again, and your vault stays open.
+
+**Cancel**, or the **Esc** key, leaves everything as it was. **Back to default** picks the normal
+look for you — and that, too, counts only once you press **Save**.
+
+Good to know:
+
+- **You can try the looks that come with the licence without one.** Threeward asks for the licence
+  when you press **Save**, and saves nothing before it has one. Close the licence again, and
+  everything on the settings screen is still as you picked it.
+- **Your vault still locks while this screen is open**: after the same time without use, when you
+  pull the stick out, and when your computer locks its screen. What you had not saved there is gone
+  then.
+- **A credential you are in the middle of changing is not lost.** The Windows app asks what to do
+  with it first — **Save** or **Discard**. On Linux it waits in its boxes until you come back.
+
+### The settings file
+
+What you save on that screen goes into one plain text file, and the settings that are not on the
+screen are in there too. You do not need the file — without it, everything is at the values below.
 
 - **On Linux:** `~/.config/threeward/config.toml`. Both Linux programs read all of it.
-- **On Windows:** `%USERPROFILE%\PassVault\config.toml` — see
-  [Making the file on Windows](#making-the-file-on-windows). **For now the Windows app uses only
-  three of the settings**: `look.scheme`, the [colours](#colours), and `look.list_side` and
-  `look.band`, [where things are](#where-the-list-and-the-band-are). The others change nothing
-  there yet: the clipboard always clears after 20 seconds, and it always locks after 5 minutes.
+- **On Windows:** `%USERPROFILE%\PassVault\config.toml`. **For now the Windows app uses only the
+  settings that are on its settings screen**: `look.scheme`, `look.font_size`, `look.list_side`,
+  `look.rows` and `look.band`. The others change nothing there yet: the clipboard always clears
+  after 20 seconds, and it always locks after 5 minutes.
 
-**The Windows app reads this file from version 1.3.0 on** — 1.2.2 does not look for it. Those three
-settings are new in 1.3.0 on Linux too.
+**The Windows app reads this file from version 1.3.0 on** — 1.2.2 does not look for it.
+`look.scheme`, `look.list_side` and `look.rows` are new in 1.3.0 on Linux too.
+
+**You can also change the file yourself**, with any text editor. The settings screen changes only the
+lines of the settings it has. Everything else in the file, your own notes too, stays as it is. (To
+make the file yourself on Windows, see
+[Making the file yourself on Windows](#making-the-file-yourself-on-windows).)
 
 In the terminal app:
 
@@ -553,7 +595,8 @@ In the terminal app:
 - `--set key=value` on the command line changes a setting for that one run. The Linux window app
   takes it too.
 
-Threeward reads the settings when it starts, so a change counts from the next start.
+Threeward reads the file when it starts, so a change you make in it yourself counts from the next
+start. What you save on the settings screen counts at once.
 
 **A wrong value never stops Threeward starting.** A number outside its range is put back to the
 nearest safe one, anything else wrong goes back to its default, and a name Threeward does not
@@ -583,17 +626,19 @@ theme = "dark"
 | `chip.use` | `"auto"` | `"auto"`, `"off"` | `"auto"`: this PC's TPM chip checks your PIN when there is one. `"off"`: never use it — your secret is then only as safe as your files |
 | `look.scheme` | `"default"` | a name, or a colour of your own | The colours of the window apps, on Windows and on Linux — see [Colours](#colours) |
 | `look.theme` | `"system"` | `"system"`, `"dark"`, `"light"` | Linux only, while `look.scheme` is `"default"`: a dark or a light window. `"system"` follows your desktop |
-| `look.font_size` | `13` | 9 to 32 | Text size in the window app |
-| `look.backend` | `"auto"` | `"auto"`, `"wayland"`, `"x11"` | How the window app draws its window — see below |
-| `look.list_side` | `"left"` | `"left"`, `"right"` | Which side of the window your list of credentials is on — see below |
-| `look.band` | `"bottom"` | `"top"`, `"bottom"` | Windows only: where the band is — see below |
+| `look.font_size` | `13` | 9 to 32 | Text size in the window apps, on Windows and on Linux |
+| `look.backend` | `"auto"` | `"auto"`, `"wayland"`, `"x11"` | Linux only: how the window app draws its window — see below |
+| `look.list_side` | `"left"` | `"left"`, `"right"` | Which side of the window your list of credentials is on — see [Where things are](#where-things-are) |
+| `look.rows` | `"roomy"` | `"roomy"`, `"compact"` | How much room each row of that list gets — see [Where things are](#where-things-are) |
+| `look.band` | `"bottom"` | `"top"`, `"bottom"` | Windows only: where the band is — see [Where things are](#where-things-are) |
 | `linux.hide_memory` | `true` | `true`, `false` | Keep your other programs out of Threeward's memory — see below |
 | `linux.block_network` | `true` | `true`, `false` | Stop Threeward opening network connections — see below |
 
 ### Colours
 
-`look.scheme` changes the colours of the window apps, on Windows and on Linux, and nothing else. The
-terminal app stays as it is.
+The colours of the window apps, on Windows and on Linux. They change nothing else, and the terminal
+app stays as it is. On [the settings screen](#the-settings-screen) each of these is a card; in the
+file, it is `look.scheme`.
 
 | `look.scheme` | Free? | What it looks like |
 |---|---|---|
@@ -618,12 +663,13 @@ scheme = "paper"
 ```
 
 **Eight of the schemes, and a colour of your own, come with a [licence](#the-licence).** Ask for one
-of those without a licence, and Threeward keeps its normal colours and says so on its first screen.
-Nothing else is different.
+of those in the file without a licence, and Threeward keeps its normal colours and says so on its
+first screen. Nothing else is different.
 
-**With a licence you can also type one colour you like, and Threeward makes the rest from it.** Write
-it the way web pages do: a `#` and six characters, which any paint program or colour picker will give
-you. The window is then dark. Put `light` in front for a light one:
+**With a licence you can also pick one colour you like, and Threeward makes the rest from it.** On the
+settings screen it is the card **your own**. In the file, write the colour the way web pages do: a `#`
+and six characters, which any paint program or colour picker will give you. The window is then dark.
+Put `light` in front for a light one:
 
 ```toml
 [look]
@@ -639,7 +685,8 @@ The first is a dark window made from a green, the second a light one made from a
 
 Good to know:
 
-- **Keep the quotes.** Without them the `#` starts a comment, and Threeward never sees your colour.
+- **Keep the quotes in the file.** Without them the `#` starts a comment, and Threeward never sees
+  your colour.
 - **You can always read it.** Threeward works out how well every text stands out from what is behind
   it. If your colour is too dark or too pale to be read, it is made lighter or darker, just enough —
   so it may not come out exactly as you typed it.
@@ -647,17 +694,21 @@ Good to know:
   green itself, that one moves aside — danger turns orange, say — so that **Save** and **Delete**
   never look alike.
 - **On Linux**, `look.theme` counts only with `"default"`. Every other scheme is dark or light
-  itself. And you can try one without touching the file: `threeward-gui --set look.scheme=paper`
-- **To go back**, set it to `"default"` or delete the line.
+  itself. `threeward-gui --set look.scheme=paper` uses one for that run only.
+- **To go back**, press **Back to default** and then **Save** on the settings screen. Or, in the file,
+  set it to `"default"` or delete the line.
 
-### Where the list and the band are
+### Where things are
 
-Two settings move things around in the window you see once your vault is open. They change nothing
-else.
+Three settings move things around in the window you see once your vault is open. They change nothing
+else. All three are on [the settings screen](#the-settings-screen).
 
 - **`look.list_side`** is the side your list of credentials is on. `"left"` is the normal one.
   `"right"` swaps the two halves: the list goes to the right, and the details of the one you picked
   go to the left. It works in the Windows app and the Linux window app.
+- **`look.rows`** is how much room each row of that list gets. `"roomy"` is the normal one. With
+  `"compact"` the rows are closer together, so you see more of them at once. It works in the Windows
+  app and the Linux window app.
 - **`look.band`** is where the band is — the strip that says *Vault open* and counts down to
   locking. `"bottom"` is the normal one. `"top"` puts it above the list, under the search box. It
   works in the Windows app only: in the Linux window app the band is always at the top.
@@ -670,15 +721,18 @@ list_side = "right"
 band = "top"
 ```
 
-### Making the file on Windows
+### Making the file yourself on Windows
 
-Open Notepad and type the settings you want, `[look]` first. This is one with everything the Windows
-app uses so far:
+You do not have to: **Save** on [the settings screen](#the-settings-screen) makes it for you. If you
+would rather write it yourself, open Notepad and type the settings you want, `[look]` first. This is
+one with everything the Windows app uses so far:
 
 ```toml
 [look]
 scheme = "paper"
+font_size = 15
 list_side = "right"
+rows = "compact"
 band = "top"
 ```
 
@@ -921,7 +975,8 @@ Check for a new version now and then - once every few months is plenty.
 ## Screen readers
 
 **On Windows**, Threeward works with screen readers, through Windows' own way of describing a
-window to them. The 12 words are read one at a time, with their place: "Word 1 of 12: half".
+window to them. The 12 words are read one at a time, with their place: "Word 1 of 12: half". And
+every choice on the settings screen says which setting it is for: "List of credentials: right".
 
 **On Linux**, every box and button in the window app has a spoken name. But the toolkit it
 is built with can talk to screen readers only from X11, not from Wayland (see
@@ -958,14 +1013,16 @@ BEGIN line to the END line:
 
 - **In the window app, on Windows and on Linux:** open your vault and press the button in the top
   bar. It says **Free version** until you own a copy, then your name. Paste the licence into the box
-  and press **Use this licence**.
+  and press **Use this licence**. The [settings screen](#the-settings-screen) brings you to the same
+  place when you save a look that comes with the licence.
 - **In the terminal:** save the licence in a file and type `threeward licence add <file>`. Leave the
   file out, and it asks you to paste the licence in. `threeward licence` shows whose copy this is.
   None of this needs your stick or your PIN.
 
 On Linux the two programs share it, so adding it in one is enough. They take a licence from version
-1.3.0 on; 1.2.2 does not ask for one. Colours that waited for the licence appear the next time
-Threeward starts.
+1.3.0 on; 1.2.2 does not ask for one. Colours in your settings file that waited for the licence appear
+the next time Threeward starts — or at once, if you pick them on the settings screen and press
+**Save**.
 
 **To take it off a PC**, press the same button and choose **Remove this licence from this PC**, or
 type `threeward licence remove`. That PC is then back on the free version; your vault, your PIN and
@@ -998,7 +1055,7 @@ That is `E:\PassVault` on Windows, for example, and `/media/you/STICK/PassVault`
 %USERPROFILE%\PassVault\machine.pvm   this PC's PIN setup, and its secret sealed by the TPM
 %USERPROFILE%\PassVault\vault.pv      the spare copy of your vault
 %USERPROFILE%\PassVault\licence.txt   your licence, if you have one
-%USERPROFILE%\PassVault\config.toml   your settings, if you made the file
+%USERPROFILE%\PassVault\config.toml   your settings, once you have saved any
 ```
 
 That is `C:\Users\<you>\PassVault`. Paste `%USERPROFILE%\PassVault` into File Explorer's
@@ -1013,7 +1070,7 @@ starts, and folds `device.bin` into `machine.pvm` the first time you type your P
                                        (with no TPM, the secret itself)
 ~/.local/share/threeward/vault.pv      the spare copy of your vault
 ~/.local/share/threeward/licence.txt   your licence, if you have one
-~/.config/threeward/config.toml        your settings, if you made the file
+~/.config/threeward/config.toml        your settings, once you have saved any
 ```
 
 Only you can open `~/.local/share/threeward`. If you have set `XDG_DATA_HOME` or

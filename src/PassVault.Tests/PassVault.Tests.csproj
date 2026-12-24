@@ -23,8 +23,6 @@
     <None Include="..\..\tests\vectors.json" Link="vectors.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\tests\fixture.json" Link="fixture.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\tests\fixture-vault.pv" Link="fixture-vault.pv" CopyToOutputDirectory="PreserveNewest" />
-    <!-- The Windows app's default colours: LookTests checks them on Linux too. -->
-    <None Include="..\PassVault.App\App.xaml" Link="App.xaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

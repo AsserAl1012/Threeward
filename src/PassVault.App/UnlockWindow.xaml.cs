@@ -41,6 +41,7 @@ public partial class UnlockWindow : Window
     public UnlockWindow()
     {
         InitializeComponent();
+        TextSize.Apply(this);
         ScreenGuard.Protect(this);
     }
 
@@ -578,10 +579,10 @@ internal static class DarkTitleBar
             int on = App.Dark ? 1 : 0;
             DwmSetWindowAttribute(handle, 20, ref on, sizeof(int));   // DWMWA_USE_IMMERSIVE_DARK_MODE
 
-            // Windows' own bar is a grey, and over a coloured window it looks like another program's. Windows 10
-            // cannot do this: it only says no, and its bar stays as it was.
-            if (App.Scheme?.Void is not { } c) return;
-            int bar = c.R | c.G << 8 | c.B << 16;
+            // Windows' own bar is a grey, and over a coloured window it looks like another program's. The default look
+            // has it, so a window that goes back to that gets it back. Windows 10 cannot do this: it only says no, and
+            // its bar stays as it was.
+            int bar = App.Scheme?.Void is { } c ? c.R | c.G << 8 | c.B << 16 : -1;   // DWMWA_COLOR_DEFAULT
             DwmSetWindowAttribute(handle, 35, ref bar, sizeof(int));   // DWMWA_CAPTION_COLOR
         }
         catch (DllNotFoundException)
