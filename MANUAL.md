@@ -872,41 +872,116 @@ It walks you through five steps:
 1. **Where your credentials come from** — your stick if it is here, otherwise the spare copy
    on this PC, or a backup file you point it at. It picks whichever is newest. If the stick is gone
    and you use more than one PC, do this on the one you used last: its spare copy is the newest.
+   (Does the stick hold another vault than this PC's copy? Then it takes the stick's, from version 1.3.0
+   on, and says so. To use the copy, unplug the stick and start again.)
 2. **Your current 12 words**
 3. **Which stick to use from now on** — plug in a new one and pick it
 4. **A PIN for this PC**
 5. **Done** — you get **new** 12 words, and a list of every password that was on the old stick
 
-**Write the new 12 words down. The old ones no longer open your stick.** Then open your vault, press
+**Write the new 12 words down. The old ones do not open the new stick.** Then open your vault, press
 **Back up** and save a new backup: a backup file from before still needs the old words.
 
-The old stick becomes a dead key the moment this finishes, even if somebody else has it.
+**What the old stick can still do.** This PC no longer accepts it, and nothing you save from now on
+opens with it. But it still holds an old copy of your vault. Your old 12 words open that copy on any
+PC, and so does your PIN on another PC that is still set up for the old stick. Whoever finds the stick
+and has neither gets nothing.
+
+**If it was stolen**, change the passwords in the list, and set your other PCs up again with the new
+stick: plug it in there and type the new 12 words. After that they do not accept the old one either.
 
 The terminal app cannot do this. Use the window app, `threeward-gui`.
 
 ### Why does it want me to change my passwords after a theft?
 
-Because whoever took your stick may have copied the encrypted file off it. They cannot open
-it — but if they ever also got your PIN and your PC, those old passwords would be exposed.
-Changing them closes that off for good. The list is there to tick off as you go.
+Because whoever took your stick may have copied the encrypted file off it. That alone does not open
+it — but if they ever also got your old 12 words, or your PIN and a PC still set up for that stick,
+those old passwords would be exposed. Changing them closes that off for good. The list is there to
+tick off as you go.
+
+### Somebody has seen my 12 words
+
+Get new ones: press **Stick lost, stolen or broken?** and choose the same stick again. Then set your
+other PCs up again with the new words. The old words do not open what you save after that.
+
+They still open every copy made before, so get rid of those:
+
+- your old backup files. Make a new one instead
+- on every PC, each file whose name starts with `vault-`: see
+  [the copies Threeward puts aside](#the-copies-threeward-puts-aside). First check that everything in
+  them is in your vault
+- the last save from before, which is always kept in case a save is cut short. It goes by itself: on
+  the stick the next time you save something, on a PC the next time you open your vault or save
+
+Could that person have copied one of those, or your stick? Then change your passwords too. New words
+do not reach a copy somebody already has.
 
 ### "The vault on this stick is older than the one this machine last saw"
 
-Somebody has put an old copy of your vault back, which would quietly undo password changes.
-Threeward refuses to open it.
+This PC has seen a newer save than the one on the stick. An old copy would quietly undo your password
+changes, so Threeward refuses to open it.
 
-If you did this yourself — restored an old backup on purpose — use your 12 words, which skips
-the check.
+- **You pulled the stick out right after a save?** Up to version 1.2.2 on Linux, the save may not have
+  been on it yet. This PC has it: [put it back on the stick](HELP.md#my-last-change-is-not-on-the-stick).
+- **You put an old backup on the stick on purpose?** Use your 12 words, which skips the check.
+- **It is the old stick, or you made a new one on another PC since?** Then copy nothing. Use the new stick,
+  and set this PC up with its 12 words.
+- **None of these?** Then somebody else may have put an old copy there. This PC's copy is the newer one.
+  Put it back on the stick in the same way.
 
 ### "This stick was re-keyed after this PC was set up"
 
 The stick's keys are not the ones this PC was set up with. Type your 12 words to set this PC up
-again — the newest ones you wrote down. There are two ways to get here:
+again — the newest ones you wrote down. There are three ways to get here:
 
 - **You replaced the stick on a different PC.** Use the new 12 words you got then.
+- **It is the old stick**, the one you replaced. Do not type anything: unplug it and use the new one.
 - **Replacing the stick stopped part-way** — the stick was pulled out, say. No new words were
   shown, so your old 12 words are still the right ones. Set this PC up with them, then press
-  **Stick lost, stolen or broken?** again to finish the job.
+  **Stick lost, stolen or broken?** again to finish the job. Do they not open the stick? Then it has the
+  new keys already. Unplug it, close Threeward and open it again. Then press **Stick lost, stolen or
+  broken?** and go on with the spare copy on this PC, which your old words do open, and choose the same
+  stick again. Does Threeward warn that you are using an older copy? Go on: nobody has the words of the
+  newer one, and nothing was saved in it.
+
+### "This PC kept another copy of this vault"
+
+This PC has put a copy of your vault aside, and there may be something in it that your vault does not
+have. That happens when you replace the stick on another PC, or from an old backup file. Threeward
+cannot look into the copy: that takes the 12 words you had when it was made.
+
+- **Something is missing?** Then it may well be in that copy.
+  [Passwords are missing after I replaced my stick](HELP.md#passwords-are-missing-after-i-replaced-my-stick)
+  says how to get it back, step by step.
+- **Nothing is missing?** Then there is nothing to do.
+
+The message comes each time you open your vault. It stops when your vault has been saved more often than
+the copy was, or when you move [the copy](#the-copies-threeward-puts-aside) to another folder.
+
+### The copies Threeward puts aside
+
+Each PC keeps one spare copy of your vault, the file `vault.pv`, and writes it again each time you
+unlock or save. It only writes over it with a later save of the same vault, under the same 12 words.
+If a stick comes with another vault, or with new 12 words, Threeward puts the copy aside first,
+because it may be the last one of what is in it. It does the same with what is on a stick that you
+choose in **Stick lost, stolen or broken?**, if that has something the new vault will not have.
+
+**That is so from version 1.3.0 on.** Version 1.2.2 only does it for another vault. When a stick comes
+with new 12 words, it writes over the copy:
+[Passwords are missing after I replaced my stick](HELP.md#passwords-are-missing-after-i-replaced-my-stick)
+says what to do then.
+
+- **Where they are:** next to `vault.pv`, in `%USERPROFILE%\PassVault` on Windows and
+  `~/.local/share/threeward` on Linux. Their names start with `vault-`. There is one for each set of
+  12 words: the newest. If you make a new stick from the copy on this very PC, there is none, because
+  everything in that copy is on the new stick.
+- **How to open one:** in the window app, press **Stick lost, stolen or broken?**, then **Use a backup
+  file instead**, and pick the file. It needs the 12 words you had when it was made, and a stick to go
+  onto: an empty one, or your own. On your own it takes the place of the vault, so first write down what
+  you added since. (Threeward refuses a stick that holds another vault, so nothing is lost there.)
+- **When to delete one:** when everything in it is in your vault too. Threeward never deletes one by
+  itself. If somebody has seen the 12 words it opens with, do it soon:
+  [Somebody has seen my 12 words](#somebody-has-seen-my-12-words).
 
 ### "This vault file is damaged, so it cannot be opened"
 
@@ -1079,6 +1154,7 @@ That is `E:\PassVault` on Windows, for example, and `/media/you/STICK/PassVault`
 ```
 %USERPROFILE%\PassVault\machine.pvm   this PC's PIN setup, and its secret sealed by the TPM
 %USERPROFILE%\PassVault\vault.pv      the spare copy of your vault
+%USERPROFILE%\PassVault\vault-….pv    an older copy it put aside, if there is one
 %USERPROFILE%\PassVault\licence.txt   your licence, if you have one
 %USERPROFILE%\PassVault\config.toml   your settings, once you have saved any
 ```
@@ -1094,12 +1170,15 @@ starts, and folds `device.bin` into `machine.pvm` the first time you type your P
 ~/.local/share/threeward/machine.pvm   this PC's PIN setup, and its secret sealed by the TPM
                                        (with no TPM, the secret itself)
 ~/.local/share/threeward/vault.pv      the spare copy of your vault
+~/.local/share/threeward/vault-….pv    an older copy it put aside, if there is one
 ~/.local/share/threeward/licence.txt   your licence, if you have one
 ~/.config/threeward/config.toml        your settings, once you have saved any
 ```
 
 Only you can open `~/.local/share/threeward`. If you have set `XDG_DATA_HOME` or
 `XDG_CONFIG_HOME`, they are there instead.
+
+What an older copy is for: [the copies Threeward puts aside](#the-copies-threeward-puts-aside).
 
 **Removing Threeward does not delete any of this.** See [Removing it](#removing-it).
 

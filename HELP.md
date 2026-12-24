@@ -24,6 +24,27 @@ everyone. I read everything, but I cannot promise a personal reply.
 These are in version 1.2.2, the newest you can download. *Fixed in 1.3.0* means the next version puts
 it right. That one is not out yet.
 
+- **Linux: a stick pulled out right after you save may not have that save yet.** Linux writes to a stick
+  a little later, up to half a minute. So before you pull it out, eject it in your file manager, and wait
+  until that is done. On Windows this can only happen with a drive that is set to **Better
+  performance**, and Windows sets sticks to **Quick removal**.
+  [What to do if it has happened](#my-last-change-is-not-on-the-stick). *Fixed in 1.3.0*: Threeward waits
+  until a save is on the stick.
+- **With two PCs, replacing a lost stick can cost you your newest passwords.** Do it on the PC you used
+  last. On another PC, the new stick is made from an older copy. And when you then set up the PC you
+  used last with the new stick, Threeward writes over the newer copy there.
+  [What to do if that has happened](#passwords-are-missing-after-i-replaced-my-stick).
+  *Fixed in 1.3.0*: the newer copy is put aside first.
+- **"Stick lost, stolen or broken?" can offer the wrong vault**, if the stick that is plugged in holds
+  another vault than the copy on this PC. To get the one on the stick, press **Use a backup file
+  instead** and pick `vault.pv` in the folder `PassVault` on the stick. *Fixed in 1.3.0.*
+- **"Careful: this backup is older" can be a false alarm.** Threeward says it even when the file and the
+  copy on this PC are two different vaults. If you know it is the right file, go on. *Fixed in 1.3.0.*
+- **Wrong 12 words are noticed too late** when you replace a stick: only at the end, after you chose the
+  stick and the PIN. Nothing has changed then. On Windows there is no way back to the words, so close
+  the window and start again. *Fixed in 1.3.0.*
+- **"The old stick is a dead key" promises too much.** It still holds an old copy of your vault.
+  [I lost my stick](#i-lost-my-stick-or-it-broke) says what to do if it was stolen. *Fixed in 1.3.0.*
 - **Windows: three small things can hardly be seen.** The label that appears when you point at an
   icon, the key names in the right-click menu (like Ctrl+C), and the dotted line that shows which
   button the keyboard is on. Everything still works. The icons are: two sheets of paper to copy, a
@@ -60,8 +81,75 @@ your PC and your PIN, or your 12 words.
 At the end you get **new** 12 words. Write them down: the old ones do not open the new stick.
 [Step by step, in the manual](MANUAL.md#i-lost-my-stick--it-broke--it-was-stolen)
 
+**Was it stolen?** The old stick still holds an old copy of your vault, even after you have made the new
+one. To be safe, change your passwords: you get a list of them at the end. And set your other PCs up
+again with the new stick. Until you do, the old stick and your PIN still open that old copy there.
+
 If no PC you set up is left, you need [a backup file](MANUAL.md#backing-up) and the 12 words you had
 when you made it.
+
+### Passwords are missing after I replaced my stick
+
+The new stick was made from a copy that was not your newest one: on a PC you had not used for a while,
+or from an old backup file. What is missing is in the newer copy, on the PC you used **last** before
+that. Look there first:
+
+- **You have never opened the new stick on that PC?** Good. Do not do it now. Its spare copy has
+  everything.
+- **You have, with a PIN or just with the 12 words?** From version 1.3.0 on, the newer copy is still
+  there. It is a file whose name starts with `vault-`, in the folder `%USERPROFILE%\PassVault` (on Linux
+  `/home/YOU/.local/share/threeward`, with your own user name for YOU). Version 1.2.2 writes over it.
+  You then find it as `vault.pv.bak` in the same folder, but only until you save something or open your
+  vault again. So copy that file to your desktop now, and use the copy.
+- **It is not there any more?** Then you need a backup file, or the old stick if you still have it. The
+  file to pick on the stick is `vault.pv` in the folder `PassVault`.
+
+Now put the newer copy on the new stick. It takes the place of the vault that is on it now:
+
+1. Write down what you added or changed since you have the new stick.
+2. Unplug all sticks. On the PC with the newer copy, open Threeward and press **Stick lost, stolen or
+   broken?**. If you have never opened the new stick on that PC, go on with the spare copy it shows.
+   Otherwise press **Use a backup file instead** and pick the file. (To get to this PC's folder, paste
+   its address into the bar at the top of that window and press Enter. To see `vault.pv.bak`, choose
+   **All files** there, on Linux **All**. Is the file on your old stick? Then leave that one plugged in.)
+   If there is more than one whose name starts with `vault-`, take the newest first.
+3. Type your **old** 12 words, the ones from before the new stick. If your words do not open it, close
+   the window and start again with the next one.
+4. Plug the new stick in when it asks for a stick, and choose it. Does Threeward warn that you are using
+   an older copy? Go on. It only compares the numbers of the saves, and this copy is the one you want.
+5. You get **new** 12 words once more. Write them down. Then put back in what you wrote down in step 1,
+   and set your other PCs up again with these words.
+
+Do you have everything back, and Threeward still says that this PC kept another copy? Move the files
+whose name starts with `vault-` to another folder, and it stops. Keep that folder for a while: a file in
+it can be the last copy of another vault.
+
+[More about the copies Threeward puts aside, in the manual](MANUAL.md#the-copies-threeward-puts-aside)
+
+### My last change is not on the stick
+
+Up to version 1.2.2 on Linux, this happens when the stick is pulled out too soon after a save. Threeward
+then says "The vault on this stick is older than the one this machine last saw", or "That is not a
+Threeward file", or nothing at all. The PC you made the change on still has it. Put it back on the stick,
+on that same PC. Your PIN and your 12 words stay as they are.
+
+(Did you change something on another PC after that? Write it down first, and type it in again at the end.)
+
+1. Open this PC's folder: `/home/YOU/.local/share/threeward`, with your own user name for YOU. In most
+   file managers you can press Ctrl+L and type that. (On Windows it is `%USERPROFILE%\PassVault`.)
+2. **First copy every file whose name starts with `vault` from there to your desktop.** Then nothing you
+   do next can cost you your change.
+3. Plug the stick in, and open the folder `PassVault` on it in a second window. Copy the file `vault.pv`
+   from this PC's folder there. Yes, replace the one that is there.
+4. Eject the stick, wait until that is done, and plug it in again. Your PIN opens it, with your change.
+
+**Is your change still not there?** That happens if you changed something on another PC after it, or if
+you opened the stick with your 12 words and then saved. Your change is then in one of the other copies on
+your desktop: `vault.pv.bak`, or one whose name starts with `vault-`. Put that one on the stick with the
+steps under [Passwords are missing](#passwords-are-missing-after-i-replaced-my-stick), from "Write down"
+on, and type the 12 words you have now.
+
+Do you have everything back? Then delete the copies on your desktop.
 
 ### I set up a new stick, and now my vault is empty
 
@@ -79,8 +167,8 @@ set up on that PC, do [I lost my stick](#i-lost-my-stick-or-it-broke) there inst
    press Enter. (On Linux, type `/home/YOU/.local/share/threeward` there instead, with your own user
    name for YOU.) Pick the file whose name starts with `vault-`. If there is more than one, and your
    words do not open the first, close the window and start again with the next one.
-4. Type your **old** 12 words, the ones from before, and follow the steps. If Threeward warns that the
-   file is older, go on: it compares the file with your new vault, which stays as it is.
+4. Type your **old** 12 words, the ones from before, and follow the steps. If Threeward 1.2.2 warns that
+   the file is older, go on: it compares the file with your new vault, which stays as it is.
 
 ### I forgot my PIN
 
@@ -110,8 +198,8 @@ you do not remember the PIN, see [I forgot my PIN](#i-forgot-my-pin).
 
 They are real words, but not the ones for this vault. You get new words each time you set up a stick,
 and each time you finish **Stick lost, stolen or broken?**. A stick needs the newest words you got for
-it. A backup file needs the words you had when you made it. Try every set you have written down.
-Nothing is deleted, and you can try as often as you like.
+it. A backup file, or a copy Threeward put aside, needs the words you had when it was made. Try every
+set you have written down. Nothing is deleted, and you can try as often as you like.
 
 ### I lost my 12 words
 
@@ -228,6 +316,7 @@ I will never ask for them. Whoever does is after your passwords.
 
 - your 12 words
 - your PIN
-- the files `vault.pv`, `keyfile.pvk` and `machine.pvm`, or a backup of your vault
+- the files `vault.pv`, `keyfile.pvk` and `machine.pvm`, a copy whose name starts with `vault-`, or a
+  backup of your vault
 - your licence, the block of text you paste in
 - a screenshot with a password in it
