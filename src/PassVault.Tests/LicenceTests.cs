@@ -326,12 +326,14 @@ public class LicenceTests : IDisposable
         Assert.Contains("should be one of", Assert.Single(settings.Problems));
     }
 
-    /// <summary>The licence screens promise a number of schemes. So do LICENCE.md, MANUAL.md and the website.</summary>
+    /// <summary>The licence screens promise a number of schemes, and of drawings. So do LICENCE.md, MANUAL.md and the website.</summary>
     [Fact]
-    public void What_buying_adds_has_the_schemes_counted_right()
+    public void What_buying_adds_has_the_schemes_and_the_drawings_counted_right()
     {
         Assert.Contains("eight more colour schemes", LicenceText.Adds);
         Assert.Equal(8, Look.Schemes.Count(s => !s.Free));
+        Assert.Contains("eight unlock drawings", LicenceText.Adds);
+        Assert.Equal(8, UnlockDrawing.All.Length);
     }
 
 #if DEBUG

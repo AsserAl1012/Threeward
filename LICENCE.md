@@ -107,7 +107,9 @@ of a coffee - or more if you like. Not a subscription. It buys the paid features
 
 - Your name in the app, because you own it
 - Eight more colour schemes, and one made from any colour you like
-- Unlock animations and more ways to make the app yours, when they exist
+- Eight unlock drawings that move while your vault opens: a bunny, a cat, a dog, an owl, a safe
+  dial, clockwork, a lantern and a red envelope
+- More ways to make the app yours, when they exist
 - Auto-type, when it exists - one key types your login into any window
 - More than one vault, so work and personal stay apart, when it exists
 - The browser extension, when it exists
@@ -115,7 +117,7 @@ of a coffee - or more if you like. Not a subscription. It buys the paid features
 
 You paste the licence into the window app, on Windows or on Linux, or add it with
 `threeward licence add` in the terminal. [The manual](MANUAL.md#the-licence) shows how. The colour
-schemes, and a licence on Linux, are there from version 1.3.0 on.
+schemes, the unlock drawings, and a licence on Linux, are there from version 1.3.0 on.
 
 Importing used to be on this list. It moved to the free list before anyone paid for it:
 getting your passwords *in* is how you switch to Threeward, and charging for the way in is

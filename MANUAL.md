@@ -1009,8 +1009,9 @@ costs money.
 
 - your name in the app, because you own it
 - eight more [colour schemes](#colours), and one made from any colour you like
-- unlock animations and more ways to make the app yours — each as it is built
-- auto-type, more than one vault, the browser extension and sync — each as it is built
+- eight [unlock drawings](#while-your-vault-opens) that move while your vault opens
+- more ways to make the app yours, auto-type, more than one vault, the browser extension and sync —
+  each as it is built
 
 Help is the same for everybody, with a licence or without. [HELP.md](HELP.md) says where to get it.
 
@@ -1026,9 +1027,9 @@ BEGIN line to the END line:
   None of this needs your stick or your PIN.
 
 On Linux the two programs share it, so adding it in one is enough. They take a licence from version
-1.3.0 on; 1.2.2 does not ask for one. Colours in your settings file that waited for the licence appear
-the next time Threeward starts — or at once, if you pick them on the settings screen and press
-**Save**.
+1.3.0 on; 1.2.2 does not ask for one. Colours or a drawing in your settings file that waited for the
+licence appear the next time Threeward starts — or at once, if you pick them on the settings screen
+and press **Save**.
 
 **To take it off a PC**, press the same button and choose **Remove this licence from this PC**, or
 type `threeward licence remove`. That PC is then back on the free version; your vault, your PIN and
