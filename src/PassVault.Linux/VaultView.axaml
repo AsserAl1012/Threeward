@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:licensing="clr-namespace:PassVault.Core.Licensing;assembly=PassVault.Core"
+             xmlns:local="using:PassVault.Linux"
              x:Class="PassVault.Linux.VaultView">
     <DockPanel>
         <Border DockPanel.Dock="Top" Padding="20,10" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
@@ -14,6 +15,7 @@
                     <Button Content="Back up" Click="OnBackup" Margin="0,0,8,0" />
                     <Button Content="Lock  (Ctrl+L)" Click="OnLock" Margin="0" />
                 </StackPanel>
+                <local:CrestImage x:Name="CrestPicture" Height="34" Margin="0,0,14,0" />
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="State" FontWeight="SemiBold" Text="Vault open" TextWrapping="Wrap" />
                     <TextBlock x:Name="Detail" FontSize="12" Opacity="{DynamicResource FadeMore}" TextTrimming="CharacterEllipsis" />
