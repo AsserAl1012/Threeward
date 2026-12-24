@@ -161,6 +161,11 @@ Anything else is put aside first, in the same folder, as `vault-` and 16 hex dig
 two: one file for each line, holding its newest copy. It is an ordinary vault file. Up to 1.2.2 the name
 came from the `vaultId` alone; such files stay as they are.
 
+A later number alone is not enough either. Up to 1.2.2 a save could miss the stick, and then the vault went
+on without it on another PC; or somebody puts an old backup back and saves. Two copies of one line have
+parted then. So an unlock looks into both, which its key opens, and puts the spare copy aside if it has an
+entry that the vault lacks, or a later one.
+
 - **Why the same vault is not enough.** Two PCs, one lost stick. The new stick is made on PC A, from an
   older copy than PC B has. It has the same `vaultId` and a higher epoch. Set up with it, PC B wrote it
   over its own newer copy, and the passwords only that one had were gone.

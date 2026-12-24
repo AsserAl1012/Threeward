@@ -580,11 +580,26 @@ public class RecoveryTests : IDisposable
 
         for (int i = 0; i < 2; i++) Enrolment.UnlockWithPin(_pc, _oldStick, Pin, _deviceSecret);
         Assert.Contains("only-here.com", Names(Assert.Single(PutAside(_pc)), _phrase));
+        Assert.Contains("Passwords are missing", Unlocker.Notice(_pc, _oldStick, null));
 
         // The other PC only has a copy that the vault went on from. There is nothing to put aside.
         Add(_pc, _oldStick, _phrase, "and-one-more.com");
         Enrolment.UnlockWithPin(_otherPc, _oldStick, Pin, _deviceSecret);
         Assert.Empty(PutAside(_otherPc));
+        Assert.Null(Unlocker.Notice(_otherPc, _oldStick, null));
+    }
+
+    /// <summary>An older backup file, and a stick that fails: the spare copy was the older one by then, and starting again took it.</summary>
+    [Fact]
+    public void A_stick_that_fails_leaves_the_newer_spare_copy_in_its_place()
+    {
+        var backup = MachineStore.ReadMirrorVault(_pc);
+        Add(_pc, _oldStick, _phrase, "after-the-backup.com");
+        Directory.CreateDirectory(VaultStorage.KeyfilePathOn(_newStick) + VaultStorage.TempSuffix);   // the new keyfile cannot land
+
+        Assert.NotNull(Record.Exception(() => Recovery.ReplaceStick(_pc, backup, _phrase, _newStick)));
+        Assert.Contains("after-the-backup.com", Names(MachineStore.ReadMirrorVault(_pc), _phrase));
+        Assert.Contains("newer", Recovery.OlderThanHere(backup, _pc, []));
     }
 
     // ---- backup files ----

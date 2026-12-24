@@ -947,24 +947,27 @@ again — the newest ones you wrote down. There are three ways to get here:
 ### "This PC kept another copy of this vault"
 
 This PC has put a copy of your vault aside, and there may be something in it that your vault does not
-have. That happens when you replace the stick on another PC, or from an old backup file. Threeward
-cannot look into the copy: that takes the 12 words you had when it was made.
+have. That happens when you replace the stick on another PC, or from an old backup file. It also happens
+when an older copy got onto your stick, and you saved in it. Threeward does not say what is in the copy:
+that takes the 12 words you had when it was made.
 
 - **Something is missing?** Then it may well be in that copy.
   [Passwords are missing after I replaced my stick](HELP.md#passwords-are-missing-after-i-replaced-my-stick)
   says how to get it back, step by step.
 - **Nothing is missing?** Then there is nothing to do.
 
-The message comes each time you open your vault. It stops when your vault has been saved more often than
-the copy was, or when you move [the copy](#the-copies-threeward-puts-aside) to another folder.
+The message comes each time you open your vault. It stops when you move
+[the copy](#the-copies-threeward-puts-aside) to another folder. For a copy with older 12 words, it also
+stops when your vault has been saved more often than the copy was.
 
 ### The copies Threeward puts aside
 
 Each PC keeps one spare copy of your vault, the file `vault.pv`, and writes it again each time you
 unlock or save. It only writes over it with a later save of the same vault, under the same 12 words.
-If a stick comes with another vault, or with new 12 words, Threeward puts the copy aside first,
-because it may be the last one of what is in it. It does the same with what is on a stick that you
-choose in **Stick lost, stolen or broken?**, if that has something the new vault will not have.
+If a stick comes with another vault, or with new 12 words, or without something that is in the copy,
+Threeward puts the copy aside first, because it may be the last one of what is in it. It does the same
+with what is on a stick that you choose in **Stick lost, stolen or broken?**, if that has something the
+new vault will not have.
 
 **That is so from version 1.3.0 on.** Version 1.2.2 only does it for another vault. When a stick comes
 with new 12 words, it writes over the copy:

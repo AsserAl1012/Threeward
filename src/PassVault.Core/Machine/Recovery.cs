@@ -171,7 +171,8 @@ public static class Recovery
                 // First this PC gets a spare copy of what the new vault is made from. Should the power go before the
                 // new words are on the screen, the old ones still open that. And what the stick holds is put aside if
                 // it has more in it: a stick saved to on another PC lost those saves when an older copy went onto it.
-                MachineStore.WriteMirrorVault(folder, currentVault);
+                // A later spare copy stays: should the stick fail now, that is the one to start again from.
+                if (!MachineStore.SpareCopyIsLater(folder, currentVault)) MachineStore.WriteMirrorVault(folder, currentVault);
                 MachineStore.PutAside(folder, VaultStorage.VaultPathOn(newStickRoot), currentVault);
 
                 // The keyfile first, the vault last. Stopped in between - the stick pulled - the vault is
