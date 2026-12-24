@@ -96,6 +96,9 @@ public class LookTests
     [InlineData("#2FA37G")]
     [InlineData("light")]
     [InlineData("light paper")]
+    [InlineData("#C2456B ")]
+    [InlineData("light #C2456B ")]
+    [InlineData("light \t#C2456B")]
     public void The_default_and_anything_unknown_change_no_colour(string scheme) => Assert.Null(Look.For(scheme));
 
     /// <summary>The Windows app's own look is the only one picked by hand, colour by colour. It keeps the same promise.</summary>

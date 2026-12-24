@@ -132,7 +132,7 @@ public sealed record Look(
         if (Schemes.FirstOrDefault(s => s.Name == scheme) is { } s)
             return From(new(s.Background), new(s.Text), new(s.Accent), new(s.Danger), new(s.Success));
         if (Rgb.Parse(scheme) is { } onDark) return FromOne(onDark, dark: true);
-        if (scheme.StartsWith("light ") && Rgb.Parse(scheme[6..].Trim()) is { } onLight) return FromOne(onLight, dark: false);
+        if (scheme.StartsWith("light ") && Rgb.Parse(scheme[6..].TrimStart(' ')) is { } onLight) return FromOne(onLight, dark: false);
         return null;
     }
 
