@@ -107,7 +107,7 @@ with `export PASSVAULT_LICENCE_KEY=$(dotnet run throwaway.cs)`.
 dotnet test
 ```
 
-About 390 tests. Most of the time goes on Argon2 and the TPM doing real work on purpose.
+More than 400 tests. Most of the time goes on Argon2 and the TPM doing real work on purpose.
 
 `DeviceSecretTests` use this PC's real TPM and never give it a wrong PIN: the chip counts every
 wrong one, the count is shared with Windows Hello, and at 32 both lock for hours. Test refusals
@@ -644,7 +644,7 @@ src/PassVault.Core/       all the logic, no screens - shared by Windows and Linu
 src/PassVault.App/        the Windows window app (WPF) - Threeward.exe
 src/PassVault.Cli/        the terminal app, Windows and Linux - threeward (full screen: Tui.cs)
 src/PassVault.Linux/      the Linux window app (Avalonia, Wayland first) - threeward-gui
-src/PassVault.Tests/      about 390 tests
+src/PassVault.Tests/      more than 400 tests
 src/PassVault.Sync/       the LAN reachability probe (step 7, unfinished)
 
 ios/                      the iPhone app - built on GitHub's Macs
