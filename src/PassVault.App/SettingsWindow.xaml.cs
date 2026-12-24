@@ -185,7 +185,7 @@ public partial class SettingsWindow : Window
 
         var group = (Panel)to.Parent;
         if (e.OldFocus is RadioButton from && from.Parent == group) to.IsChecked = true;
-        else Picked(group).Focus();
+        else if (Keyboard.IsKeyDown(Key.Tab)) Picked(group).Focus();   // a screen reader comes to the choice that it is about to pick
     }
 
     // ---- saving ----
