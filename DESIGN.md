@@ -613,7 +613,8 @@ pictures on the screen.
   read through its settings portal (`reduced-motion`, and GNOME's older `enable-animations`). The portal may
   have to be started first, so it is asked in the background and nothing waits for the answer. Both apps
   have one place that knows it, `App.Still` and `Program.Still`. A drawing is then its first picture, and
-  the vault opens without the second that `open` takes.
+  the vault opens without the second that `open` takes. The Windows app shows the last picture of `open`
+  for as long as its vault window needs to come.
 
 ### Linux protections: `LinuxProtection`
 

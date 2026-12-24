@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SignPath artifact configuration "app": signs Threeward.exe in the published app (.github/workflows/build.yml,
-     "Sign Threeward.exe"). The WPF files beside it are Microsoft's: their own signature is checked, never replaced.
+     "Sign Threeward.exe"). The files of WPF and of Skia beside it are signed by those who made them: that signature is
+     checked, never replaced.
      Paste this into SignPath under the project's artifact configurations, with the slug "app". -->
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
   <parameters>
@@ -12,6 +13,7 @@
     </pe-file>
     <pe-file-set>
       <include path="D3DCompiler_47_cor3.dll" min-matches="0" />
+      <include path="libSkiaSharp.dll" min-matches="0" />
       <include path="PenImc_cor3.dll" min-matches="0" />
       <include path="PresentationNative_cor3.dll" min-matches="0" />
       <include path="vcruntime140_cor3.dll" min-matches="0" />

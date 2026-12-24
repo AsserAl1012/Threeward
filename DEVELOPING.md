@@ -398,8 +398,9 @@ dotnet publish src/PassVault.App/PassVault.App.csproj -c Release -r win-x64 --se
 ```
 
 Self-contained means .NET is inside the app, so there is no runtime for the user to install
-and nothing to agree to. Single-file with compression takes it from 136MB across 255 files to
-62MB across 6. The leftover DLLs are WPF's native ones, which cannot go in the bundle.
+and nothing to agree to. Single-file with compression takes it from 151MB across 253 files to
+78MB across 9. The leftover DLLs are native ones, WPF's and Skia's (it plays the unlock drawings), which
+cannot go in the bundle. The two text files are the licence and [NOTICES.txt](NOTICES.txt).
 
 **2. Compile the installer:**
 
@@ -407,7 +408,7 @@ and nothing to agree to. Single-file with compression takes it from 136MB across
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\PassVault.iss
 ```
 
-Out comes `dist/Threeward-1.2.2-setup.exe`, about 55MB. It installs for the current user only,
+Out comes `dist/Threeward-1.2.2-setup.exe`, about 59MB. It installs for the current user only,
 so there is no administrator prompt.
 
 > Inno Setup installs per-user via winget, so it is under `%LOCALAPPDATA%\Programs`, not
