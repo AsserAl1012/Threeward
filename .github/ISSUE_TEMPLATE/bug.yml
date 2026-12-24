@@ -24,7 +24,7 @@ body:
     attributes:
       label: Which version of Threeward?
       description: 'Windows: press the button in the top bar that says "Free version" (or your name). The version is on the right of the band at the top. If you cannot open your vault, look in Windows Settings, under Apps, Installed apps. Linux: type threeward help in a terminal. The version is on the first line.'
-      placeholder: 1.2.2
+      placeholder: 1.3.0
     validations:
       required: true
   - type: input

@@ -21,34 +21,19 @@ everyone. I read everything, but I cannot promise a personal reply.
 
 ## Known problems
 
-These are in version 1.2.2, the newest you can download. *Fixed in 1.3.0* means the next version puts
-it right. That one is not out yet.
+**Do you still have version 1.2.2 or an older one?** [Get the new one](https://github.com/AsserAl1012/Threeward/releases/latest)
+on each of your PCs. It goes over the old one and keeps everything. In the old ones, two things can cost you
+passwords:
 
-- **Linux: a stick pulled out right after you save may not have that save yet.** Linux writes to a stick
-  a little later, up to half a minute. So before you pull it out, eject it in your file manager, and wait
-  until that is done. On Windows this can only happen with a drive that is set to **Better
-  performance**, and Windows sets sticks to **Quick removal**.
-  [What to do if it has happened](#my-last-change-is-not-on-the-stick). *Fixed in 1.3.0*: Threeward waits
-  until a save is on the stick.
-- **With two PCs, replacing a lost stick can cost you your newest passwords.** Do it on the PC you used
-  last. On another PC, the new stick is made from an older copy. And when you then set up the PC you
-  used last with the new stick, Threeward writes over the newer copy there.
-  [What to do if that has happened](#passwords-are-missing-after-i-replaced-my-stick).
-  *Fixed in 1.3.0*: the newer copy is put aside first.
-- **"Stick lost, stolen or broken?" can offer the wrong vault**, if the stick that is plugged in holds
-  another vault than the copy on this PC. To get the one on the stick, press **Use a backup file
-  instead** and pick `vault.pv` in the folder `PassVault` on the stick. *Fixed in 1.3.0.*
-- **"Careful: this backup is older" can be a false alarm.** Threeward says it even when the file and the
-  copy on this PC are two different vaults. If you know it is the right file, go on. *Fixed in 1.3.0.*
-- **Wrong 12 words are noticed too late** when you replace a stick: only at the end, after you chose the
-  stick and the PIN. Nothing has changed then. On Windows there is no way back to the words, so close
-  the window and start again. *Fixed in 1.3.0.*
-- **"The old stick is a dead key" promises too much.** It still holds an old copy of your vault.
-  [I lost my stick](#i-lost-my-stick-or-it-broke) says what to do if it was stolen. *Fixed in 1.3.0.*
-- **Windows: three small things can hardly be seen.** The label that appears when you point at an
-  icon, the key names in the right-click menu (like Ctrl+C), and the dotted line that shows which
-  button the keyboard is on. Everything still works. The icons are: two sheets of paper to copy, a
-  round arrow to make a strong password, an eye to show or hide it. *Fixed in 1.3.0.*
+- **A stick pulled out right after you save may not have that save yet.** On Linux it can take half a minute.
+  On Windows it only happens with a drive that is set to **Better performance**, and Windows sets sticks to
+  **Quick removal**. [What to do if it has happened](#my-last-change-is-not-on-the-stick)
+- **With two PCs, replacing a lost stick can cost you your newest passwords.** The new stick is made from an
+  older copy, and then the newer copy on the other PC is written over.
+  [What to do if that has happened](#passwords-are-missing-after-i-replaced-my-stick)
+
+These are in version 1.3.0, the newest:
+
 - **There is no button to change your PIN.** You can still get a new one:
   [I forgot my PIN](#i-forgot-my-pin) says how.
 - **Linux, on Wayland: a copied password stays on the clipboard** if wl-clipboard is not installed.
