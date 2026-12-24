@@ -209,8 +209,6 @@ code, kbd { font-family: var(--mono); font-size: .88em; background: var(--raised
                     border: solid var(--good); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .price { font: 600 34px var(--display); color: var(--text); margin: 4px 0 2px; }
 .price small { font: 400 16px var(--ui); color: var(--muted); }
-.soon { display: inline-block; margin-top: 16px; font-size: 14px; color: var(--brass); border: 1px solid rgba(216, 162, 73, .4);
-        border-radius: 3px; padding: 2px 9px; }
 
 /* ---- getting started ---- */
 

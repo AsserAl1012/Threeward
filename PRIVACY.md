@@ -69,7 +69,8 @@ it. Threeward itself still connects to nothing. On Linux it shows you the addres
 If you do buy one (£5 or more, once), two companies have a part in it:
 
 - **[Polar](https://polar.sh) is the shop**, and legally the seller. It takes the card payment and the
-  tax, and gives you a key. Its own privacy policy is shown when you pay. I never see your card details.
+  tax, and gives you a key. It has [its own privacy policy](https://polar.sh/legal/privacy-policy). I
+  never see your card details.
 - **[Cloudflare](https://www.cloudflare.com) runs my licence page.** There you paste the key and type the
   name the app should show. Any name you like will do. The page asks Polar if the key is real, makes your
   licence, and keeps neither the key nor the name. Like every company that runs websites, Cloudflare sees
@@ -83,8 +84,8 @@ Your licence is checked on your own PC, offline. Threeward never tells anyone it
 or whether it is licensed.
 
 Under UK data protection law you can ask me what I hold about you, and ask me to delete it
-(except the sale record tax rules make me keep). The licence is not on sale yet. Before it is, this
-page will say how to ask me that in private.
+(except the sale record tax rules make me keep). To ask in private, or to get your money back, write to
+<asseraldardiri657@gmail.com>.
 
 ---
 
