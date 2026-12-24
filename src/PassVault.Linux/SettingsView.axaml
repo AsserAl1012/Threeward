@@ -53,22 +53,28 @@
                     <TextBlock Classes="Heading" Text="Colours" />
                     <UniformGrid x:Name="Cards" ColumnSpacing="4" RowSpacing="4" KeyboardNavigation.TabNavigation="Once" />
                     <DockPanel Margin="0,6,0,0" TextElement.Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}">
+                        <Button DockPanel.Dock="Right" Margin="12,0,0,0" Click="OnShuffle" AutomationProperties.Name="Shuffle: colours nobody chose, comes with the licence">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="Shuffle" />
+                                <PathIcon Data="{StaticResource Cup}" Width="{DynamicResource Size12}" Height="{DynamicResource Size12}" />
+                            </StackPanel>
+                        </Button>
                         <PathIcon DockPanel.Dock="Left" Data="{StaticResource Cup}" Width="{DynamicResource Size12}" Height="{DynamicResource Size12}" Margin="0,0,6,0" />
-                        <TextBlock Text="comes with the licence. Try it here first." TextWrapping="Wrap" />
+                        <TextBlock Text="comes with the licence. Try it here first." TextWrapping="Wrap" VerticalAlignment="Center" />
                     </DockPanel>
 
                     <StackPanel x:Name="OwnLines">
                         <WrapPanel Classes="Line">
-                            <TextBlock Text="Your own colour" />
+                            <TextBlock Text="Your own colours" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBox x:Name="OwnBox" AutomationProperties.Name="Your own colour, written like #2FA37C" TextChanging="OnOwnTyped" />
+                                <TextBox x:Name="OwnBox" AutomationProperties.Name="Your own colours: one written like #2FA37C, or a code from Shuffle" TextChanging="OnOwnTyped" />
                                 <WrapPanel x:Name="OwnShade" Classes="Switch" />
                             </StackPanel>
                         </WrapPanel>
                         <!-- The slider without its own line, over the rainbow. The margin is half of the button that slides. -->
                         <Panel Margin="0,4,0,0">
                             <Border x:Name="Rainbow" Height="10" CornerRadius="5" Margin="11,0" />
-                            <Slider x:Name="Hue" AutomationProperties.Name="Your own colour: its place on the rainbow" Maximum="359" SmallChange="1" LargeChange="15" ValueChanged="OnHueMoved" />
+                            <Slider x:Name="Hue" AutomationProperties.Name="Your own colours: the place on the rainbow" Maximum="359" SmallChange="1" LargeChange="15" ValueChanged="OnHueMoved" />
                         </Panel>
                     </StackPanel>
                     <WrapPanel x:Name="ThemeLine" Classes="Line">

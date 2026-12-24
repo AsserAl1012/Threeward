@@ -555,7 +555,8 @@ a screen for that. Open your vault and press the **gear** at the top right, betw
 | On the screen | What you can pick |
 |---|---|
 | **Colours** | A card for each look, painted in its own colours. The one that is on has a ring round it. A small coffee cup marks the ones that come with [the licence](#the-licence). See [Colours](#colours) |
-| **Your own colour** | Only there once you pick the card **your own**: drag along the rainbow, or type a colour like `#2FA37C`, and choose a **Dark** or a **Light** window |
+| **Shuffle** | Colours nobody chose. Every press makes another look, and puts its code in the box for your own colours. See [Colours](#colours) |
+| **Your own colours** | Only there once you pick the card **your own**, or press **Shuffle**: drag along the rainbow, or type a colour like `#2FA37C` or a code from Shuffle, and choose a **Dark** or a **Light** window |
 | **Window** | Linux only, while **default** is picked: **As the desktop**, **Dark** or **Light** |
 | **List of credentials** | On the **Left** or on the **Right** |
 | **Status bar** | Windows only: the band that says *Vault open* and counts down to locking, at the **Bottom** or at the **Top**. In the Linux window app it is always at the top |
@@ -638,7 +639,7 @@ theme = "dark"
 | `pin.min_length` | `4` | 4 to 12 | The shortest PIN set-up accepts |
 | `sticks.extra_places` | `[]` | a list of folders | Folders to treat as a stick too, for example `["/mnt/usb"]` |
 | `chip.use` | `"auto"` | `"auto"`, `"off"` | `"auto"`: this PC's TPM chip checks your PIN when there is one. `"off"`: never use it — your secret is then only as safe as your files |
-| `look.scheme` | `"default"` | a name, or a colour of your own | The colours of the window apps, on Windows and on Linux — see [Colours](#colours) |
+| `look.scheme` | `"default"` | a name, or colours of your own | The colours of the window apps, on Windows and on Linux — see [Colours](#colours) |
 | `look.theme` | `"system"` | `"system"`, `"dark"`, `"light"` | Linux only, while `look.scheme` is `"default"`: a dark or a light window. `"system"` follows your desktop |
 | `look.font_size` | `13` | 9 to 32 | Text size in the window apps, on Windows and on Linux |
 | `look.backend` | `"auto"` | `"auto"`, `"wayland"`, `"x11"` | Linux only: how the window app draws its window — see below |
@@ -667,7 +668,7 @@ file, it is `look.scheme`.
 | `"sand"` | with a licence | Light. Desert sand, with burnt orange |
 | `"ember"` | with a licence | Warm black, with orange |
 | `"mono"` | with a licence | Only greys — except red for danger and green for all is well |
-| a colour of your own | with a licence | See below |
+| colours of your own | with a licence | Made from one colour, or by **Shuffle** — see below |
 
 So for paper, the file needs only this:
 
@@ -676,7 +677,7 @@ So for paper, the file needs only this:
 scheme = "paper"
 ```
 
-**Eight of the schemes, and a colour of your own, come with a [licence](#the-licence).** Ask for one
+**Eight of the schemes, and colours of your own, come with a [licence](#the-licence).** Ask for one
 of those in the file without a licence, and Threeward keeps its normal colours and says so on its
 first screen. Nothing else is different.
 
@@ -696,6 +697,19 @@ scheme = "light #C2456B"
 ```
 
 The first is a dark window made from a green, the second a light one made from a rose red.
+
+**Or let Threeward shuffle the colours.** The button **Shuffle** is under the cards. Every press puts a new
+code in the box, like `K7Q2-9XWM`, and the preview shows its colours. Press until you like what you see,
+choose a **Dark** or a **Light** window, and press **Save**.
+
+The code is all there is to such a look. Write it down, and you can have the look back whenever you like.
+Give it to a friend with a licence, and theirs gets the same colours, on Windows and on Linux. It is only
+chance: it says nothing about you or your vault. In the file it goes where a colour goes:
+
+```toml
+[look]
+scheme = "light K7Q2-9XWM"
+```
 
 Good to know:
 
@@ -1022,7 +1036,7 @@ costs money.
 **A licence is one payment of £5, including VAT** — about the price of a coffee — or more if you like. Not a subscription, and not on sale yet. It buys the paid features:
 
 - your name in the app, because you own it
-- eight more [colour schemes](#colours), and one made from any colour you like
+- eight more [colour schemes](#colours), and your own: made from any colour you like, or shuffled
 - unlock animations and more ways to make the app yours — each as it is built
 - auto-type, more than one vault, the browser extension and sync — each as it is built
 

@@ -51,10 +51,10 @@ public partial class SettingsWindow : Window
         // What the app looks like now. A scheme that waits for a licence is not that: the app has its normal colours. Once
         // there is a licence it is lit all the same, or Save would write "default" over it.
         var scheme = App.Settings.Scheme;
-        var own = Rgb.Parse(scheme.Split(' ')[^1]);
+        var own = Look.Own(scheme.Split(' ')[^1]);
         Put(App.Scheme is null && !Allowed(scheme) ? "default" : own is null ? scheme : Own, App.Settings);
         (scheme.StartsWith("light ") ? OwnLight : OwnDark).IsChecked = true;
-        OwnBox.Text = $"{own ?? new Rgb(0x2FA37C)}";
+        OwnBox.Text = own ?? "#2FA37C";
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -72,14 +72,11 @@ public partial class SettingsWindow : Window
     private string Band => BandTop.IsChecked == true ? "top" : "bottom";
     private string Rows => RowsCompact.IsChecked == true ? "compact" : "roomy";
 
-    /// <summary>The colour in the box - or null, for anything else that is in there.</summary>
-    private Rgb? OwnColour => Rgb.Parse($"#{OwnBox.Text.Trim().TrimStart('#')}");
-
-    // Both for look.scheme.
-    private string? OwnScheme => OwnColour is not { } colour ? null : OwnLight.IsChecked == true ? $"light {colour}" : $"{colour}";
+    // Both for look.scheme. Your own is null while what is in the box is neither a colour nor a code.
+    private string? OwnScheme => Look.Own(OwnBox.Text) is not { } own ? null : OwnLight.IsChecked == true ? $"light {own}" : own;
     private string? Scheme => PickedCard == Own ? OwnScheme : PickedCard;
 
-    /// <summary>Everything on the screen but your own colour, which stays in its box.</summary>
+    /// <summary>Everything on the screen but your own colours, which stay in their box.</summary>
     private void Put(string card, Settings settings)
     {
         _size = settings.FontSize;
@@ -119,7 +116,7 @@ public partial class SettingsWindow : Window
     private void OnSmaller(object sender, RoutedEventArgs e) { _size = Math.Max(9, _size - 1); Try(); }
     private void OnBigger(object sender, RoutedEventArgs e) { _size = Math.Min(32, _size + 1); Try(); }
 
-    // ---- your own colour ----
+    // ---- your own colours ----
 
     private static Rgb OnRainbow(double hue) => Rgb.FromHsl(hue, 0.55, 0.41);
 
@@ -130,10 +127,17 @@ public partial class SettingsWindow : Window
         Hue.UpdateLayout();   // the thumb works out from where it is itself how far the mouse has gone: it has to be there before the next move
     }
 
+    /// <summary>Colours nobody chose. The code in the box is all there is to them: it gives the same look on every PC.</summary>
+    private void OnShuffle(object sender, RoutedEventArgs e)
+    {
+        OwnBox.Text = Look.Shuffle();
+        ((RadioButton)Cards.Children[^1]).IsChecked = true;
+    }
+
     private void OnOwnTyped(object sender, TextChangedEventArgs e)
     {
         _following = true;
-        if (OwnColour?.Hue is { } hue) Hue.Value = hue;   // a grey is nowhere on the rainbow
+        if (Look.Own(OwnBox.Text) is { } own && (Rgb.Parse(own) ?? Look.For(own)!.Accent).Hue is { } hue) Hue.Value = hue;   // a grey is nowhere on the rainbow
         _following = false;
         Try();
     }
@@ -176,14 +180,14 @@ public partial class SettingsWindow : Window
     {
         if (Scheme is not { } scheme)
         {
-            Say("Nothing was saved: that is not a colour. Write it like #2FA37C.");
+            Say("Nothing was saved: that is not a colour, nor a code from Shuffle. Write a colour like #2FA37C.");
             OwnBox.Focus();
             return;
         }
 
         if (!Allowed(scheme))
         {
-            var name = PickedCard == Own ? "your own colour" : $"\"{PickedCard}\"";
+            var name = PickedCard == Own ? "a look of your own" : $"\"{PickedCard}\"";
             var licence = new LicenceWindow { Owner = this };
             licence.Say($"Nothing is saved yet: {name} comes with the licence. Paste one here, or close this to pick another look.", error: false);
             ((MainWindow)Owner).ShowOver(licence);

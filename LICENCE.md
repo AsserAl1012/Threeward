@@ -106,7 +106,7 @@ count down at you, and never make itself worse to push you into paying.
 of a coffee - or more if you like. Not a subscription. It buys the paid features:
 
 - Your name in the app, because you own it
-- Eight more colour schemes, and one made from any colour you like
+- Eight more colour schemes, and your own: made from any colour you like, or shuffled
 - Unlock animations and more ways to make the app yours, when they exist
 - Auto-type, when it exists - one key types your login into any window
 - More than one vault, so work and personal stay apart, when it exists

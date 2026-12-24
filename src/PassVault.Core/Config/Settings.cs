@@ -126,7 +126,7 @@ public sealed class Settings
 
     /// <summary>
     /// The colours both window apps start with; null means each app's own. The default and the free schemes are
-    /// for everybody. The other schemes, and one made from a colour you like, come with a licence. Without one
+    /// for everybody. The other schemes, and colours of your own, come with a licence. Without one
     /// the app keeps its normal colours and says so once, beside whatever else is wrong in the file.
     /// </summary>
     /// <param name="folder">This PC's folder, where the licence is.</param>
@@ -169,14 +169,14 @@ public sealed class Settings
         return fallback;
     }
 
-    /// <param name="orColour">A colour of your own counts too - as Look.For reads it.</param>
+    /// <param name="orColour">Colours of your own count too - as Look.For reads them.</param>
     private string Choice(Dictionary<string, (string Raw, string Where)> values, string key, string fallback, string[] allowed, bool orColour = false)
     {
         if (!values.Remove(key, out var v)) return fallback;
         // Quoted as TOML has it, or bare: on a command line nobody types --set look.theme='"dark"'.
         if ((Text(v.Raw) ?? v.Raw.Trim()) is var s && (allowed.Contains(s) || (orColour && Look.For(s) is not null))) return s;
         // The quotes matter in the file: without them a # starts a comment, and the colour is gone.
-        var colour = orColour ? ", or a colour of your own, in quotes: \"#2FA37C\" or \"light #2FA37C\"" : "";
+        var colour = orColour ? ", or colours of your own, in quotes: \"#2FA37C\" or a code from Shuffle, and for a light window \"light #2FA37C\"" : "";
         Problems.Add($"{v.Where}: {key} should be one of {string.Join(", ", allowed.Select(a => $"\"{a}\""))}{colour}. Using \"{fallback}\".");
         return fallback;
     }
@@ -374,8 +374,8 @@ public sealed class Settings
         [look]
         scheme = "default"            # the colours of the window apps: "default", "paper" or "contrast". With a
                                       # licence also "midnight", "forest", "rose", "ocean", "lavender", "sand",
-                                      # "ember" or "mono" - or made from one colour you like: "#2FA37C", or
-                                      # "light #2FA37C" for a light window
+                                      # "ember" or "mono" - or colours of your own: "#2FA37C", or a code from
+                                      # Shuffle like "K7Q2-9XWM". For a light window "light #2FA37C"
         theme = "system"              # the Linux window app, while scheme is "default": "system", "dark" or "light"
         font_size = 13                # 9 to 32
         backend = "auto"              # the Linux window app: "auto" is Wayland, which keeps other programs from

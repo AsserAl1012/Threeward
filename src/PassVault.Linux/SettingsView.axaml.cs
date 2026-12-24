@@ -35,7 +35,7 @@ public partial class SettingsView : UserControl
         /// </summary>
         public static Draft Of(Settings s) => new(
             (s.ColoursWait && !VaultView.Allowed(s.Scheme)) || s.Scheme == "default" ? "default" : Look.Schemes.Any(x => x.Name == s.Scheme) ? s.Scheme : "own",
-            Rgb.Parse(s.Scheme.Split(' ')[^1])?.ToString() ?? "#2FA37C", s.Scheme.StartsWith("light "), s.Theme, s.ListSide, s.Rows, s.FontSize);
+            Look.Own(s.Scheme.Split(' ')[^1]) ?? "#2FA37C", s.Scheme.StartsWith("light "), s.Theme, s.ListSide, s.Rows, s.FontSize);
     }
 
     private Draft _draft = Draft.Of(Program.Settings);
@@ -64,8 +64,8 @@ public partial class SettingsView : UserControl
         foreach (var s in Look.Schemes) Add(Cards, "Colours", s.Name, d => d.Scheme == s.Name, d => d with { Scheme = s.Name }, Painted(s));
         Add(Cards, "Colours", "your own", d => d.Scheme == "own", d => d with { Scheme = "own" }, _own);
 
-        Add(OwnShade, "Your own colour, window", "Dark", d => !d.Light, d => d with { Light = false });
-        Add(OwnShade, "Your own colour, window", "Light", d => d.Light, d => d with { Light = true });
+        Add(OwnShade, "Your own colours, window", "Dark", d => !d.Light, d => d with { Light = false });
+        Add(OwnShade, "Your own colours, window", "Light", d => d.Light, d => d with { Light = true });
         foreach (var (text, theme) in new[] { ("As the desktop", "system"), ("Dark", "dark"), ("Light", "light") })
             Add(WindowShade, "Window", text, d => d.Theme == theme, d => d with { Theme = theme });
         foreach (var (text, side) in new[] { ("Left", "left"), ("Right", "right") })
@@ -107,9 +107,9 @@ public partial class SettingsView : UserControl
     }
 
     internal RadioButton PickedCard => _choices.First(c => c.Button.IsChecked == true).Button;   // the cards come first
-    internal string PickedName => _draft.Scheme == "own" ? "your own colour" : $"\"{_draft.Scheme}\"";
+    internal string PickedName => _draft.Scheme == "own" ? "a look of your own" : $"\"{_draft.Scheme}\"";
 
-    /// <summary>look.scheme, or null while what is in the box for your own colour is not one.</summary>
+    /// <summary>look.scheme, or null while what is in the box for your own colours is neither a colour nor a code.</summary>
     internal string? Scheme => _draft.Scheme == "own" && Typed is null ? null : _draft.InFile;
     internal (string Key, object Value)[] Values =>
     [
@@ -130,8 +130,9 @@ public partial class SettingsView : UserControl
         _draft = draft;
         _showing = true;
         foreach (var (button, isOn) in _choices) button.IsChecked = isOn(draft);
-        if (Typed?.ToString() != draft.Own) OwnBox.Text = draft.Own;
-        var own = Rgb.Parse(draft.Own)!.Value;
+        if (Typed != draft.Own || !OwnBox.IsFocused) OwnBox.Text = draft.Own;   // while you type it stays the way you write it
+        var mine = Look.For((draft.Light ? "light " : "") + draft.Own)!;
+        var own = Rgb.Parse(draft.Own) ?? mine.Accent;
         if (own.Hue is { } hue) Hue.Value = hue;   // a grey is nowhere on the rainbow
         _showing = false;
         Size.Text = $"{draft.Size}";
@@ -142,7 +143,6 @@ public partial class SettingsView : UserControl
         bool dark = draft.Theme == "dark" || draft.Theme == "system" && desktop.ThemeVariant == PlatformThemeVariant.Dark;
         var accent = desktop.AccentColor1;
         _default.Paint(new(dark ? 0x202020 : 0xF3F3F3), dark ? Rgb.White : new(0x1B1B1B), new(accent.R, accent.G, accent.B));
-        var mine = Look.For((draft.Light ? "light " : "") + draft.Own)!;
         _own.Paint(mine.Void, mine.TextPrimary, mine.Accent);
         foreach (var part in new[] { "", "PointerOver", "Pressed" }) Hue.Resources["SliderThumbBackground" + part] = Paint(own);
 
@@ -177,9 +177,11 @@ public partial class SettingsView : UserControl
 
     // ---- from the screen to what is being tried ----
 
-    private Rgb? Typed => Rgb.Parse("#" + (OwnBox.Text ?? "").Trim().TrimStart('#'));
+    private string? Typed => Look.Own(OwnBox.Text ?? "");
 
-    private void OnOwnTyped(object? sender, TextChangingEventArgs e) { if (!_showing && Typed is { } own) Show(_draft with { Own = own.ToString() }); }
+    private void OnOwnTyped(object? sender, TextChangingEventArgs e) { if (!_showing && Typed is { } own) Show(_draft with { Own = own }); }
+    /// <summary>Colours nobody chose. The code in the box is all there is to them: it gives the same look on every PC.</summary>
+    private void OnShuffle(object? sender, RoutedEventArgs e) => Show(_draft with { Scheme = "own", Own = Look.Shuffle() });
     private void OnHueMoved(object? sender, RangeBaseValueChangedEventArgs e) { if (!_showing) Show(_draft with { Own = FromHue(Hue.Value).ToString() }); }
     private void OnSmaller(object? sender, RoutedEventArgs e) => Resize(-1);
     private void OnBigger(object? sender, RoutedEventArgs e) => Resize(+1);

@@ -107,6 +107,10 @@ look takes from Void towards its text. Four things do not follow the default loo
   round the colour wheel, away from it: a red Save beside a red Delete is asking for the wrong click.
   Success moves 35 degrees and danger 30. Five more, and danger would be nearly the brass of the
   default look.
+- **A code from Shuffle** (`"K7Q2-9XWM"`) picks one place on the colour wheel for the window and another
+  for the accent, and how strong each is. Danger and success step aside for it in the same way. A code has
+  to give the same colours in every version, because people keep the look they have and give its code to
+  others: a test holds three of them fixed.
 
 **It can be read because the code sees to it, not because somebody looked.** These hold on Void,
 Surface, Raised, Hover, Active and all four washes of the band:
@@ -120,14 +124,14 @@ Surface, Raised, Hover, Active and all four washes of the band:
 | Disabled text — dimmer on purpose, but still there | 2.5:1, in `contrast` 4.5:1 |
 
 A colour that falls short is made lighter or darker until it passes, and no further.
-`LookTests` checks this for every scheme, for 2,640 colours somebody could type, and for the default
-look too. It also checks that a row and a button change under the mouse, and again when picked or
+`LookTests` checks this for every scheme, for 2,640 colours somebody could type, for 3,000 codes from
+Shuffle, dark and light, and for the default look too. It also checks that a row and a button change under the mouse, and again when picked or
 pressed.
 
 **To add a scheme**, add its line to `Look.Schemes` and its name to `Settings.Template` and the
 manual, run the tests, and then look at it — the tests say it can be read, not that it is beautiful.
 `true` in its line makes it free for everybody, as `paper` and `contrast` are. `false` means it comes
-with a licence, as a colour of the user's own does. "Eight more colour schemes" then becomes nine: a
+with a licence, as colours of the user's own do. "Eight more colour schemes" then becomes nine: a
 test points at `LicenceText.Adds`, and LICENCE.md, the manual and the website say it too. The settings
 screens make a card for it by themselves. But there are twelve cards now, four in a row: one more is
 one more row, and the Windows settings window, which cannot scroll, has to be made higher for it.
@@ -159,9 +163,12 @@ why.
 - **Every card is painted in the colours of its scheme.** Only the ring round it belongs to the look the
   app has now: the accent round the one that is on, grey under the mouse. A small coffee cup marks the
   ones that come with the licence. It is a `Glyph`, and the name for a screen reader says it in words.
-- **Your own colour** is a box and a rainbow, and each follows the other. Every place on the rainbow has
+- **Your own colours** are a box and a rainbow, and each follows the other. Every place on the rainbow has
   the same strength and lightness, those of `#2FA37C`, which reads well on dark and on light. For any
   other colour there is the box.
+- **Shuffle** writes a code in that box and picks the card **your own**. Dark or light stays as it was: that
+  is a choice, the rest is chance. The button is there whatever card is picked, so nobody has to find
+  **your own** first.
 - **The preview is a drawing of the vault window, not the window itself** (`LookPreview.xaml`), with
   brushes of its own. The rest of the screen keeps the look the app has, so Save and Cancel can be found
   whatever is being tried. **Whoever changes the vault window changes the drawing too.**

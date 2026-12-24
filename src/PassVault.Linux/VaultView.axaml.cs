@@ -169,7 +169,7 @@ public partial class VaultView : UserControl
     {
         if (SettingsPane.Scheme is not { } scheme)
         {
-            Say("Nothing was saved: that is not a colour. Write it like #2FA37C.");
+            Say("Nothing was saved: that is not a colour, nor a code from Shuffle. Write a colour like #2FA37C.");
             SettingsPane.OwnBox.Focus();
             return;
         }

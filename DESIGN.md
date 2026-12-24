@@ -518,7 +518,7 @@ are fixed. What is wrong in the file is said on the first screen of both window 
 | `pin.min_length` | 4 | 4 to 12 | The shortest PIN set-up accepts — it can only ask for longer |
 | `sticks.extra_places` | `[]` | list of folders | Folders to treat as a stick too, e.g. `["/mnt/usb"]` |
 | `chip.use` | `"auto"` | `"auto"`, `"off"` | `"off"` never uses the chip — weaker |
-| `look.scheme` | `"default"` | `"default"`, a scheme's name, `"#RRGGBB"`, `"light #RRGGBB"` | The colours of both window apps. The names and the colours are in `src/PassVault.Core/Config/Look.cs`. `"default"`, `"paper"` and `"contrast"` are for everybody; the rest need a licence, and without one the app keeps its normal colours and says so |
+| `look.scheme` | `"default"` | `"default"`, a scheme's name, `"#RRGGBB"`, a code from Shuffle like `"K7Q2-9XWM"`, or either of those after `light ` | The colours of both window apps. The names and the colours are in `src/PassVault.Core/Config/Look.cs`. `"default"`, `"paper"` and `"contrast"` are for everybody; the rest need a licence, and without one the app keeps its normal colours and says so |
 | `look.theme` | `"system"` | `"system"`, `"dark"`, `"light"` | The Linux window app, while `look.scheme` is `"default"` |
 | `look.font_size` | 13 | 9 to 32 | Text size. Both window apps |
 | `look.backend` | `"auto"` | `"auto"`, `"wayland"`, `"x11"` | The Linux window app — see below |

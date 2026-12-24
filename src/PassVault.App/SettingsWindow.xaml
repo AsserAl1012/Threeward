@@ -126,25 +126,31 @@
         <StackPanel ToggleButton.Checked="OnPicked">
             <TextBlock Text="Colours" FontWeight="SemiBold" Margin="0,0,0,5"/>
             <UniformGrid x:Name="Cards" Columns="4" Margin="-5,0"/>
-            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+            <DockPanel Margin="0,4,0,0">
+                <Button DockPanel.Dock="Right" Padding="12,5" Click="OnShuffle" AutomationProperties.Name="Shuffle: colours nobody chose, comes with the licence">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Shuffle"/>
+                        <TextBlock Style="{StaticResource Glyph}" Text="&#xEC32;" VerticalAlignment="Center" Margin="7,0,0,0"/>
+                    </StackPanel>
+                </Button>
                 <TextBlock Style="{StaticResource Glyph}" Text="&#xEC32;" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                <TextBlock Style="{StaticResource Sub}" FontSize="12" Text="comes with the licence. Try it here first."/>
-            </StackPanel>
+                <TextBlock Style="{StaticResource Sub}" FontSize="12" VerticalAlignment="Center" Text="comes with the licence. Try it here first."/>
+            </DockPanel>
 
             <StackPanel x:Name="OwnPart" Margin="0,12,0,0">
                 <DockPanel Style="{StaticResource Line}">
-                    <TextBlock Text="Your own colour" VerticalAlignment="Center"/>
+                    <TextBlock Text="Your own colours" VerticalAlignment="Center"/>
                     <StackPanel Style="{StaticResource Side}">
-                        <TextBox x:Name="OwnBox" Width="92" Margin="0,0,10,0" Padding="6,2" VerticalContentAlignment="Center" FontFamily="{StaticResource MonoFont}"
-                                 AutomationProperties.Name="Your own colour, written like #2FA37C" TextChanged="OnOwnTyped"/>
+                        <TextBox x:Name="OwnBox" Width="108" Margin="0,0,10,0" Padding="6,2" VerticalContentAlignment="Center" FontFamily="{StaticResource MonoFont}"
+                                 AutomationProperties.Name="Your own colours: one written like #2FA37C, or a code from Shuffle" TextChanged="OnOwnTyped"/>
                         <UniformGrid Rows="1">
-                            <RadioButton x:Name="OwnDark" Content="Dark" AutomationProperties.Name="Your own colour: dark window"/>
-                            <RadioButton x:Name="OwnLight" Content="Light" Grid.Column="1" AutomationProperties.Name="Your own colour: light window"/>
+                            <RadioButton x:Name="OwnDark" Content="Dark" AutomationProperties.Name="Your own colours: dark window"/>
+                            <RadioButton x:Name="OwnLight" Content="Light" Grid.Column="1" AutomationProperties.Name="Your own colours: light window"/>
                         </UniformGrid>
                     </StackPanel>
                 </DockPanel>
                 <Slider x:Name="Hue" Maximum="359" SmallChange="1" LargeChange="15" Cursor="Hand"
-                        AutomationProperties.Name="Your own colour: its place on the rainbow" FocusVisualStyle="{StaticResource FocusRing}"
+                        AutomationProperties.Name="Your own colours: the place on the rainbow" FocusVisualStyle="{StaticResource FocusRing}"
                         PreviewMouseLeftButtonDown="OnRainbowPressed" ValueChanged="OnHueMoved">
                     <Slider.Template>
                         <ControlTemplate TargetType="Slider">

@@ -149,7 +149,7 @@ public static class LicenceText
     public const string Free = "As many credentials as you like · the full strength of the encryption · your 12-word recovery phrase · "
                                + "backups · re-keying after a theft · importing from other password managers · getting your data back out";
 
-    public const string Adds = "Your name in the app · eight more colour schemes, and one made from any colour you like · "
+    public const string Adds = "Your name in the app · eight more colour schemes, and your own: from any colour you like, or shuffled · "
                                + "and, as they are built: unlock animations and more ways to make it yours, auto-type, "
                                + "more than one vault, the browser extension and sync";
 
