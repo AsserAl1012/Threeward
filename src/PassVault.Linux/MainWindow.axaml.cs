@@ -23,6 +23,14 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, (_, _) => Touched(), RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
+    /// <summary>The settings have been read again: this window shows them at once, with the vault still open.</summary>
+    internal void ShowSettings()
+    {
+        ((App)Avalonia.Application.Current!).Paint();
+        FontSize = Program.Settings.FontSize;
+        _vault?.Arrange();
+    }
+
     private static void Touched()
     {
         GuiClipboard.Touched = true;
