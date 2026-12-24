@@ -549,7 +549,11 @@ public partial class UnlockWindow : Window
 
     private void OpenVault(byte[] masterKey, VaultHeader header, List<Entry> entries)
     {
-        var main = new MainWindow(_stick!.Root, masterKey, header, entries) { StartupNotice = _noticeForVault };
+        // Looked at once more, after the second that a drawing takes. The vault came up without its stick, and stayed until it
+        // looked for it itself, a second later.
+        if (!VaultStorage.IsSetUp(_stick!.Root)) throw new UnlockException("Your stick was taken out.");
+
+        var main = new MainWindow(_stick.Root, masterKey, header, entries) { StartupNotice = _noticeForVault };
 
         _watchStick.Stop();
         Application.Current.MainWindow = main;

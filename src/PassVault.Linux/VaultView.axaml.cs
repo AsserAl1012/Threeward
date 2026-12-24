@@ -727,8 +727,8 @@ public partial class VaultView : UserControl
 
     private void OnLock(object? sender, RoutedEventArgs e) => Lock("Locked.");
 
-    /// <summary>Every second: the countdown, and the reasons to lock - idle time, the stick, the screen.</summary>
-    private void Watch()
+    /// <summary>As the vault opens and then every second: the countdown, and the reasons to lock - idle time, the stick, the screen.</summary>
+    internal void Watch()
     {
         // Behind the "has to close" box a lock would save what is being edited, from a state nobody
         // understands - see App.OnUnhandled.
