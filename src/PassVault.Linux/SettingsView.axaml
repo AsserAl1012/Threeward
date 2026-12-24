@@ -93,15 +93,30 @@
                             <RepeatButton Content="+" AutomationProperties.Name="Text size: bigger" Click="OnBigger" Margin="0" />
                         </StackPanel>
                     </WrapPanel>
+                    <WrapPanel Classes="Line">
+                        <TextBlock Text="Movement" />
+                        <WrapPanel x:Name="Movement" Classes="Switch" />
+                    </WrapPanel>
                 </StackPanel>
 
                 <StackPanel x:Name="PreviewHalf">
                     <TextBlock Classes="Heading" Text="Preview" />
-                    <!-- A small vault window in the look being tried. The theme in it is its own, so nothing outside it changes. -->
-                    <local:Preview x:Name="Preview" AutomationProperties.Name="A preview of the vault window" IsHitTestVisible="False">
+                    <!-- A small vault window in the look being tried, or the moment it opens. The theme in it is its own, so nothing outside it changes. -->
+                    <local:Preview x:Name="Preview" AutomationProperties.Name="Preview" IsHitTestVisible="False">
                         <Border Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" TextElement.Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"
                                 BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
-                            <DockPanel>
+                            <!-- One of the two is see-through, and never gone: both have the same height, and the buttons below stay under the mouse. -->
+                            <Panel>
+                            <StackPanel x:Name="Unlocking" Spacing="14" Margin="14">
+                                <TextBlock Classes="Heading" Text="Opening your vault..." />
+                                <Panel>
+                                    <ProgressBar x:Name="Bar" VerticalAlignment="Top" />
+                                    <Border x:Name="Drawing" CornerRadius="8" Background="{DynamicResource Night}" HorizontalAlignment="Center">
+                                        <local:Film x:Name="Film" Width="320" Height="220" />
+                                    </Border>
+                                </Panel>
+                            </StackPanel>
+                            <DockPanel x:Name="Vault">
                                 <Border DockPanel.Dock="Top" Padding="14,10" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right" Content="Lock" Margin="0" />
@@ -130,8 +145,11 @@
                                     </StackPanel>
                                 </Grid>
                             </DockPanel>
+                            </Panel>
                         </Border>
                     </local:Preview>
+                    <TextBlock Classes="Heading" Text="While unlocking" Margin="0,16,0,0" />
+                    <WrapPanel x:Name="Drawings" Classes="Switch" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

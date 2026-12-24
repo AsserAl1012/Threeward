@@ -58,7 +58,7 @@ internal static class Program
         if (reader) ProtectionProblems.Add("A screen reader is on, so Threeward uses X11 - where other programs can see "
                                            + "its window and your keys. Set look.backend = \"wayland\" to keep them hidden.");
         // Not waited for: the desktop may have to start the portal first.
-        Task.Run(() => _desktopStill = DesktopWantsStill());
+        Task.Run(() => DesktopStill = DesktopWantsStill());
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
@@ -80,8 +80,8 @@ internal static class Program
     }
 
     /// <summary>Nothing moves: look.motion says so, or the desktop asks every program for less movement.</summary>
-    public static bool Still => Settings.Motion == "still" || _desktopStill;
-    private static bool _desktopStill;
+    public static bool Still => Settings.Motion == "still" || DesktopStill;
+    public static bool DesktopStill { get; private set; }
 
     /// <summary>What the desktop tells every app (org.a11y.Status) - GNOME's Orca and KDE's alike.</summary>
     private static bool ScreenReaderOn() => Ask("get-property org.a11y.Bus /org/a11y/bus org.a11y.Status ScreenReaderEnabled") == "b true";

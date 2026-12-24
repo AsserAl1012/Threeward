@@ -24,6 +24,9 @@ public sealed class Film : Control
     private TimeSpan _shown;
     private TaskCompletionSource _skip = new();
 
+    /// <summary>Whether it never moves. Null is what the settings and the desktop say; the settings screen tries both.</summary>
+    public bool? Still { get; set; }
+
     public void Load(UnlockDrawing drawing) => (_drawing, _film) = (drawing, Animation.Parse(drawing.Json));
 
     /// <summary>
@@ -32,7 +35,7 @@ public sealed class Film : Control
     /// </summary>
     public async Task Play(string part)
     {
-        if (_drawing is null || Program.Still) return;
+        if (_drawing is null || (Still ?? Program.Still)) return;
         var mine = _skip = new();
         _part = part;
         _clock.Restart();

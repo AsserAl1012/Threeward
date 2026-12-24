@@ -23,15 +23,16 @@ namespace PassVault.Linux;
 public partial class SettingsView : UserControl
 {
     /// <summary>What is being tried. Own and Light count only while the scheme is "own".</summary>
-    private sealed record Draft(string Scheme, string Own, bool Light, string Theme, string Side, string Rows, int Size)
+    private sealed record Draft(string Scheme, string Own, bool Light, string Theme, string Side, string Rows, int Size, string Unlock, string Motion)
     {
         /// <summary>look.scheme, as config.toml has it.</summary>
         public string InFile => Scheme == "own" ? (Light ? "light " : "") + Own : Scheme;
 
-        /// <summary>What the app looks like now: its normal colours while the ones in the file wait for a licence.</summary>
+        /// <summary>What the app looks like now: its normal colours while the ones in the file wait for a licence, and no drawing while that waits.</summary>
         public static Draft Of(Settings s) => new(
             App.Scheme is null ? "default" : Look.Schemes.Any(x => x.Name == s.Scheme) ? s.Scheme : "own",
-            Rgb.Parse(s.Scheme.Split(' ')[^1])?.ToString() ?? "#2FA37C", s.Scheme.StartsWith("light "), s.Theme, s.ListSide, s.Rows, s.FontSize);
+            Rgb.Parse(s.Scheme.Split(' ')[^1])?.ToString() ?? "#2FA37C", s.Scheme.StartsWith("light "), s.Theme, s.ListSide, s.Rows, s.FontSize,
+            App.Drawing is null ? "default" : s.Unlock, s.Motion);
     }
 
     private Draft _draft = Draft.Of(Program.Settings);
@@ -68,6 +69,11 @@ public partial class SettingsView : UserControl
             Add(Side, "List of credentials", text, d => d.Side == side, d => d with { Side = side });
         foreach (var (text, rows) in new[] { ("Roomy", "roomy"), ("Compact", "compact") })
             Add(RowSize, "Rows", text, d => d.Rows == rows, d => d with { Rows = rows });
+        foreach (var (text, motion) in new[] { ("As the desktop", "system"), ("None", "still") })
+            Add(Movement, "Movement", text, d => d.Motion == motion, d => d with { Motion = motion });
+        Add(Drawings, "While unlocking", "Default", d => d.Unlock == "default", d => d with { Unlock = "default" });
+        foreach (var (name, title) in UnlockDrawing.All)
+            Add(Drawings, "While unlocking", title, d => d.Unlock == name, d => d with { Unlock = name }, paid: true);
 
         // Between two of these, one part of the colour changes evenly: so this is every place on the slider, exactly.
         var rainbow = new LinearGradientBrush { EndPoint = new(1, 0, RelativeUnit.Relative) };
@@ -75,17 +81,21 @@ public partial class SettingsView : UserControl
         Rainbow.Background = rainbow;
     }
 
-    private void Add(Panel group, string of, string text, Func<Draft, bool> isOn, Func<Draft, Draft> pick, Card? card = null)
+    private void Add(Panel group, string of, string text, Func<Draft, bool> isOn, Func<Draft, Draft> pick, Card? card = null, bool paid = false)
     {
-        var button = new RadioButton { Content = card ?? (object)text, GroupName = of };
+        object content = card ?? (object)text;
+        if (paid) content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new TextBlock { Text = text }, Cup() } };
+        var button = new RadioButton { Content = content, GroupName = of };
         if (card is not null) button.Classes.Add("Card");
         // On its own "Left" says nothing. And the cup is only a drawing.
-        AutomationProperties.SetName(button, $"{of}: {text.ToLowerInvariant()}{(card is { Free: false } ? ", comes with the licence" : "")}");
+        AutomationProperties.SetName(button, $"{of}: {text.ToLowerInvariant()}{(paid || card is { Free: false } ? ", comes with the licence" : "")}");
         button.IsCheckedChanged += (_, _) =>
         {
             if (button.IsChecked != true) return;
             KeyboardNavigation.SetTabOnceActiveElement(group, button);   // Tab comes back to the one that is on
-            if (!_showing) Show(pick(_draft));
+            if (_showing) return;
+            Show(pick(_draft));
+            if (group == Drawings || group == Movement) Unlock();
         };
         _choices.Add((button, isOn));
         group.Children.Add(button);
@@ -102,14 +112,14 @@ public partial class SettingsView : UserControl
     }
 
     internal RadioButton PickedCard => _choices.First(c => c.Button.IsChecked == true).Button;   // the cards come first
-    internal string PickedName => _draft.Scheme == "own" ? "your own colour" : $"\"{_draft.Scheme}\"";
+    internal string NeedsLicence => Settings.NeedsLicence(_draft.InFile, _draft.Unlock);
 
     /// <summary>look.scheme, or null while what is in the box for your own colour is not one.</summary>
     internal string? Scheme => _draft.Scheme == "own" && Typed is null ? null : _draft.InFile;
     internal (string Key, object Value)[] Values =>
     [
         ("look.scheme", _draft.InFile), ("look.theme", _draft.Theme), ("look.list_side", _draft.Side),
-        ("look.rows", _draft.Rows), ("look.font_size", _draft.Size),
+        ("look.rows", _draft.Rows), ("look.font_size", _draft.Size), ("look.unlock", _draft.Unlock), ("look.motion", _draft.Motion),
     ];
 
     // ---- from what is being tried to the screen ----
@@ -151,7 +161,32 @@ public partial class SettingsView : UserControl
         Grid.SetColumn(List, right ? 1 : 0);
         Grid.SetColumn(Details, right ? 0 : 1);
         Rows.Classes.Set("compact", draft.Rows == "compact");
+        _unlocking = null;
+        (Vault.Opacity, Unlocking.Opacity, Bar.IsIndeterminate) = (1, 0, false);
+        Film.Rest();
         Picked?.Invoke();
+    }
+
+    private object? _unlocking;
+
+    /// <summary>The second in which your vault opens, once, in the preview: with the bar, or with the drawing that is picked.</summary>
+    private async void Unlock()
+    {
+        var mine = _unlocking = new();   // whatever is picked next ends this one
+        bool drawn = _draft.Unlock != "default", still = _draft.Motion == "still" || Program.DesktopStill;
+        (Vault.Opacity, Unlocking.Opacity) = (0, 1);
+        (Drawing.Opacity, Bar.Opacity) = drawn ? (1, 0) : (0, 1);
+        Bar.IsIndeterminate = !drawn && !still;
+        Film.Still = still;
+        if (drawn) Film.Load(new(_draft.Unlock, Look.For(_draft.InFile)));
+        Film.Rest();
+        _ = Film.Play("wait");
+        await Task.Delay(2000);
+        if (_unlocking != mine) return;
+        await Task.WhenAll(Film.Play("open"), Task.Delay(1500));
+        if (_unlocking != mine) return;
+        Film.Rest();
+        Bar.IsIndeterminate = false;
     }
 
     /// <summary>
@@ -196,6 +231,14 @@ public partial class SettingsView : UserControl
         to.IsChecked = true;
     }
 
+    /// <summary>The mark on everything that comes with the licence.</summary>
+    private static PathIcon Cup()
+    {
+        var cup = new PathIcon { Data = (Geometry)Application.Current!.Resources["Cup"]!, Opacity = 0.65 };
+        cup[!WidthProperty] = cup[!HeightProperty] = new DynamicResourceExtension("Size12");
+        return cup;
+    }
+
     /// <summary>A scheme in its own colours. The button round it is what lights up.</summary>
     private sealed class Card : Border
     {
@@ -207,8 +250,9 @@ public partial class SettingsView : UserControl
             Free = free;
             (Padding, CornerRadius) = (new(6, 5), new(3));
             // There on the free ones too, only not to be seen: so the names in a row are all at the same height.
-            var cup = new PathIcon { Data = (Geometry)Application.Current!.Resources["Cup"]!, Opacity = free ? 0 : 0.65, HorizontalAlignment = HorizontalAlignment.Right };
-            cup[!WidthProperty] = cup[!HeightProperty] = new DynamicResourceExtension("Size12");
+            var cup = Cup();
+            cup.HorizontalAlignment = HorizontalAlignment.Right;
+            if (free) cup.Opacity = 0;
             Child = new StackPanel { Spacing = 3, Children = { new Panel { Children = { _bar, cup } }, new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis } } };
         }
 

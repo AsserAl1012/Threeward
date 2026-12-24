@@ -163,17 +163,17 @@ public partial class VaultView : UserControl
     /// <summary>Every setting on the screen in one go. A look that comes with the licence asks for that first.</summary>
     private void SaveSettings()
     {
-        if (SettingsPane.Scheme is not { } scheme)
+        if (SettingsPane.Scheme is null)
         {
             Say("Nothing was saved: that is not a colour. Write it like #2FA37C.");
             SettingsPane.OwnBox.Focus();
             return;
         }
-        _saveWaits = !Look.IsFree(scheme) && LicenceStore.Load(MachineStore.DefaultFolder) is null;
+        _saveWaits = SettingsPane.NeedsLicence.Length > 0 && LicenceStore.Load(MachineStore.DefaultFolder) is null;
         if (_saveWaits)
         {
             OpenLicence();
-            Say($"Nothing is saved yet: {SettingsPane.PickedName} comes with the licence. Paste yours above, or close this to pick another look.", bad: false);
+            Say($"Nothing is saved yet: you need the licence for {SettingsPane.NeedsLicence}. Paste yours above, or close this to pick another look.", bad: false);
             return;
         }
         try
@@ -712,8 +712,8 @@ public partial class VaultView : UserControl
         {
             _saveWaits = false;
             Show(SettingsPane);   // with everything as it was picked
-            Say($"Nothing was saved: {SettingsPane.PickedName} comes with the licence. \"default\", "
-                + string.Join(" and ", Look.Schemes.Where(s => s.Free).Select(s => $"\"{s.Name}\"")) + " are free.");
+            Say($"Nothing was saved: you need the licence for {SettingsPane.NeedsLicence}. \"default\", "
+                + string.Join(" and ", Look.Schemes.Where(s => s.Free).Select(s => $"\"{s.Name}\"")) + " are free, and so is unlocking without a drawing.");
             return;
         }
         Show(Panes);
