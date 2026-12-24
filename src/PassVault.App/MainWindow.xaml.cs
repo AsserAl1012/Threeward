@@ -138,8 +138,8 @@ public partial class MainWindow : Window
         Countdown();
     }
 
-    /// <summary>What moves the list: WPF's own, inside the ListBox.</summary>
-    private ScrollViewer Scroller => (ScrollViewer)((Border)VisualTreeHelper.GetChild(EntryList, 0)).Child;
+    /// <summary>What moves the list: WPF's own, inside the ListBox. Round it is a Border, or something else when Windows has no visual styles.</summary>
+    private ScrollViewer Scroller => (ScrollViewer)((Decorator)VisualTreeHelper.GetChild(EntryList, 0)).Child;
 
     /// <summary>
     /// look.list_side, look.band and look.rows from config.toml. They only move things: nothing else here
