@@ -41,7 +41,12 @@ public partial class UnlockView : UserControl
         if (App.Drawing is { } drawing) Film.Load(drawing);
         WhereText.Text = $"This screen notices it on its own. Threeward looks in /media/{Environment.UserName} and "
                          + $"/run/media/{Environment.UserName}, and in sticks.extra_places in your settings.";
-        _watchStick.Tick += (_, _) => { if (!_busy && !_midFlow) Refresh(); };
+        _watchStick.Tick += (_, _) =>
+        {
+            if (_busy) return;
+            if (!_midFlow) Refresh();
+            else if (_stick is not null) CrestPicture.Crest = Unlocker.CrestOn(_stick.Root);   // the stick can be swapped while somebody types their 12 words
+        };
         AttachedToVisualTree += (_, _) =>
         {
             Refresh();
@@ -76,6 +81,7 @@ public partial class UnlockView : UserControl
         }
 
         _stick = here.Stick;
+        CrestPicture.Crest = _stick is null ? null : Unlocker.CrestOn(_stick.Root);
         // The second stick too: plugged in, or taken out, while this screen is up is a change to say.
         var screen = $"{here.Situation}|{_stick?.Root}|{here.OtherStick?.Root}";
         if (_screen == screen) return;

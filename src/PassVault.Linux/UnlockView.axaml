@@ -5,10 +5,13 @@
     <DockPanel>
         <!-- Where things stand: the stick, and this PC. -->
         <Border DockPanel.Dock="Top" Padding="32,18" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
-            <StackPanel>
-                <TextBlock x:Name="State" FontWeight="SemiBold" Text="Threeward" TextWrapping="Wrap" />
-                <TextBlock x:Name="Detail" FontSize="{DynamicResource Size12}" Opacity="{DynamicResource FadeMore}" TextWrapping="Wrap" />
-            </StackPanel>
+            <DockPanel>
+                <local:CrestImage x:Name="CrestPicture" Height="{DynamicResource Size34}" Margin="0,0,14,0" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="State" FontWeight="SemiBold" Text="Threeward" TextWrapping="Wrap" />
+                    <TextBlock x:Name="Detail" FontSize="{DynamicResource Size12}" Opacity="{DynamicResource FadeMore}" TextWrapping="Wrap" />
+                </StackPanel>
+            </DockPanel>
         </Border>
 
         <StackPanel DockPanel.Dock="Bottom" Margin="32,0,32,24" HorizontalAlignment="Left">

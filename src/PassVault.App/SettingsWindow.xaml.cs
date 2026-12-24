@@ -48,12 +48,12 @@ public partial class SettingsWindow : Window
             Drawings.Children.Add(new RadioButton { Style = (Style)Resources["DrawingCard"], DataContext = new Card("While unlocking", name, title, name == "default", App.Scheme ?? Look.Standard) });
         Hue.Background = new LinearGradientBrush([.. Enumerable.Range(0, 7).Select(i => new GradientStop(SiteMark.Ink(OnRainbow(i * 60)).Color, i / 6.0))], 0);
 
-        // What the app looks like now. A scheme that waits for a licence is not that: the app has its normal colours. A drawing
-        // likewise - but once there is a licence it is lit all the same, or Save would write "default" over it.
+        // What the app looks like now. Colours or a drawing that wait for a licence are not that: it has its normal ones. Once
+        // there is a licence they are lit all the same, or Save would write "default" over them.
         var scheme = App.Settings.Scheme;
         var own = Rgb.Parse(scheme.Split(' ')[^1]);
-        Put(App.Scheme is null ? "default" : own is null ? scheme : Own,
-            App.Drawing is null && LicenceStore.Load(MachineStore.DefaultFolder) is null ? "default" : App.Settings.Unlock, App.Settings);
+        Put(App.Scheme is null && !Licensed ? "default" : own is null ? scheme : Own,
+            App.Drawing is null && !Licensed ? "default" : App.Settings.Unlock, App.Settings);
         (scheme.StartsWith("light ") ? OwnLight : OwnDark).IsChecked = true;
         OwnBox.Text = $"{own ?? new Rgb(0x2FA37C)}";
     }
@@ -190,6 +190,8 @@ public partial class SettingsWindow : Window
 
     // ---- saving ----
 
+    private static bool Licensed => LicenceStore.Load(MachineStore.DefaultFolder) is not null;
+
     private void OnSave(object sender, RoutedEventArgs e)
     {
         if (Scheme is not { } scheme)
@@ -200,15 +202,14 @@ public partial class SettingsWindow : Window
         }
 
         var paid = Settings.NeedsLicence(scheme, Unlock);
-        bool Waits() => paid.Length > 0 && LicenceStore.Load(MachineStore.DefaultFolder) is null;
-        if (Waits())
+        if (paid.Length > 0 && !Licensed)
         {
             var licence = new LicenceWindow { Owner = this };
             licence.Say($"Nothing is saved yet: you need the licence for {paid}. Paste one here, or close this to pick another look.", error: false);
             ((MainWindow)Owner).ShowOver(licence);
 
             if (PresentationSource.FromVisual(this) is null) return;   // the vault has locked, and this window went with it
-            if (Waits())
+            if (!Licensed)
             {
                 Say($"Nothing was saved: you need the licence for {paid}. \"default\", {string.Join(" and ", Look.Schemes.Where(s => s.Free).Select(s => $"\"{s.Name}\""))} are free, and so is unlocking without a drawing.");
                 return;
@@ -217,10 +218,6 @@ public partial class SettingsWindow : Window
 
         try
         {
-            // The new file takes the place of the old one, and Windows allows that for a read-only one too. With a link in
-            // that place, the file behind it is the one that counts: that is what Save writes.
-            var file = new FileInfo(Settings.DefaultPath);
-            if (file.Exists && (file.ResolveLinkTarget(true) ?? file) is FileInfo { Exists: true, IsReadOnly: true }) throw new UnauthorizedAccessException();
             Settings.Save(Settings.DefaultPath, ("look.scheme", scheme), ("look.unlock", Unlock), ("look.motion", Motion),
                 ("look.font_size", _size), ("look.list_side", ListSide), ("look.rows", Rows), ("look.band", Band));
         }

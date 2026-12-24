@@ -259,8 +259,14 @@ public sealed class Settings
         bool exists = File.Exists(path);
         // Linux people keep such files as links into a folder of their own. The link stays a link.
         if (exists) path = File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
-        var text = exists ? File.ReadAllText(path) : "";
-        var lines = exists ? File.ReadAllLines(path).ToList() : [];
+        // The new file takes the place of the old one, and that works for a read-only one too.
+        if (exists && new FileInfo(path).IsReadOnly) throw new UnauthorizedAccessException("It is read-only.");
+
+        // Byte for byte, unless the file starts with a mark that says how it is written: so every note comes out as it went in.
+        using var reader = new StreamReader(new MemoryStream(exists ? File.ReadAllBytes(path) : []), Encoding.Latin1);
+        var text = reader.ReadToEnd();
+        var lines = new List<string>();
+        for (var rest = new StringReader(text); rest.ReadLine() is { } each;) lines.Add(each);
 
         foreach (var (key, value) in Enumerable.Reverse(changes))   // each goes above the one before it
         {
@@ -298,7 +304,7 @@ public sealed class Settings
 
         var newLine = text.Contains("\r\n") ? "\r\n" : text.Contains('\n') ? "\n" : Environment.NewLine;
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        Usb.VaultStorage.WriteFileSafely(path, Encoding.UTF8.GetBytes(string.Join(newLine, lines) + newLine));
+        Usb.VaultStorage.WriteFileSafely(path, [.. reader.CurrentEncoding.Preamble, .. reader.CurrentEncoding.GetBytes(string.Join(newLine, lines) + newLine)]);
     }
 
     /// <summary>The name in a line like [name], or null.</summary>

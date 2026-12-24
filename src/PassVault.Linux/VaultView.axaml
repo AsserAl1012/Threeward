@@ -7,10 +7,13 @@
         <Border DockPanel.Dock="Top" Padding="20,10" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
             <!-- The buttons go under the text when one line is too short for both: with large text, in a small window. -->
             <WrapPanel ItemsAlignment="Justify" ItemSpacing="20" LineSpacing="8">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock x:Name="State" FontWeight="SemiBold" Text="Vault open" TextWrapping="Wrap" />
-                    <TextBlock x:Name="Detail" FontSize="{DynamicResource Size12}" Opacity="{DynamicResource FadeMore}" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
+                <DockPanel>
+                    <local:CrestImage x:Name="CrestPicture" Height="{DynamicResource Size34}" Margin="0,0,14,0" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="State" FontWeight="SemiBold" Text="Vault open" TextWrapping="Wrap" />
+                        <TextBlock x:Name="Detail" FontSize="{DynamicResource Size12}" Opacity="{DynamicResource FadeMore}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </DockPanel>
                 <WrapPanel ItemSpacing="8" LineSpacing="8" VerticalAlignment="Center">
                     <WrapPanel x:Name="Tools" ItemSpacing="8" LineSpacing="8">
                         <!-- Quiet, always there, never in the way. Shows the owner's name once bought. -->

@@ -88,6 +88,9 @@ public partial class StateBand : UserControl
         set => SetValue(TrailingAlertProperty, value);
     }
 
+    /// <summary>The crest of the vault this is about, at the very end. Null for none.</summary>
+    public Core.Vault.Crest? Crest { set => CrestAtTheEnd.Crest = value; }
+
     // ---- what colour it is ----
 
     public static readonly DependencyProperty MoodProperty = DependencyProperty.Register(

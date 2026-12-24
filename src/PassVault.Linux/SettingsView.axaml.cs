@@ -12,8 +12,7 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using PassVault.Core.Config;
-using PassVault.Core.Licensing;
-using PassVault.Core.Machine;
+using PassVault.Core.Vault;
 
 namespace PassVault.Linux;
 
@@ -32,12 +31,12 @@ public partial class SettingsView : UserControl
 
         /// <summary>
         /// What the app looks like now: its normal colours while the ones in the file wait for a licence, and no drawing while
-        /// that waits. Once there is a licence it is the drawing in the file, or Save would write "default" over it.
+        /// that waits. Once there is a licence it is what is in the file, or Save would write "default" over it.
         /// </summary>
         public static Draft Of(Settings s) => new(
-            App.Scheme is null || s.Scheme == "default" ? "default" : Look.Schemes.Any(x => x.Name == s.Scheme) ? s.Scheme : "own",
+            App.Scheme is null && !VaultView.Licensed || s.Scheme == "default" ? "default" : Look.Schemes.Any(x => x.Name == s.Scheme) ? s.Scheme : "own",
             Rgb.Parse(s.Scheme.Split(' ')[^1])?.ToString() ?? "#2FA37C", s.Scheme.StartsWith("light "), s.Theme, s.ListSide, s.Rows, s.FontSize,
-            App.Drawing is null && LicenceStore.Load(MachineStore.DefaultFolder) is null ? "default" : s.Unlock, s.Motion);
+            App.Drawing is null && !VaultView.Licensed ? "default" : s.Unlock, s.Motion);
     }
 
     private Draft _draft = Draft.Of(Program.Settings);
@@ -84,6 +83,7 @@ public partial class SettingsView : UserControl
         var rainbow = new LinearGradientBrush { EndPoint = new(1, 0, RelativeUnit.Relative) };
         for (int hue = 0; hue <= 360; hue += 60) rainbow.GradientStops.Add(new(Paint(FromHue(hue)).Color, hue / 360.0));
         Rainbow.Background = rainbow;
+        CrestPicture.Crest = Crest.Of("preview");   // made up, as everything in the preview
     }
 
     private void Add(Panel group, string of, string text, Func<Draft, bool> isOn, Func<Draft, Draft> pick, Card? card = null, bool paid = false)
@@ -123,8 +123,9 @@ public partial class SettingsView : UserControl
     internal string? Scheme => _draft.Scheme == "own" && Typed is null ? null : _draft.InFile;
     internal (string Key, object Value)[] Values =>
     [
-        ("look.scheme", _draft.InFile), ("look.theme", _draft.Theme), ("look.list_side", _draft.Side),
-        ("look.rows", _draft.Rows), ("look.font_size", _draft.Size), ("look.unlock", _draft.Unlock), ("look.motion", _draft.Motion),
+        ("look.scheme", _draft.InFile), ("look.list_side", _draft.Side), ("look.rows", _draft.Rows), ("look.font_size", _draft.Size),
+        ("look.unlock", _draft.Unlock), ("look.motion", _draft.Motion),
+        .. ThemeLine.IsVisible ? [("look.theme", _draft.Theme)] : Array.Empty<(string, object)>(),
     ];
 
     // ---- from what is being tried to the screen ----
@@ -162,6 +163,7 @@ public partial class SettingsView : UserControl
         // Never "as the desktop" in here: that would be as the window round it.
         Preview.RequestedThemeVariant = look?.Dark ?? dark ? ThemeVariant.Dark : ThemeVariant.Light;
         TextElement.SetFontSize(Preview, draft.Size);
+        CrestPicture.Height = 34 * draft.Size / 13.0;   // as App.Paint has it
         bool right = draft.Side == "right";
         Grid.SetColumn(List, right ? 1 : 0);
         Grid.SetColumn(Details, right ? 0 : 1);

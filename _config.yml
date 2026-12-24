@@ -26,6 +26,7 @@ exclude:
   - ios/App
   - ios/PassVaultKit
   - packaging
+  - shop
   - src
   - tests
   - tools

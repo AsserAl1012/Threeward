@@ -20,9 +20,10 @@ The **Linux window app** (`src/PassVault.Linux`, Avalonia) does not have this lo
 plain Avalonia with its Fluent 2 theme: light or dark as the desktop is (or as `look.theme`
 says), text at `look.font_size`, and one window — the unlock screen, then the vault, then the
 unlock screen again on lock. Only with a `look.scheme` does it take its colours from the same
-place as the Windows app. Its settings screen is a pane in that window, and has the same choices
-and the same rules for switches as [the one here](#the-settings-screen). Every box and button there
-has a spoken name for screen readers.
+place as the Windows app. Its settings screen is a pane in that window. It has the same rules for
+switches as [the one here](#the-settings-screen) and the same choices, but one: **Window** (as the
+desktop, dark or light) in place of **Status bar**. Every box and button there has a spoken name for
+screen readers.
 Why it uses X11 when a screen reader is on is in [DESIGN.md](DESIGN.md#wayland-first-x11-for-screen-readers).
 
 The **terminal app** (`threeward` with nothing after it) is Terminal.Gui, all from the keyboard:
@@ -270,6 +271,10 @@ The four pins stay what everybody has without asking. How a drawing is played is
 - [x] **Tooltips, the right-click menu, and a ring round the button the keyboard is on.** Windows
       draws them for a light window: a tooltip was near-white on white, and round the button there was
       a black dotted line on black.
+- [x] **The crest** — the vault's own small shield, at the end of the state band. Its colours are its own and the
+      same in every scheme, like a site mark's: it says *which* vault this is, never what state it is in. It
+      does not move, and nothing happens when it is pressed. A screen reader and the tooltip say it in words.
+      [DESIGN.md](DESIGN.md#the-crest) has how it is worked out.
 - [x] **Colour schemes** — see above.
 - [x] **The settings screen, and a new look without a restart** — see above. The vault window keeps its
       vault, the search, its place in the list and the countdown.

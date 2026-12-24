@@ -120,6 +120,7 @@
                                 <Border DockPanel.Dock="Top" Padding="14,10" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right" Content="Lock" Margin="0" />
+                                        <local:CrestImage x:Name="CrestPicture" Margin="0,0,14,0" />
                                         <TextBlock Text="Vault open" FontWeight="SemiBold" VerticalAlignment="Center" />
                                     </DockPanel>
                                 </Border>

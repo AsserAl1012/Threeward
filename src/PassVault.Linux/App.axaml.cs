@@ -49,7 +49,7 @@ public partial class App : Application
         Styles[0] = ThemeFor(Scheme);
 
         // What is not as big as the rest of the text, by its size when that is 13, the normal one. So it follows look.font_size too.
-        foreach (var at13 in new[] { 12, 16, 18, 24, 150 }) Resources[$"Size{at13}"] = at13 * Program.Settings.FontSize / 13.0;
+        foreach (var at13 in new[] { 12, 16, 18, 24, 34, 150 }) Resources[$"Size{at13}"] = at13 * Program.Settings.FontSize / 13.0;
     }
 
     /// <summary>Dark or light. A scheme is one or the other itself, so look.theme does not count with one.</summary>

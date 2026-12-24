@@ -24,11 +24,11 @@ public sealed class OpenVault
 
     // Which vault was opened, and how new it was - checked again before every save. A save
     // replaces the whole file, so writing over a different, re-keyed or newer vault destroys it.
-    private readonly string _vaultId;
     private readonly int _epoch;
     private long _revision;
 
     public string StickRoot { get; }
+    public string VaultId { get; }
 
     /// <summary>Every credential, deleted ones included: they stay as tombstones (see Entry).</summary>
     public List<Entry> All { get; }
@@ -43,7 +43,7 @@ public sealed class OpenVault
 
         var vault = VaultStorage.ReadVault(stickRoot);
         var header = VaultFile.ReadHeader(vault);
-        _vaultId = header.VaultId;
+        VaultId = header.VaultId;
         _epoch = header.Epoch;
         _revision = header.Revision;
         All = VaultFile.ReadEntries(vault, masterKey);
@@ -129,7 +129,7 @@ public sealed class OpenVault
             throw new SaveRefusedException($"Could not reach your stick - {Plain(ex)}. Nothing was written.");
         }
 
-        if (header.VaultId != _vaultId)
+        if (header.VaultId != VaultId)
             throw new SaveRefusedException("The stick holds a different vault from the one you opened. Nothing was written.");
         if (header.Epoch != _epoch)
             throw new SaveRefusedException("This stick has been re-keyed since you opened it. Lock and unlock, then try again.");

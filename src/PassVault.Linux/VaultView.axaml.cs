@@ -66,6 +66,7 @@ public partial class VaultView : UserControl
     public VaultView(OpenVault vault, string? notice) : this()
     {
         _vault = vault;
+        CrestPicture.Crest = Crest.Of(vault.VaultId);
 
         // Pointer movement over the vault counts as use, for the idle lock. Keys are caught at the
         // window - see OnWindowKey.
@@ -160,6 +161,8 @@ public partial class VaultView : UserControl
         Say("");
     }
 
+    internal static bool Licensed => LicenceStore.Load(MachineStore.DefaultFolder) is not null;
+
     /// <summary>Every setting on the screen in one go. A look that comes with the licence asks for that first.</summary>
     private void SaveSettings()
     {
@@ -169,7 +172,7 @@ public partial class VaultView : UserControl
             SettingsPane.OwnBox.Focus();
             return;
         }
-        _saveWaits = SettingsPane.NeedsLicence.Length > 0 && LicenceStore.Load(MachineStore.DefaultFolder) is null;
+        _saveWaits = SettingsPane.NeedsLicence.Length > 0 && !Licensed;
         if (_saveWaits)
         {
             OpenLicence();
