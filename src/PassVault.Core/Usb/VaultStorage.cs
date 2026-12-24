@@ -46,7 +46,7 @@ public static class VaultStorage
                 "This stick already holds a Threeward vault, though its keyfile is missing. Setting it up "
                 + "again would throw that vault away - and your 12 words still open it.");
 
-        Directory.CreateDirectory(FolderOn(root));
+        MakeFolder(root);
 
         var (file, masterKey, phrase) = VaultFile.Create();
         var keyfile = Keyfile.Create();
@@ -71,6 +71,19 @@ public static class VaultStorage
     public static Keyfile ReadKeyfile(string root)
         => Keyfile.FromBytes(ReadNewestCopy(KeyfilePathOn(root), "There is no Threeward keyfile on this drive."));
 
+    /// <summary>
+    /// The folder on a new stick, and on the drive too. Flushing a file waits for the file and for its own folder, but
+    /// on FAT not for that folder's place in the one above it: a stick pulled out after its first "Saved" was empty.
+    /// </summary>
+    internal static void MakeFolder(string root)
+    {
+        if (Directory.Exists(FolderOn(root))) return;
+        Directory.CreateDirectory(FolderOn(root));
+        if (OperatingSystem.IsLinux()) sync();
+    }
+
+    [System.Runtime.InteropServices.DllImport("libc")] private static extern void sync();
+
     public static bool VaultExists(string root) => HasCopy(VaultPathOn(root));
 
     private static bool HasCopy(string path) => File.Exists(path) || File.Exists(path + BackupSuffix);
@@ -83,20 +96,34 @@ public static class VaultStorage
         => ReadNewestCopy(VaultPathOn(root), "There is no vault on this drive.");
 
     /// <summary>
-    /// Read a file that is only ever written through <see cref="WriteFileSafely"/>: finish an
-    /// interrupted write first, then the file itself, then the copy it replaced.
+    /// Read a file that is only ever written through <see cref="WriteFileSafely"/>, and finish an
+    /// interrupted write first.
     /// </summary>
     public static byte[] ReadNewestCopy(string path, string whenMissing)
     {
         FinishInterruptedWrite(path);
-
-        if (File.Exists(path)) return File.ReadAllBytes(path);
-
-        var backup = path + BackupSuffix;
-        if (File.Exists(backup)) return File.ReadAllBytes(backup);
-
-        throw new FileNotFoundException(whenMissing, path);
+        return Read(NewestCopy(path) ?? (File.Exists(path) ? path : throw new FileNotFoundException(whenMissing, path)));
     }
+
+    /// <summary>
+    /// Not File.ReadAllBytes. That lets nobody move the file while it reads, which made another app's save fail now
+    /// and then, and it is refused itself while another app's save still waits for the drive.
+    /// </summary>
+    internal static byte[] Read(string path)
+    {
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var bytes = new byte[file.Length];
+        file.ReadExactly(bytes);
+        return bytes;
+    }
+
+    /// <summary>
+    /// The file itself, else the one that was about to take its place, else the one before it. An empty one does not
+    /// count: up to 1.2.2, a stick pulled out of a Linux PC just after a save could be left with an empty vault.pv and
+    /// an empty .bak, and the whole save under .tmp.
+    /// </summary>
+    internal static string? NewestCopy(string path) =>
+        new[] { path, path + TempSuffix, path + BackupSuffix }.FirstOrDefault(copy => new FileInfo(copy) is { Exists: true, Length: > 0 });
 
     /// <summary>
     /// Pick up where WriteFileSafely was interrupted.
@@ -109,15 +136,22 @@ public static class VaultStorage
     ///
     /// The .tmp is only ever consulted when the real file is missing, and nothing moves until it
     /// is written in full - so it is complete. A half-written one can only be a very first write
-    /// cut short, when there is nothing else to read anyway.
+    /// cut short, when there is nothing else to read anyway: this puts the .bak back in place too,
+    /// before the next write starts a .tmp.
     /// </summary>
     private static void FinishInterruptedWrite(string path)
     {
-        var temp = path + TempSuffix;
-        if (File.Exists(path) || !File.Exists(temp)) return;
+        // Asked first, and only an empty file is ever written over: another app can be saving just now. Its new file came in
+        // place between two of the looks in NewestCopy, and the .bak went over it.
+        bool empty = new FileInfo(path) is { Exists: true, Length: 0 };
+        if (NewestCopy(path) is not { } newest || newest == path) return;
 
-        try { File.Move(temp, path); }
-        catch (IOException) { /* Read-only stick. The .bak below still opens. */ }
+        try
+        {
+            using (File.Open(newest, FileMode.Open, FileAccess.Read, FileShare.None)) { }   // refused while another app still writes it
+            Move(newest, path, overwrite: empty);
+        }
+        catch (IOException) { /* Read-only stick. It still opens where it is. */ }
         catch (UnauthorizedAccessException) { }
     }
 
@@ -141,6 +175,10 @@ public static class VaultStorage
     /// Not one rename over the old file: on Windows that is refused whenever anything else has the
     /// file open for a moment - an Explorer window, say. With a test looking at the file over and
     /// over, about one save in nine failed.
+    ///
+    /// And each step waits until it is on the drive. Without that a write only hands the bytes to the
+    /// system, which writes them when it gets round to it - Linux up to half a minute later. "Saved"
+    /// was on the screen, the stick was pulled out to lock the vault, and the save was not on it.
     /// </summary>
     public static void WriteFileSafely(string path, byte[] bytes, string tempSuffix = TempSuffix)
     {
@@ -151,14 +189,32 @@ public static class VaultStorage
         var temp = path + tempSuffix;
         var backup = path + BackupSuffix;
 
-        File.WriteAllBytes(temp, bytes);
+        // Open until the end, for the last line. Opened again there, it could be busy, and a save that worked would fail.
+        using var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.Read | FileShare.Delete);
+        file.Write(bytes);
+        file.Flush(flushToDisk: true);
 
         if (File.Exists(path))
         {
             if (File.Exists(backup)) File.Delete(backup);
-            File.Move(path, backup);
+            Move(path, backup);
         }
 
         File.Move(temp, path);
+        file.Flush(flushToDisk: true);   // now its new name is on the drive too
+    }
+
+    /// <summary>
+    /// Give a file its new name. On Linux, wait until that is on the drive before anything else happens: on a FAT stick
+    /// it notes a renamed file as empty first, and how long it is only later. Pulled out in between, both the vault and
+    /// the copy before it were empty.
+    /// </summary>
+    private static void Move(string from, string to, bool overwrite = false)
+    {
+        File.Move(from, to, overwrite);
+        if (!OperatingSystem.IsLinux()) return;
+
+        using var moved = File.OpenHandle(to);
+        RandomAccess.FlushToDisk(moved);
     }
 }

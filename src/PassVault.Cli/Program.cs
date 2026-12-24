@@ -167,7 +167,7 @@ static int Licence(string what, string? file)
 
         case "":
             Console.WriteLine("Free version. It is complete and it is safe - nothing about your security is behind a payment, and it never will be.");
-            Console.WriteLine("\nTo add a licence:  threeward licence add <file>\nWithout a file it asks you to paste the licence in.");
+            Console.WriteLine($"\n{LicenceText.Buy} {LicenceText.Page}\n\nTo add a licence:  threeward licence add <file>\nWithout a file it asks you to paste the licence in.");
             return 0;
 
         case "add":
@@ -275,7 +275,7 @@ static int Enrol(string root)
     Console.WriteLine($"\nThis PC is set up. From now on: stick in, PIN, done.");
     Console.WriteLine($"  machine secret   {Describe(protection)}");
     Console.WriteLine($"  spare vault      {MachineStore.MirrorVaultPathIn(folder)}");
-    if (Unlocker.Weakness(protection) is { } weakness) Console.WriteLine($"\nHeads up: {weakness}");
+    if (Unlocker.Notice(folder, root, Unlocker.Weakness(protection)) is { } notice) Console.WriteLine($"\nHeads up: {notice}");
     return 0;
 }
 
@@ -319,7 +319,7 @@ static int Status(string root)
     Console.WriteLine($"  wrong tries     {machine.FailedAttempts} of {Enrolment.MaxAttempts}");
     Console.WriteLine($"  last seen       epoch {machine.HighestEpochSeen}, revision {machine.HighestRevisionSeen}");
     Console.WriteLine($"  spare vault     {(MachineStore.HasMirrorVault(folder) ? "yes" : "MISSING")}");
-    if (Unlocker.Weakness(machine.Protection) is { } weakness) Console.WriteLine($"  heads up        {weakness}");
+    if (Unlocker.Notice(folder, root, Unlocker.Weakness(machine.Protection)) is { } notice) Console.WriteLine($"  heads up        {notice}");
     return 0;
 }
 
@@ -501,6 +501,9 @@ static (byte[] Vault, byte[] MasterKey) Open(string root)
 
     if (MachineStore.IsEnrolled(folder) && !MachineStore.Read(folder).PinDisabled)
     {
+        // Before the PIN: the old stick was called "older" here, and that sends people to copy a vault onto it.
+        if (Unlocker.RekeyedSinceSetUp(root, MachineStore.Read(folder))) throw new UnlockException(Enrolment.Rekeyed);
+
         var wait = Enrolment.DelayBeforeNextTry(MachineStore.Read(folder).FailedAttempts);
         if (wait > TimeSpan.Zero)
         {

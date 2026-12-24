@@ -134,6 +134,54 @@ The body, once opened, is a JSON list of credentials: `id`, `name`, `username`, 
   not know would be dropped there. A change to the header needs a new `formatVersion`, and
   older apps refuse to open any format but their own.
 
+### How a file is written, and when a save counts
+
+Every file here is written the same way, by `VaultStorage.WriteFileSafely`: the new one goes under
+`.tmp`, the old one moves to `.bak`, the new one moves in. So there is one good copy at every moment, and
+the next read finishes what was cut short.
+
+- **Each step waits until it is on the drive**, and only then does the app say "Saved". A plain write
+  only hands the bytes to the system. Linux puts them on a stick up to half a minute later, and a stick
+  pulled out before that, as people do to lock the vault, still had the save before. On a FAT stick it
+  could be worse: Linux notes a renamed file there as empty first, so `vault.pv` and `.bak` could both be
+  empty, with the whole save under `.tmp`. So on Linux each renamed file is waited for before the next
+  step. Windows does all this by itself on a drive set to "Quick removal", which is how it sets sticks,
+  but not on one set to "Better performance".
+- **An empty file is not a copy.** A read passes over it and takes the next one.
+- **How it was tested:** by saving again and again, and opening pictures of the whole drive. On Linux, one
+  at each "Saved" and hundreds from the moments in between (FAT, exFAT, NTFS; ext4 only at each "Saved").
+  On Windows, one at each "Saved" (FAT32, exFAT, NTFS, with both settings).
+
+### The spare copy on each PC, and when it is put aside
+
+Every unlock and every save writes this PC's spare copy again. Only a **later save of the same line**
+may go over it: the same `vaultId` and the same recovery slot. A save carries that slot forward byte for
+byte; a re-key and a new vault always make a new one. So a line is one vault under one set of 12 words.
+Anything else is put aside first, in the same folder, as `vault-` and 16 hex digits of SHA-256 over the
+two: one file for each line, holding its newest copy. It is an ordinary vault file. Up to 1.2.2 the name
+came from the `vaultId` alone; such files stay as they are.
+
+- **Why the same vault is not enough.** Two PCs, one lost stick. The new stick is made on PC A, from an
+  older copy than PC B has. It has the same `vaultId` and a higher epoch. Set up with it, PC B wrote it
+  over its own newer copy, and the passwords only that one had were gone.
+- **Why not the epoch.** Two sticks made from two copies of one vault are both epoch 2, with different
+  words.
+- **Not on the PC that makes the new stick.** What the new vault was made from, and older saves of it,
+  are all in the new vault. Somebody who re-keys because their 12 words were seen must not be left with
+  a copy those words open. If a backup file was used that is older than the spare copy, the spare copy
+  has more in it and is put aside.
+- **Replace stick puts two things aside before it writes to the stick.** The spare copy gives way to
+  what the new vault is made from. Should the power go when the new vault is on the stick and its words
+  are not on the screen yet, the old words still open everything here. And what the chosen stick holds is
+  put aside if it has more in it: it was saved to on another PC, say, and this one has an older copy.
+- **When the person is told.** When the copy may well have changes the vault does not: the same
+  `vaultId`, another line, and as many saves or more. A re-key counts as a save, so a new vault is one
+  ahead of what it was made from. That is not proof. Two new sticks made from the very same copy look
+  just the same, and Threeward cannot look inside, because the copy only opens with its own 12 words. So
+  the message says that there is another copy, not that something is missing. It ends when the vault has
+  been saved more often than the copy. With fewer saves the copy may have something the vault lacks as
+  well, but a message each time would teach people to ignore it.
+
 ### `keyfile.pvk` — on the USB stick
 
 ```
@@ -315,11 +363,15 @@ new USB secret and a new 12-word phrase, writes them to a fresh stick, and bumps
 The new keyfile goes on first and the new vault last: a stick pulled out in between still holds
 the old vault, which the 12 words already written down still open. Pulled out between the
 keyfile's own two moves, the new keyfile is put in place, just as a save cut short is finished,
-and it comes to the same. The old stick is a dead key
-from the moment the new vault lands. The app then shows you every entry that was
-on the stolen stick with a tick-box, so you can work through changing those passwords —
-because the honest truth is a thief who held your stick may have copied the ciphertext,
-and if he ever gets your PIN and your PC, those old passwords are exposed.
+and it comes to the same.
+
+From the moment the new vault lands, nothing you save opens with the old stick, and this PC no
+longer accepts it. But a re-key does not reach the old copy that is on it: the old 12 words still
+open that on any PC, and so does the PIN on another PC that is still set up for the old stick. The
+app says so, and shows you every entry with a tick-box, so you can work through changing those
+passwords — because the honest truth is a thief who held your stick may have copied the ciphertext,
+and if he ever gets your old words, or your PIN and such a PC, those old passwords are exposed. So
+set the other PCs up again with the new stick as well.
 
 ---
 
@@ -451,7 +503,7 @@ Both Linux programs — and the terminal app on Windows — decide the way into 
 same code, `Unlocker` in `src/PassVault.Core/Machine/Unlocker.cs`. Each front end once had its
 own copy of these rules, and each copy missed something: the re-keyed stick, the second stick,
 which failures mean "set this PC up again". (The Windows window app still has its own, apart
-from the re-key check and the damaged PIN slot check.)
+from the re-key check, the damaged PIN slot check and the notice about a copy put aside.)
 
 - **What to offer.** `Look` checks what is plugged in and how this PC is set up, and answers one
   of: no stick, a new stick, set this PC up, the set-up is damaged, the stick was re-keyed since,
@@ -472,7 +524,9 @@ from the re-key check and the damaged PIN slot check.)
   round and round. A key slot that cannot even be read says its file is damaged — never wrong
   words or a wrong PIN — and a damaged PIN slot gives the try back.
 - **The honest notice.** `Weakness` says what the user should know about how well this PC
-  guards the PIN: no chip, or a chip without a lockout password.
+  guards the PIN: no chip, or a chip without a lockout password. `Notice` puts something more
+  important before it, when it is so: a copy this PC
+  [put aside](#the-spare-copy-on-each-pc-and-when-it-is-put-aside) may have changes the vault does not.
 - **The screen lock.** GNOME and KDE tell logind when they lock the screen. Threeward asks about
   your desktop session — the one with the display — not whatever session started it. One started
   from SSH used to watch that session, and the vault stayed open behind a locked screen.
@@ -789,7 +843,9 @@ would already give nearly everybody another crest. `tests/vectors.json` has some
    running as root or one that already controls your desktop.
 3. Anyone holding the stick can copy the encrypted vault and attack the 12-word phrase
    forever. 128 bits means "forever" is the right word — but re-keying after a theft is
-   still the correct move.
+   still the correct move. It protects what you save from then on. The copy on the old stick, and
+   any copy made of it, still opens with the old words, and with the PIN on a PC still set up for
+   that stick. So change those passwords too, and set the other PCs up again.
 4. **No chip, no chip-counted PINs.** On a PC without a TPM (or with `chip.use = "off"`), this
    PC's secret is only as safe as your files, and only the app counts wrong PINs. Threeward says
    so.

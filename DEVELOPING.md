@@ -561,9 +561,9 @@ so every licence already issued still verifies.
 
 ### More than one key
 
-A licence is good if any key in `LicenceKey.PublicKeys` signed it. Today the list has one: the key at
-home. The shop gets a key pair of its own (step 5 under [The shop](#the-shop)), and adding it is one more
-line. That way a leak at the shop never touches the key at home:
+A licence is good if any key in `LicenceKey.PublicKeys` signed it. The list has two: the key at home, and
+the shop's own (from step 5 under [The shop](#the-shop)). That way a leak at the shop never touches the key
+at home. If the shop's key leaks:
 
 1. Make a new pair for the shop, as in step 5, and put its public half where the leaked one was. Not
    with `keygen`: that is only for the key at home. **Never delete the key at home to make another** —
@@ -577,10 +577,8 @@ line. That way a leak at the shop never touches the key at home:
 Until they have it, those buyers are back on the free version, which is complete: a licence never has
 anything to do with opening a vault.
 
-LICENCE.md, HELP.md, the manual, both licence screens and the licence page promise that a licence goes on
-working for ever. Today that is true, because only the key at home exists. So before the shop's key goes
-in, say in those places that a newer version may ask buyers to swap their licence for a fresh one, free,
-if the shop's key ever leaks.
+LICENCE.md, HELP.md, the manual, both licence screens and the licence page tell buyers about this swap, and
+that it is free. Never promise more than that anywhere.
 
 ### The shop
 
@@ -603,27 +601,41 @@ Try the page with a made-up Polar and a throwaway key. GitHub does the same for 
 node shop/test.mjs
 ```
 
-**Opening it.** Do steps 1 to 5 for Polar's test shop first (sandbox.polar.sh, where no card is real) and buy
-a licence there yourself, with the test card 4242 4242 4242 4242. Then do them again for the real one
-(polar.sh), **with `live` in place of `test` in every command**, and step 6. You need [Node](https://nodejs.org)
-and two free accounts, at Polar and at Cloudflare. Turn on two-step login at both.
+There are two of everything. `shop/wrangler.toml` has the settings of both:
 
-1. **What a buyer gets.** In Polar: Catalog, Benefits, Create Benefit. Make two:
+| | Test shop | Real shop |
+|---|---|---|
+| Polar | [sandbox.polar.sh](https://sandbox.polar.sh), where no money moves | [polar.sh](https://polar.sh) |
+| Licence page | [threeward-licence-test.threeward.workers.dev](https://threeward-licence-test.threeward.workers.dev) | [licence.threeward.workers.dev](https://licence.threeward.workers.dev) |
+| Who takes its licences | a Debug build that is told to (step 5) | every version with the shop's line in `LicenceKey.PublicKeys` |
+
+**How it was set up**, and how to do it again. Do steps 1 to 6 for the test shop first. Then do them for the real
+one, **with `live` in place of `test` in every command**, and step 7. You need [Node](https://nodejs.org) and two
+free accounts, at Polar and at Cloudflare. Turn on two-step login at both.
+
+1. **What a buyer gets.** In Polar: Catalog, Benefits, Create Benefit. Make two, and **set Visibility to Visible
+   on both**. Polar starts on Hidden, and then buyers pay and never see their key.
    - Type **License Keys**. Description: "Your key". Key prefix: `THREEWARD`. Leave the expiry and the limits off.
-   - Type **Custom**, after step 4, which gives the page's address. Description: "Get your licence". Private
-     note, with that address in it:
+   - Type **Custom**. Description: "Get your licence". Private note, with the address of this shop's page:
 
-     > Open the licence page, paste your key and type your name. You get your licence straight away. Lost it?
-     > Do the same again, any time.
-2. **The licence.** First Settings, Payments: Default payment currency **GBP**, Default tax behavior **Inclusive**.
-   Without the second, Polar adds the tax on top in some countries. Then Catalog, Products: "Threeward licence",
-   a one-time purchase, **Pay what you want**, at least £5. Attach both benefits. Then Catalog, Checkout Links:
-   make a link for it. That link is the Buy button on the website.
-3. **The page's settings.** Fill in `shop/wrangler.toml`: `POLAR_ORG` is in Polar under Settings, Identifiers.
-4. **The page.** The second command prints its address:
+     ```markdown
+     Open [licence.threeward.workers.dev](https://licence.threeward.workers.dev), paste your key and type your name. You get your licence straight away. Lost it? Do the same again, any time.
+     ```
+2. **The licence.** First Settings, Payments: Default payment currency **British Pound**, Default tax behavior
+   **Inclusive**. Without the second, Polar adds the tax on top in some countries. Then Catalog, Products:
+   "Threeward licence", a one-time purchase, **Pay what you want**, at least £5, and £5 suggested. Attach both
+   benefits, the key first. Under Checkout Page, say what the licence brings and which version it needs. Then
+   Catalog, Checkout Links: make a link for it, with the website as Return URL. That link is the Buy button on
+   the website.
+3. **The page's settings.** Fill in `shop/wrangler.toml`. `POLAR_ORG` is in Polar under Settings, General,
+   "Organization ID". Then look at your address in Cloudflare, under Workers & Pages: Cloudflare makes one from your
+   email address, and every buyer would see it. Ours is `threeward`. Change it **before** you give
+   the address to anybody, because the old one stops working.
+4. **The page.** The login asks Cloudflare for the rights it needs, and no more. The second command prints the
+   page's address. A new address can take a minute before it answers:
 
    ```bash
-   npx wrangler login
+   npx wrangler login --scopes account:read user:read workers_scripts:write
    npx wrangler deploy -c shop/wrangler.toml --env test
    ```
 5. **Its signing key.** First run `node shop/test.mjs` once more: it stops if anything but the key would go to
@@ -637,18 +649,23 @@ and two free accounts, at Polar and at Cloudflare. Turn on two-step login at bot
    It prints the public half:
    - For the **test** shop: put it in the environment variable `PASSVAULT_LICENCE_KEY` and start a Debug build
      with `PASSVAULT_MACHINE` set, as under [Try what comes with a licence](#try-what-comes-with-a-licence).
-     That build takes the licence you bought. **Never put this one in the app's list**: anybody can "buy" in the
-     test shop with a test card.
+     That build takes the licence you buy in step 6. **Never put this one in the app's list**: anybody can "buy"
+     in the test shop without money.
    - For the **real** shop: the command ends in `--env live`, and Cloudflare's tool must answer with the name
-     `threeward-licence-live`. Only then add the public half as one line to `LicenceKey.PublicKeys`. Release that
+     `licence`. Only then add the public half as one line to `LicenceKey.PublicKeys`. Release that
      version **before** the first sale, because older versions refuse the shop's licences. The page tells buyers
      which version they need: if it is not 1.3.0, change the number in `shop/worker.js` and deploy again.
 
    When you are done: `npx wrangler logout`. Until then, your login at Cloudflare is in a file on this PC.
-6. **Only for the real shop.** In Polar: Finance, Account, Submit for review. It asks for your ID, a bank account,
-   the website and an email address for buyers. Nobody can pay before Polar says yes. Then try it, but **never
-   with your own card**: Polar can block your account for that. Make a discount code of 100%, buy with it, and
-   put the licence into the version you released. Only then does the Buy button go on the website.
+6. **Buy one.** Make a discount code of 100% (Catalog, Discounts), open the checkout link and buy with it. Polar
+   then asks for no card. In the test shop, use the email address you sign in to Polar with: it sends mail to
+   nobody else. If Polar refuses an address, load the page again before you type another one, because its button
+   does nothing after that. Then do what the note says, and add the licence to the app.
+7. **Only for the real shop.** In Polar: Finance, Account, Submit for review. It asks for your ID, a bank account,
+   the website and an email address, which every buyer can see. Polar sends that address a code, and the button
+   stays grey until you type it in. Nobody can pay before Polar says yes: it took a minute. **Never buy
+   with your own card**: Polar can block your account for that. Buy as in step 6, and put the licence into the
+   version you released. Only then does the Buy button go on the website.
 
 After a change to `shop/worker.js` or `shop/wrangler.toml`, run the deploy command again. The key stays.
 

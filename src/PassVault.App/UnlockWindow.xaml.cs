@@ -482,8 +482,10 @@ public partial class UnlockWindow : Window
             _midFlow = false;
             Mechanism.Reset();
             SetStatus("Could not open your vault", Mood.Bad);
+            // A set-up that failed starts again, as on Linux: the PIN screen has no way back to the 12 words, and they may be the wrong ones.
+            if (previous == PinSetupPanel) Refresh();
+            else if (previous is not null) Show(previous);
             Say(ex.Message);
-            if (previous is not null) Show(previous);
             _ = Drawing.Play("fail");   // beside the PIN box, which can be typed in again already
         }
     }
@@ -527,7 +529,7 @@ public partial class UnlockWindow : Window
         // looked for it itself, a second later.
         if (!VaultStorage.IsSetUp(_stick!.Root)) throw new UnlockException("Your stick was taken out.");
 
-        var main = new MainWindow(_stick.Root, masterKey, header, entries) { StartupNotice = _noticeForVault };
+        var main = new MainWindow(_stick.Root, masterKey, header, entries) { StartupNotice = Unlocker.Notice(_folder, _stick.Root, _noticeForVault) };
 
         _watchStick.Stop();
         Application.Current.MainWindow = main;

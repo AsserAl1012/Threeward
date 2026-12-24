@@ -298,6 +298,7 @@ public partial class UnlockView : UserControl
         {
             var vault = new OpenVault(_folder, _stick!.Root, masterKey);
             _watchStick.Stop();
+            notice = Unlocker.Notice(_folder, vault.StickRoot, notice);
             await Film.Play("open");   // a second, and a key or a click ends it
             Opened?.Invoke(vault, notice);
         }

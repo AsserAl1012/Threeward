@@ -114,10 +114,12 @@ public static class Unlocker
     }
 
     /// <summary>Set this PC up against a stick that has a vault: the 12 words once, then a PIN.</summary>
-    public static (byte[] MasterKey, DeviceProtection Protection) SetUpThisPc(string folder, string stickRoot, string phrase, string pin)
+    /// <param name="madeFrom">What Replace stick just made this stick's vault from - see MachineStore.WriteMirrorVault.</param>
+    public static (byte[] MasterKey, DeviceProtection Protection) SetUpThisPc(
+        string folder, string stickRoot, string phrase, string pin, byte[]? madeFrom = null)
     {
         var device = DeviceSecret.Create(pin);
-        return (Enrolment.Enrol(folder, stickRoot, phrase, pin, device.Secret, device.Protection, device.Sealed).MasterKey,
+        return (Enrolment.Enrol(folder, stickRoot, phrase, pin, device.Secret, device.Protection, device.Sealed, madeFrom).MasterKey,
                 device.Protection);
     }
 
@@ -133,6 +135,16 @@ public static class Unlocker
     }
 
     /// <summary>
+    /// What to say once the vault is open, or null for nothing: that a copy this PC put aside may have more in it (see
+    /// MachineStore.WriteMirrorVault), then how well this PC guards the PIN. The help page has the words in quotes.
+    /// It is not sure that something is missing, so this does not say it is.
+    /// </summary>
+    public static string? Notice(string folder, string stickRoot, string? weakness)
+        => MachineStore.KeptCopyMayHaveMore(folder, stickRoot)
+            ? $"This PC kept another copy of this vault. If something is missing here, read \"Passwords are missing\" on the help page. {weakness}".TrimEnd()
+            : weakness;
+
+    /// <summary>
     /// A re-key on another PC leaves this PC's PIN slot fitting keys that no longer exist. Unnoticed,
     /// the PIN said "set this machine up again" on every try and nothing offered set-up. So does a
     /// re-key cut short after its new keyfile was written: the vault is the old one, the keyfile is not.
@@ -141,42 +153,31 @@ public static class Unlocker
     public static bool RekeyedSinceSetUp(string stickRoot, MachineFile machine)
         => Peek(stickRoot, header => header.VaultId == machine.VaultId
                && (header.Epoch > machine.EpochAtEnrolment
-                   || Keyfile.FromBytes(Read(VaultStorage.KeyfilePathOn(stickRoot))).ShortId != machine.StickShortId));
+                   || Keyfile.FromBytes(VaultStorage.Read(VaultStorage.KeyfilePathOn(stickRoot))).ShortId != machine.StickShortId));
 
     /// <summary>The crest of the vault on a stick. Null when there is no vault that can be read.</summary>
     public static Crest? CrestOn(string stickRoot) => Peek(stickRoot, header => Crest.Of(header.VaultId));
 
     /// <summary>
     /// A look at the plain part of the vault on a stick, for the screens that look every two seconds.
-    /// Reads the main files and nothing else: ReadVault and ReadKeyfile also finish a write left
-    /// half-done, and asked every two seconds that finished another app's save in the middle of it,
-    /// which that app then reported as failed although the stick held it.
-    /// With no vault.pv - a re-key cut between its vault's two moves - the copy under .bak is the one a
-    /// read opens, so that is the one looked at. Without it this said "not re-keyed", and the PIN box
-    /// stayed up while every try said "set this PC up again".
+    /// Reads and nothing else: ReadVault and ReadKeyfile also finish a write left half-done, and asked
+    /// every two seconds that finished another app's save in the middle of it, which that app then
+    /// reported as failed although the stick held it.
+    /// It looks at the copy that a read opens. With no vault.pv - a re-key cut between its vault's two
+    /// moves - that is the one under .bak. Without it this said "not re-keyed", and the PIN box stayed up
+    /// while every try said "set this PC up again".
     /// </summary>
     private static T? Peek<T>(string stickRoot, Func<VaultHeader, T> look)
     {
         try
         {
-            var path = VaultStorage.VaultPathOn(stickRoot);
-            if (!File.Exists(path)) path += VaultStorage.BackupSuffix;
-            return File.Exists(path) ? look(VaultFile.ReadHeader(Read(path))) : default;
+            return VaultStorage.NewestCopy(VaultStorage.VaultPathOn(stickRoot)) is { } path ? look(VaultFile.ReadHeader(VaultStorage.Read(path))) : default;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
                                        or System.Text.Json.JsonException)
         {
             return default;   // the unlock itself will say what is wrong with it
         }
-    }
-
-    /// <summary>File.ReadAllBytes lets nobody move the file while it reads, and that made another app's save fail now and then.</summary>
-    private static byte[] Read(string path)
-    {
-        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        var bytes = new byte[file.Length];
-        file.ReadExactly(bytes);
-        return bytes;
     }
 }
 

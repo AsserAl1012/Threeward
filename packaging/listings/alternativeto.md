@@ -47,8 +47,8 @@ Don't advertise on your profile or ask for likes.
 > can be tried.
 >
 > If the stick is lost, a 12-word recovery phrase, shown once at set-up and stored nowhere, gets
-> everything back and turns the old stick into a dead key. Every PC you set up also keeps an
-> encrypted spare copy of the vault.
+> everything back onto a new stick with new keys. Every PC you set up also keeps an encrypted spare
+> copy of the vault.
 >
 > Threeward never connects to the network: no account, no cloud, no telemetry. It encrypts with
 > AES-256-GCM and Argon2id, imports from 14 browsers and password managers, wipes copied passwords

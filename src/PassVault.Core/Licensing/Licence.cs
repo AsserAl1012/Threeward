@@ -37,9 +37,8 @@ public static class LicenceKey
     /// The public halves of the keys that may sign a licence, as base64 SubjectPublicKeyInfo. A
     /// licence is good if any one of them signed it. The private halves are never shipped.
     ///
-    /// It is a list so that the shop can have a key pair of its own: its public half is one more
-    /// line here. If that key ever leaks, only its line has to change - the key at home, and every
-    /// licence it signed, stay good.
+    /// It is a list so that the shop has a key pair of its own. If that one ever leaks, only its line
+    /// has to change - the key at home, and every licence it signed, stay good.
     ///
     /// LicenceMaker keygen makes the pair at home, once, and refuses while that key is there. Never delete
     /// the key at home to make a pair for the shop: nobody can make it again.
@@ -47,6 +46,7 @@ public static class LicenceKey
     public static readonly string[] PublicKeys =
     [
         "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEYhgIxG7stOA+LXc4hnnQFo+abWmZbECCClB85ijQHMEfAULJ8gbXXG3ft3vH1xRKrhEjtbSl6V2nJ1GNBegrJg==",   // the key at home
+        "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEmx5Yr5wSDsPLsk6MHmM/iRk/Z9QWKTmk7KdCOd6blA7fW4/sG46NQO/3mXoqMJb99h0DwR7N4KXuKpmMFO73xQ==",   // the shop's key
     ];
 
     /// <summary>
@@ -141,8 +141,8 @@ public static class LicenceKey
 }
 
 /// <summary>
-/// What is free, what a licence adds and what it costs. The licence screens of both window apps say
-/// these very words, so they cannot promise different things. When an extra is built, Adds changes.
+/// What is free, what a licence adds, what it costs and what an owner reads. The licence screens of both window
+/// apps say these very words, so they cannot promise different things. When an extra is built, Adds changes.
 /// </summary>
 public static class LicenceText
 {
@@ -155,8 +155,24 @@ public static class LicenceText
                                + "more than one vault, the browser extension and sync";
 
     public const string Price = "One payment of £5 including VAT - about the price of a coffee - or more if you like. Not a subscription. "
-                                + "It never expires, works offline forever, and pays for what is built next. "
+                                + "It never expires, works offline, and pays for what is built next. "
                                 + "Threeward is open source under the GPL, so it cannot die on you.";
+
+    /// <summary>
+    /// Where a licence is bought: the price box on the website, which has the link to the shop. Not the shop itself -
+    /// so the shop can move without a new version of the app.
+    /// </summary>
+    public const string Page = "asseral1012.github.io/Threeward/#licence";
+
+    /// <summary>
+    /// What stands before Page on Linux and in the terminal. There it is an address to copy and not a button: a browser
+    /// that Threeward starts on Linux is cut off from the internet too, like Threeward itself.
+    /// </summary>
+    public const string Buy = "To buy a licence, open this page in your browser:";
+
+    public const string Owned = "Thank you. This copy is yours: it never expires, it has no account, and it never contacts anything. "
+                                + "Nobody can switch it off, including me. If the shop's signing key is ever stolen, you may have "
+                                + "to swap your licence for a fresh one when you update. That is free.";
 }
 
 /// <summary>Where the licence lives on this machine, and whether there is one.</summary>
