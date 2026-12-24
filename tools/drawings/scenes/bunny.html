@@ -7,19 +7,19 @@ svg *{transform-box:fill-box;transform-origin:center}
 @keyframes hop{0%{transform:none}50%{transform:translate(62px,-44px)}100%{transform:translate(125px,-4px) scale(.25);opacity:0}}
 @keyframes swing{to{transform:scaleX(.1)}}
 @keyframes fadein{to{opacity:1}}
-@keyframes droop{35%,100%{transform:rotate(-60deg)}}
+@keyframes droop{20%,75%{transform:rotate(-60deg)}}
 @keyframes shake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 @keyframes red{25%,75%{fill:#EC6A60}}
 .b-earl,.b-earr{transform-origin:50% 100%}
 .b-door{transform-origin:0% 50%}
-.s-wait .b-earl{animation:ear 1.4s ease-in-out infinite}
-.s-wait .b-earr{animation:ear 1.4s .15s ease-in-out infinite}
+.s-wait .b-earl{animation:ear 1.4s -.15s ease-in-out infinite}
+.s-wait .b-earr{animation:ear 1.4s ease-in-out infinite}
 .s-wait .b-nose{animation:sniff .35s ease-in-out infinite alternate}
 .s-wait .b-kh{animation:glint 1.4s ease-in-out infinite}
 .s-open .b-bun{animation:hop .6s .25s cubic-bezier(.3,.7,.4,1) both}
 .s-open .b-door{animation:swing .4s ease-in forwards}
 .s-open .b-glow{animation:fadein .5s .3s ease-out forwards}
-.s-fail .b-earl,.s-fail .b-earr{animation:droop .6s ease-out forwards}
+.s-fail .b-earl,.s-fail .b-earr{animation:droop 1s ease-out}
 .s-fail .b-bun{animation:shake .5s}
 .s-fail .b-kh{animation:red .8s}
 </style>

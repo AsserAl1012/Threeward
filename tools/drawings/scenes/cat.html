@@ -16,6 +16,8 @@ svg *{transform-box:fill-box;transform-origin:center}
 @keyframes ct-bush{30%{stroke-width:13px;transform:rotate(120deg)}100%{stroke-width:7px;transform:none}}
 @keyframes ct-flatl{30%,70%{transform:rotate(-38deg)}}
 @keyframes ct-flatr{30%,70%{transform:rotate(38deg)}}
+@keyframes ct-shut{8%,85%{opacity:0}}
+@keyframes ct-glare{8%,85%{opacity:1}}
 @keyframes ct-red{25%,75%{fill:#EC6A60}}
 .ct-body,.ct-earl,.ct-earr{transform-origin:50% 100%}
 .ct-tail{transform-origin:100% 0%}
@@ -23,7 +25,7 @@ svg *{transform-box:fill-box;transform-origin:center}
 .ct-bub{transform-origin:0% 50%}
 .ct-head{transform-origin:20% 90%}
 .s-wait .ct-body{animation:ct-breathe .9s ease-in-out infinite alternate}
-.s-wait .ct-tail{animation:ct-swish 1.3s ease-in-out infinite alternate}
+.s-wait .ct-tail{animation:ct-swish 1.3s -.65s ease-in-out infinite alternate}
 .s-wait .ct-bub{animation:ct-bubble 1.8s ease-in-out infinite}
 .s-wait .ct-earr{animation:ct-twitch 2.2s ease-in-out infinite}
 .s-open .ct-bub,.s-fail .ct-bub{opacity:0}
@@ -34,8 +36,8 @@ svg *{transform-box:fill-box;transform-origin:center}
 .s-open .ct-dial{animation:ct-spin .4s .15s ease-in-out forwards}
 .s-open .ct-door{animation:ct-swing .35s .55s ease-in forwards}
 .s-open .ct-glow{animation:ct-glow .35s .6s forwards}
-.s-fail .ct-sleep{animation:ct-out .08s forwards}
-.s-fail .ct-cross{animation:ct-in .08s forwards}
+.s-fail .ct-sleep{animation:ct-shut 1s}
+.s-fail .ct-cross{animation:ct-glare 1s}
 .s-fail .ct-body{animation:ct-puff .7s ease-out}
 .s-fail .ct-tail{animation:ct-bush .7s ease-out}
 .s-fail .ct-earl{animation:ct-flatl .7s}

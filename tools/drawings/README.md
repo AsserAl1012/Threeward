@@ -19,8 +19,10 @@ install. The same scene always gives the same file, so git shows a change only i
 2. Draw. This has to be so:
    - The picture is `viewBox="0 0 320 220"`, and its first shape is the background and fills all of it.
    - `wait`, `open` and `fail` are the classes `s-wait`, `s-open` and `s-fail` on the `<svg>`. `wait` goes
-     round and round. `open` and `fail` play once, from the first moment of `wait`, and stay at their last
-     pose. What they do after one second is cut off.
+     round and round. Its first moment is also the picture that stands still beside the PIN box, so nothing
+     may hang crooked in it: a delay of minus half a swing starts a swing in its middle. `open` and `fail`
+     play once, from that picture on. `open` stays at its last pose, and `fail` has to be back at that
+     picture when it ends, or the drawing jumps. What they do after one second is cut off.
    - Seventeen colours change with the colour scheme. The list is in
      `src/PassVault.Core/Config/UnlockDrawing.cs`, with what each of them becomes. `#0E0F12` is the window
      behind the drawing, `#D8A249` the brass, `#E8EAED` the text, `#EC6A60` the red.

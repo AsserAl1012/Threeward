@@ -587,8 +587,9 @@ pictures on the screen.
 - **A drawing is one Lottie file** (`src/PassVault.Core/Resources/drawings`), built into the program. It
   has three parts one after the other on one timeline, and a marker with the name of each: **`wait`** goes
   round and round while the key is worked out, **`open`** plays once after a right PIN, **`fail`** once
-  after a wrong one. The last two take a second at most, and a test sees to that. What the files are made
-  from, and how to add one, is in [DEVELOPING.md](DEVELOPING.md#the-unlock-drawings).
+  after a wrong one. The last two take a second at most. Beside the PIN box the drawing stands still on the
+  first picture of `wait`, and `fail` ends there. Tests see to both. What the files are made from, and how
+  to add one, is in [DEVELOPING.md](DEVELOPING.md#the-unlock-drawings).
 - **It takes the colours of the look by their exact value.** The drawings are made in 17 colours of the
   default look. For another look each of them is swapped in the file, before it is played, for the one that
   has its place there. So a drawing stands on the window's own background, in every scheme. Any other

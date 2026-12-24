@@ -18,11 +18,12 @@ svg *{transform-box:fill-box;transform-origin:center}
 .re-key{transform:translateY(34px)}
 .s-wait .re-env{animation:re-wig 2.2s ease-in-out infinite}
 .s-wait .re-gl{animation:re-glint 2.2s ease-in-out infinite}
-.re-l1{animation:re-sway 1.7s ease-in-out infinite alternate}
-.re-l2{animation:re-sway 2s ease-in-out infinite alternate-reverse}
+.re-l1{animation:re-sway 1.7s -.85s ease-in-out infinite alternate}
+.re-l2{animation:re-sway 2s -1s ease-in-out infinite alternate-reverse}
 .s-open .re-flap{animation:re-flip .28s ease-in-out forwards}
 .s-open .re-key{animation:re-up .4s .24s cubic-bezier(.3,1.2,.4,1) forwards}
 .s-open .re-sp{animation:re-pop .55s .38s ease-out both}
+.s-fail .re-l1,.s-fail .re-l2{animation:none}
 .s-fail .re-env{animation:re-no .6s}
 .s-fail .re-coin{animation:re-red .9s}
 .s-fail .re-body{animation:re-dim .9s}

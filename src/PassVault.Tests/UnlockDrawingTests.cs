@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using PassVault.Core.Config;
 
@@ -30,6 +31,30 @@ public class UnlockDrawingTests
         }
         Assert.True(drawing.Frame("wait", wait * 0.999) < drawing.Frame("open", TimeSpan.Zero));
         Assert.True(drawing.Frame("open", TimeSpan.FromHours(1)) < drawing.Frame("fail", TimeSpan.Zero));
+    }
+
+    /// <summary>
+    /// After "fail" it stands still beside the PIN box, on the first picture of "wait". So it has to end there, or you see it
+    /// jump. "wait" is the first part in the file and "fail" the last: every movement ends on the value it began with -
+    /// but for what is see-through by then, like the lines of a bark. Nobody sees where that is.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void After_a_no_it_stands_as_it_did_before(string name)
+    {
+        using var file = JsonDocument.Parse(new UnlockDrawing(name, null).Json);
+        var movements = Movements(file.RootElement).ToList();
+        Assert.NotEmpty(movements);
+        Assert.All(movements, keys => Assert.Equal(keys[0].GetProperty("s").GetRawText(), keys[^1].GetProperty("s").GetRawText()));
+
+        static IEnumerable<List<JsonElement>> Movements(JsonElement part) => part.ValueKind switch
+        {
+            JsonValueKind.Array => part.EnumerateArray().SelectMany(Movements),
+            JsonValueKind.Object when part.TryGetProperty("o", out var seen) && seen.GetRawText().EndsWith("\"s\":[0],\"h\":1}]}") => [],
+            JsonValueKind.Object when part.TryGetProperty("a", out var moves) && moves.ToString() == "1" => [[.. part.GetProperty("k").EnumerateArray()]],
+            JsonValueKind.Object => part.EnumerateObject().SelectMany(p => Movements(p.Value)),
+            _ => [],
+        };
     }
 
     /// <summary>
