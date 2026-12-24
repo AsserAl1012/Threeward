@@ -24,6 +24,12 @@
         <!-- With large text this is higher than a small window. -->
         <ScrollViewer x:Name="Scroller">
             <Panel>
+                <!-- look.unlock: a drawing, beside the PIN box and while your key is worked out. In a small window with big
+                     text it is behind the buttons and takes no room from them. -->
+                <Border x:Name="Drawing" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,24,32,0" CornerRadius="8" Background="{DynamicResource Night}">
+                    <local:Film x:Name="Film" Width="320" Height="220" />
+                </Border>
+
                 <StackPanel x:Name="NoStickPanel" Classes="Panel" HorizontalAlignment="Left">
                     <TextBlock Classes="Heading" Text="Plug your Threeward stick in" />
                     <TextBlock x:Name="WhereText" Classes="Sub" />
@@ -83,7 +89,7 @@
 
                 <StackPanel x:Name="BusyPanel" Classes="Panel" HorizontalAlignment="Left">
                     <TextBlock x:Name="BusyText" Classes="Heading" />
-                    <ProgressBar IsIndeterminate="True" Width="320" HorizontalAlignment="Left" />
+                    <ProgressBar x:Name="Bar" Width="320" HorizontalAlignment="Left" />
                 </StackPanel>
             </Panel>
         </ScrollViewer>

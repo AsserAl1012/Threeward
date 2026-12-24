@@ -21,4 +21,5 @@ What it needs from your system (install.sh tells you if one is missing):
 Settings: "threeward config init" writes ~/.config/threeward/config.toml with
 every setting explained. The manual is at https://github.com/AsserAl1012/Threeward
 
-Free and open source under the GPL, version 3 - see LICENSE.
+Free and open source under the GPL, version 3 - see LICENSE. It is built with
+other people's work: NOTICES.txt says whose, and gives their licences.

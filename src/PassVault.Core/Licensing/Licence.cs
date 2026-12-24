@@ -150,7 +150,8 @@ public static class LicenceText
                                + "backups · re-keying after a theft · importing from other password managers · getting your data back out";
 
     public const string Adds = "Your name in the app · eight more colour schemes, and one made from any colour you like · "
-                               + "and, as they are built: unlock animations and more ways to make it yours, auto-type, "
+                               + "eight unlock drawings that move while your vault opens · "
+                               + "and, as they are built: more ways to make it yours, auto-type, "
                                + "more than one vault, the browser extension and sync";
 
     public const string Price = "One payment of £5 including VAT - about the price of a coffee - or more if you like. Not a subscription. "

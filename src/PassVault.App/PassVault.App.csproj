@@ -4,8 +4,20 @@
     <ProjectReference Include="..\PassVault.Core\PassVault.Core.csproj" />
   </ItemGroup>
 
+  <!-- Plays the unlock drawings: see Film.cs. -->
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp.Skottie" Version="3.119.4" />
+  </ItemGroup>
+
   <ItemGroup>
     <Resource Include="..\..\brand\passvault.ico" Link="passvault.ico" />
+  </ItemGroup>
+
+  <!-- Our licence, and those of the work inside, go with every copy: the installer and the Store package
+       hold whatever is published. Without the .txt, Windows asks what to open LICENSE with. -->
+  <ItemGroup>
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -20,5 +32,13 @@
     <Company>Threeward</Company>
     <Description>A password manager that needs your USB stick, your PC and your PIN.</Description>
   </PropertyGroup>
+
+  <!-- Skia brings an 84 MB file that is only for finding faults inside Skia. -->
+  <Target Name="WithoutSkiasSymbols" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.pdb'" />
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.pdb'" />
+    </ItemGroup>
+  </Target>
 
 </Project>

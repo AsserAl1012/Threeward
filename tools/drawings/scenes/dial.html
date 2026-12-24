@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><title>Safe dial</title>
+<style>
+svg *{transform-box:fill-box;transform-origin:center}
+svg use{transform-box:view-box;transform-origin:0 0}
+@keyframes sd-tick{0%,8%,100%{transform:none}15%,24%{transform:rotate(26deg)}31%,40%{transform:rotate(52deg)}50%,58%{transform:rotate(-12deg)}65%,74%{transform:rotate(-38deg)}81%,90%{transform:rotate(-14deg)}}
+@keyframes sd-spin{to{transform:rotate(540deg)}}
+@keyframes sd-turn{to{transform:rotate(120deg)}}
+@keyframes sd-shut{to{transform:scaleX(0)}}
+@keyframes sd-wide{to{transform:none}}
+@keyframes sd-lit{to{opacity:1}}
+@keyframes sd-snap{0%{transform:rotate(80deg)}30%{transform:rotate(-20deg)}50%{transform:rotate(9deg)}68%{transform:rotate(-4deg)}100%{transform:none}}
+@keyframes sd-red{15%,40%,65%,85%{fill:#EC6A60}28%,75%{fill:#5D646E}}
+@keyframes sd-jam{20%{transform:rotate(14deg)}40%{transform:rotate(-5deg)}60%{transform:rotate(3deg)}}
+.sd-front{transform-origin:0% 50%}
+.sd-back{transform-origin:100% 50%;transform:scaleX(0)}
+.sd-hub{transform-box:view-box;transform-origin:204px 111px}
+.sd-keys use{transform-origin:0 0}
+.s-wait .sd-dial{animation:sd-tick 1.6s cubic-bezier(.3,1.4,.5,1) infinite}
+.s-open .sd-dial{animation:sd-spin .42s cubic-bezier(.2,.7,.2,1) forwards}
+.s-open .sd-hub{animation:sd-turn .22s .32s ease-in-out forwards}
+.s-open .sd-front{animation:sd-shut .17s .52s ease-in forwards}
+.s-open .sd-back{animation:sd-wide .24s .69s cubic-bezier(.2,1.2,.5,1) forwards}
+.s-open .sd-glow{animation:sd-lit .3s .55s forwards}
+.s-open .sd-spill{animation:sd-lit .3s .65s forwards}
+.s-fail .sd-dial{animation:sd-snap .7s ease-out}
+.s-fail .sd-mark{animation:sd-red .8s}
+.s-fail .sd-hub{animation:sd-jam .6s ease-out}
+</style>
+<svg viewBox="0 0 320 220" role="img" aria-label="A classic safe with a brass combination dial and a three-spoke brass handle">
+<defs><g id="sd-k" fill="none" stroke="#8C6729"><path d="M0 0V8" stroke-width="2"/><circle cy="15" r="7" stroke-width="4"/><path d="M0 22V52M0 42H8M0 49H8" stroke-width="4"/></g></defs>
+<rect width="320" height="220" fill="#0E0F12"/><rect y="188" width="320" height="32" fill="#15171B"/>
+<polygon class="sd-spill" points="82,192 238,192 276,220 44,220" fill="#D8A249" opacity="0" fill-opacity=".22"/>
+<path d="M86 180H112V192H86ZM208 180H234V192H208Z" fill="#23272E"/>
+<rect x="70" y="38" width="180" height="146" rx="12" fill="#2A2E35" stroke="#3E444D" stroke-width="1.5"/>
+<rect x="82" y="50" width="156" height="122" rx="5" fill="#060708"/>
+<g class="sd-glow" opacity="0"><rect x="84" y="52" width="152" height="118" rx="4" fill="#B8873A"/><rect x="98" y="62" width="124" height="98" rx="2" fill="#E6BA6E"/><rect x="98" y="70" width="124" height="5" fill="#8C6729"/><g class="sd-keys"><use href="#sd-k" x="126" y="75"/><use href="#sd-k" x="160" y="75"/><use href="#sd-k" x="194" y="75"/></g></g>
+<g class="sd-front">
+<rect x="82" y="50" width="156" height="122" rx="5" fill="#1C1F24" stroke="#3E444D" stroke-width="1.5"/><rect x="90" y="58" width="140" height="106" rx="3" fill="none" stroke="#8C6729" stroke-width="1.5"/>
+<circle cx="134" cy="113" r="39" fill="#0E0F12"/>
+<g class="sd-dial"><circle cx="134" cy="113" r="34" fill="#B8873A" stroke="#E6BA6E" stroke-width="2"/><circle cx="134" cy="113" r="29.5" fill="none" stroke="#4A3615" stroke-width="5" pathLength="50" stroke-dasharray=".28 .72" stroke-dashoffset=".14"/><circle cx="134" cy="113" r="28" fill="none" stroke="#4A3615" stroke-width="8" pathLength="10" stroke-dasharray=".1 .9" stroke-dashoffset=".05"/><circle cx="134" cy="113" r="15" fill="#D8A249" stroke="#8C6729" stroke-width="2"/><circle cx="134" cy="113" r="15" fill="none" stroke="#8C6729" stroke-width="5" pathLength="18" stroke-dasharray=".4 .6"/><polygon points="134,83 138,96 130,96" fill="#0E0F12"/></g>
+<polygon class="sd-mark" points="128,66 140,66 134,77" fill="#E8EAED"/>
+<g class="sd-hub"><path d="M204 111V86M204 111L225.700 123.5M204 111L182.300 123.5" stroke="#D8A249" stroke-width="6" stroke-linecap="round"/><g fill="#E6BA6E"><circle cx="204" cy="86" r="5.5"/><circle cx="225.700" cy="123.5" r="5.5"/><circle cx="182.300" cy="123.5" r="5.5"/></g><circle cx="204" cy="111" r="9" fill="#B8873A" stroke="#E6BA6E" stroke-width="2"/></g>
+</g>
+<g class="sd-back"><polygon points="82,50 38,38 38,184 82,172" fill="#2A2E35" stroke="#3E444D" stroke-width="1.5"/><polygon points="75,58 46,50 46,172 75,164" fill="#1C1F24"/><polygon points="38,38 32,41 32,181 38,184" fill="#5D646E"/><path d="M24 66H32V74H24ZM24 107H32V115H24ZM24 148H32V156H24Z" fill="#D8A249"/></g>
+<path d="M76 66H86V86H76ZM76 136H86V156H76Z" fill="#8C6729"/>
+</svg>
+<script src="../scene.js"></script>

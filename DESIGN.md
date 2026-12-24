@@ -540,9 +540,10 @@ from the re-key check, the damaged PIN slot check and the notice about a copy pu
 
 One plain text file, `config.toml`, plus `--set key=value` on the command line for one run. The
 terminal app (on both systems) and the Linux window app read all of it. The Windows window app uses
-only what is on its settings screen for now — `look.scheme`, `look.font_size`, `look.list_side`,
-`look.rows` and `look.band`: there the clipboard always clears after 20 seconds and the other values
-are fixed. What is wrong in the file is said on the first screen of both window apps, once a run.
+only what is on its settings screen for now — `look.scheme`, `look.unlock`, `look.motion`,
+`look.font_size`, `look.list_side`, `look.rows` and `look.band`: there the clipboard always clears after
+20 seconds and the other values are fixed. What is wrong in the file is said on the first screen of both
+window apps, once a run.
 
 - **Where:** `~/.config/threeward/config.toml` on Linux; next to this PC's set-up on Windows
   (`%USERPROFILE%\PassVault\config.toml`); or wherever `PASSVAULT_CONFIG` says.
@@ -584,6 +585,8 @@ are fixed. What is wrong in the file is said on the first screen of both window 
 | `look.list_side` | `"left"` | `"left"`, `"right"` | Which side of the vault window the list is on. Both window apps |
 | `look.rows` | `"roomy"` | `"roomy"`, `"compact"` | How much room each row of that list gets. Both window apps |
 | `look.band` | `"bottom"` | `"top"`, `"bottom"` | Where the state band is in the vault window. Windows only: in the Linux window app it is always at the top |
+| `look.unlock` | `"default"` | `"default"`, the name of a drawing | What both window apps show while the PIN is checked. The names are in `src/PassVault.Core/Config/UnlockDrawing.cs`. Every drawing needs a licence; without one the app keeps the normal one and says so — see [The unlock drawings](#the-unlock-drawings) |
+| `look.motion` | `"system"` | `"system"`, `"still"` | `"system"`: things move, unless the computer asks programs to keep still. `"still"`: they do not. Both window apps |
 | `linux.hide_memory` | true | true/false | See Linux protections |
 | `linux.block_network` | true | true/false | See Linux protections |
 
@@ -594,13 +597,14 @@ On Windows it is a window over the vault window. On Linux it takes the place of 
 details, in the one window there is. The rules are the same in both:
 
 - **It opens with what the app looks like now.** While a scheme waits for a licence the app has its
-  normal colours, so then the card that is lit is `default`. Once the licence is there it is the scheme
-  that waited, although the app has not put it on yet: or Save would write `default` over it.
+  normal colours, so then the card that is lit is `default`. With a drawing it is the same. Once the
+  licence is there, what waited is lit, although the app has not put it on yet: or Save would write
+  `default` over it.
 - **Only the preview changes before Save**, and Save writes everything on the screen in one go.
 - **A look that comes with the licence, without one:** nothing is written, and the licence comes up
   first. What was picked is still there after it, with a licence or without. The question is
-  `Look.IsFree` and `LicenceStore.Load`, as in `Settings.Colours`. There is no second list of what is
-  free.
+  `Settings.NeedsLicence` and `LicenceStore.Load`. What is free is asked of `Look.IsFree`, as in
+  `Settings.Colours`: there is no second list of it. Of the drawings, none is.
 - **It is no way round the lock.** The vault still locks behind it — after the time without use, when
   the stick is pulled out, when the screen locks — and then the screen is gone as well, with whatever
   was not saved on it. What is done on it counts as use.
@@ -631,6 +635,50 @@ app changes the old look; it makes a new one:
   is. On Windows everything in a window is enlarged, and the window with it, as far as the screen has
   room (`TextSize.cs`). Past that nothing grows: most of these windows cannot be made bigger by hand,
   and the last button would be out of reach.
+
+### The unlock drawings
+
+From 1.3.0, `look.unlock` puts a drawing where the four pins are on Windows and the moving bar is on
+Linux. Both window apps play the same eight files. `UnlockDrawing`, in Core, is what they share: the file
+in the right colours, and which picture belongs to which moment. `Film.cs`, one in each app, puts the
+pictures on the screen.
+
+- **A drawing is one Lottie file** (`src/PassVault.Core/Resources/drawings`), built into the program. It
+  has three parts one after the other on one timeline, and a marker with the name of each: **`wait`** goes
+  round and round while the key is worked out, **`open`** plays once after a right PIN, **`fail`** once
+  after a wrong one. The last two take a second at most. Beside the PIN box the drawing stands still on the
+  first picture of `wait`, and `fail` ends there. Tests see to both. What the files are made from, and how
+  to add one, is in [DEVELOPING.md](DEVELOPING.md#the-unlock-drawings).
+- **It takes the colours of the look by their exact value.** The drawings are made in 17 colours of the
+  default look. For another look each of them is swapped in the file, before it is played, for the one that
+  has its place there. So a drawing stands on the window's own background, in every scheme. Any other
+  colour — fur, glass, flames — stays as it is. Linux without a scheme has none of our colours, and its
+  window can be light: there the drawing keeps the colours it was made in, on a small dark card.
+- **Skottie plays it**, the part of Skia for Lottie files. In the Linux app Skia is there already, because
+  Avalonia draws everything with it: the drawing goes straight onto the window's own canvas. WPF has no
+  use for Skia. So the Windows app brings it (`libSkiaSharp.dll`), and draws into a bitmap with it. The
+  library is loaded when there is a drawing to show, and not before: without one the app is as it was.
+- **On Windows it is loaded from the app's own folder, or not at all** (Windows' own system folder counts
+  too). Asked for by its name alone, Windows looks for a missing library in every folder on the `PATH`. In
+  a test it found one there, another program's copy, and loaded it into Threeward. Whatever happens to have
+  the right name has no business inside a password manager. `Film.Load` says where to look, before anything
+  else touches Skia.
+- **No drawing holds up an unlock, or changes one.** The key is worked out by the same code, on a thread
+  of its own, with a drawing or without. The vault is read before `open` begins, so a drawing never opens
+  a door over a vault that does not. A clock ends `open`, and not its last picture: nothing is drawn for a
+  window that nobody can see, and a right PIN would wait for ever. A key or a click ends it at once. Then
+  the stick is looked at once more: pulled out in that second, the vault does not come up. And `fail` plays
+  beside a PIN box that can be typed in again already.
+- **When Skia cannot be loaded** on Windows — the file is gone, or something on the PC blocks it — the
+  unlock screen says so with the reason, and shows the pins. The settings screen says it too. In the Linux
+  app there would be no window at all without it.
+- **Nothing moves for somebody who does not want it to.** That is `look.motion = "still"`, or what the
+  computer asks of every program: in Windows the switch "Animation effects"; on Linux the desktop's own,
+  read through its settings portal (`reduced-motion`, and GNOME's older `enable-animations`). The portal may
+  have to be started first, so it is asked in the background and nothing waits for the answer. Both apps
+  have one place that knows it, `App.Still` and `Program.Still`. A drawing is then its first picture, and
+  the vault opens without the second that `open` takes. The Windows app shows the last picture of `open`
+  for as long as its vault window needs to come.
 
 ### Linux protections: `LinuxProtection`
 

@@ -161,23 +161,22 @@ public partial class VaultView : UserControl
         Say("");
     }
 
-    /// <summary>As Settings.Colours has it.</summary>
-    internal static bool Allowed(string scheme) => Look.IsFree(scheme) || LicenceStore.Load(MachineStore.DefaultFolder) is not null;
+    internal static bool Licensed => LicenceStore.Load(MachineStore.DefaultFolder) is not null;
 
     /// <summary>Every setting on the screen in one go. A look that comes with the licence asks for that first.</summary>
     private void SaveSettings()
     {
-        if (SettingsPane.Scheme is not { } scheme)
+        if (SettingsPane.Scheme is null)
         {
             Say("Nothing was saved: that is not a colour. Write it like #2FA37C.");
             SettingsPane.OwnBox.Focus();
             return;
         }
-        _saveWaits = !Allowed(scheme);
+        _saveWaits = SettingsPane.NeedsLicence.Length > 0 && !Licensed;
         if (_saveWaits)
         {
             OpenLicence();
-            Say($"Nothing is saved yet: {SettingsPane.PickedName} comes with the licence. Paste yours above, or close this to pick another look.", bad: false);
+            Say($"Nothing is saved yet: you need the licence for {SettingsPane.NeedsLicence}. Paste yours above, or close this to pick another look.", bad: false);
             return;
         }
         try
@@ -691,7 +690,7 @@ public partial class VaultView : UserControl
         }
         LicenceBox.Text = "";
         OpenLicence();
-        Say(Program.Settings.ColoursWait ? "The colours in your config.toml appear the next time Threeward starts." : "", bad: false);
+        Say(Program.Settings.LookWaits ? "The look in your config.toml appears the next time Threeward starts." : "", bad: false);
         if (_saveWaits) SaveSettings();
     }
 
@@ -716,8 +715,8 @@ public partial class VaultView : UserControl
         {
             _saveWaits = false;
             Show(SettingsPane);   // with everything as it was picked
-            Say($"Nothing was saved: {SettingsPane.PickedName} comes with the licence. \"default\", "
-                + string.Join(" and ", Look.Schemes.Where(s => s.Free).Select(s => $"\"{s.Name}\"")) + " are free.");
+            Say($"Nothing was saved: you need the licence for {SettingsPane.NeedsLicence}. \"default\", "
+                + string.Join(" and ", Look.Schemes.Where(s => s.Free).Select(s => $"\"{s.Name}\"")) + " are free, and so is unlocking without a drawing.");
             return;
         }
         Show(Panes);
@@ -728,8 +727,8 @@ public partial class VaultView : UserControl
 
     private void OnLock(object? sender, RoutedEventArgs e) => Lock("Locked.");
 
-    /// <summary>Every second: the countdown, and the reasons to lock - idle time, the stick, the screen.</summary>
-    private void Watch()
+    /// <summary>As the vault opens and then every second: the countdown, and the reasons to lock - idle time, the stick, the screen.</summary>
+    internal void Watch()
     {
         // Behind the "has to close" box a lock would save what is being edited, from a state nobody
         // understands - see App.OnUnhandled.

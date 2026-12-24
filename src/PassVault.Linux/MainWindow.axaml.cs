@@ -31,8 +31,9 @@ public partial class MainWindow : Window
         _vault?.Arrange();
     }
 
-    private static void Touched()
+    private void Touched()
     {
+        (Host.Content as UnlockView)?.Skip();
         GuiClipboard.Touched = true;
         _ = GuiClipboard.WipeIfDue();
     }
@@ -62,6 +63,7 @@ public partial class MainWindow : Window
         _vault = new VaultView(vault, notice);
         _vault.Locked += ShowUnlock;
         Host.Content = _vault;
+        _vault.Watch();   // now, and not in a second: the stick may be gone since a drawing began to open the vault
     }
 
     /// <summary>

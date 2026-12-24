@@ -132,14 +132,22 @@
             </StackPanel>
         </Grid>
 
-        <!-- Messages, in the room the controls leave. A long one scrolls: a config.toml with a lot
-             wrong in it used to push the PIN box out of a window that cannot be made bigger. Not
-             focusable, so a click on it does not take the keyboard away from the PIN box. -->
-        <ScrollViewer Grid.Row="3" VerticalAlignment="Bottom" Margin="0,8,0,0"
-                      VerticalScrollBarVisibility="Auto" Focusable="False">
-            <TextBlock x:Name="Message" TextWrapping="Wrap" TextAlignment="Center"
-                       FontSize="12" Foreground="{StaticResource Danger}" MinHeight="34"/>
-        </ScrollViewer>
+        <DockPanel Grid.Row="3">
+            <!-- Messages, in the room the controls leave. A long one scrolls: a config.toml with a lot
+                 wrong in it used to push the PIN box out of a window that cannot be made bigger. Not
+                 focusable, so a click on it does not take the keyboard away from the PIN box. -->
+            <ScrollViewer DockPanel.Dock="Bottom" Margin="0,8,0,0"
+                          VerticalScrollBarVisibility="Auto" Focusable="False">
+                <TextBlock x:Name="Message" TextWrapping="Wrap" TextAlignment="Center"
+                           FontSize="12" Foreground="{StaticResource Danger}" MinHeight="34"/>
+            </ScrollViewer>
+
+            <!-- look.unlock: a drawing, beside the PIN box and while your key is worked out. It stands on the message, so
+                 that it stays where it is when the PIN box makes room for the lock. There is room for it and two lines.
+                 A longer message takes some of that, and the drawing gets smaller: it must never cover the reason why a
+                 vault does not open. -->
+            <local:Film x:Name="Drawing" HorizontalAlignment="Center" VerticalAlignment="Bottom"/>
+        </DockPanel>
 
         <!-- Hidden during anything in progress. It used to sit live on top of the
              busy screen, so clicking it mid-unlock left you with the recovery wizard

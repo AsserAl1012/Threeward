@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:PassVault.App"
              IsHitTestVisible="False" Focusable="False" UseLayoutRounding="False"
-             TextOptions.TextFormattingMode="Ideal" AutomationProperties.Name="Preview of the vault window">
+             TextOptions.TextFormattingMode="Ideal" AutomationProperties.Name="Preview">
 
     <!-- A small picture of the vault window, in the look that is being tried. The brushes are this control's own:
          Show puts them in here, under the names Look gives them. The text styles are needed too: without them the
@@ -29,6 +29,19 @@
     </UserControl.Resources>
 
     <Border Background="{DynamicResource Void}" BorderBrush="{DynamicResource HairStrong}" CornerRadius="6" Padding="12">
+        <Grid>
+        <!-- The unlock window, while the drawing in it is being picked. -->
+        <DockPanel x:Name="Locked" Visibility="Collapsed">
+            <Border DockPanel.Dock="Top" Background="{DynamicResource WorkWash}" BorderBrush="{DynamicResource Accent}" Padding="11,7">
+                <DockPanel>
+                    <local:CrestImage x:Name="CrestOnTheWay" DockPanel.Dock="Right" Height="25" Margin="11,0,-2,0"/>
+                    <TextBlock Text="Opening your vault"/>
+                </DockPanel>
+            </Border>
+            <local:LockMechanism x:Name="Mechanism" DockPanel.Dock="Top" Margin="0,20,0,0"/>
+            <local:Film x:Name="Film" HorizontalAlignment="Center" VerticalAlignment="Bottom"/>
+        </DockPanel>
+
         <DockPanel x:Name="Page">
             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                 <Border DockPanel.Dock="Right" Margin="8,0,0,0"><TextBlock Text="Lock"/></Border>
@@ -87,5 +100,6 @@
                 </Border>
             </Grid>
         </DockPanel>
+        </Grid>
     </Border>
 </UserControl>

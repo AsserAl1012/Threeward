@@ -107,7 +107,7 @@ with `export PASSVAULT_LICENCE_KEY=$(dotnet run throwaway.cs)`.
 dotnet test
 ```
 
-About 390 tests. Most of the time goes on Argon2 and the TPM doing real work on purpose.
+More than 400 tests. Most of the time goes on Argon2 and the TPM doing real work on purpose.
 
 `DeviceSecretTests` use this PC's real TPM and never give it a wrong PIN: the chip counts every
 wrong one, the count is shared with Windows Hello, and at 32 both lock for hours. Test refusals
@@ -245,6 +245,7 @@ the version from `src/Directory.Build.props`.
 | `threeward.png` | the icon — `brand/passvault-256.png`, renamed |
 | `README.txt` | what it is, how to install it, what it needs |
 | `LICENSE` | the GPL-3.0 |
+| `NOTICES.txt` | whose work is inside the programs, and its licences |
 
 Running a newer tarball's `install.sh` over an older install upgrades it: the same places, and
 the vault and settings are left alone.
@@ -357,6 +358,35 @@ actual scaling and clips it.
 
 ---
 
+## The unlock drawings
+
+What plays while a vault opens (`look.unlock`) is made in two steps. `tools/drawings/scenes` has the
+drawings themselves, one file each: SVG that CSS moves, to open in a browser and change by hand.
+`tools/drawings/bake.mjs` turns them into the Lottie files that both window apps play. Those are built into
+the programs. **Never change a Lottie file by hand**: the next run would write over it.
+
+```bash
+node tools/drawings/bake.mjs cat
+```
+
+[tools/drawings/README.md](tools/drawings/README.md) says how to draw one: the size, the three parts, and
+the colours that change with the colour scheme. How the apps play them is in
+[DESIGN.md](DESIGN.md#the-unlock-drawings).
+
+A new drawing also needs:
+
+- a line in `UnlockDrawing.All` (`src/PassVault.Core/Config/UnlockDrawing.cs`): its name in `config.toml`,
+  and the one on the settings screens. Both settings screens and the check of `config.toml` take their list
+  from there, and so do the tests;
+- its name in `Settings.Template`, which is what `config init` writes. A test looks for it;
+- a line in the manual's table, under "While your vault opens";
+- the new number, wherever it says "eight": `LicenceText.Adds`, LICENCE.md, the manual and `index.md`. A
+  test compares the first one with the list;
+- a look at it in both apps, in a dark scheme and a light one. `UnlockDrawingTests` checks the rules, for
+  example that no colour of the default look is left over in another scheme. It cannot see.
+
+---
+
 ## Building the Windows installer
 
 Two commands, in this order.
@@ -368,8 +398,9 @@ dotnet publish src/PassVault.App/PassVault.App.csproj -c Release -r win-x64 --se
 ```
 
 Self-contained means .NET is inside the app, so there is no runtime for the user to install
-and nothing to agree to. Single-file with compression takes it from 136MB across 255 files to
-62MB across 6. The leftover DLLs are WPF's native ones, which cannot go in the bundle.
+and nothing to agree to. Single-file with compression takes it from 151MB across 253 files to
+78MB across 9. The leftover DLLs are native ones, WPF's and Skia's (it plays the unlock drawings), which
+cannot go in the bundle. The two text files are the licence and [NOTICES.txt](NOTICES.txt).
 
 **2. Compile the installer:**
 
@@ -377,7 +408,7 @@ and nothing to agree to. Single-file with compression takes it from 136MB across
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\PassVault.iss
 ```
 
-Out comes `dist/Threeward-1.2.2-setup.exe`, about 55MB. It installs for the current user only,
+Out comes `dist/Threeward-1.2.2-setup.exe`, about 59MB. It installs for the current user only,
 so there is no administrator prompt.
 
 > Inno Setup installs per-user via winget, so it is under `%LOCALAPPDATA%\Programs`, not
@@ -661,10 +692,11 @@ One question, for everything that comes with a licence:
 `LicenceStore.Load(MachineStore.DefaultFolder)` gives the licence, or null for the free version. It
 never throws, not even over a file it may not read. **Nothing about safety may ever ask it**, and
 nothing may nag: the button in the top bar is the only place that brings it up. The exceptions are for
-somebody who has asked for colours that come with a licence. In `config.toml`: then they are told on
-the first screen, once a run, why they do not see them (`Settings.Colours`). And with **Save** on the
-settings screen: then the licence comes up before anything is written. That is the same in both window
-apps, and what is free is said in one place, `Look.IsFree`.
+somebody who has asked for colours or a drawing that come with a licence. In `config.toml`: then they are
+told on the first screen, once a run, why they do not see them (`Settings.Colours` and
+`Settings.Drawing`). And with **Save** on the settings screen: then the licence comes up before anything
+is written, and `Settings.NeedsLicence` names what it is for. That is the same in both window apps. Which
+colours are free is said in one place, `Look.IsFree`. All the drawings come with the licence.
 
 The words on the licence screens are `LicenceText`, for both window apps too. When an extra is built,
 change `Adds` there, and the same list in LICENCE.md, the manual and the website.
@@ -681,6 +713,7 @@ DESIGN.md         how the crypto, the file format and the Linux side work - the 
 UI.md             the design system and the rules behind it
 LICENCE.md        the GPL in plain words, and what buying a licence gets you
 LICENSE           the GPL-3.0 itself
+NOTICES.txt       whose work is inside the programs, and its licences - goes into every download
 SECURITY.md       how to report a security hole privately
 PRIVACY.md        what Threeward collects: nothing
 LAUNCH.md         getting into the Microsoft Store, and getting people to use it
@@ -693,14 +726,15 @@ src/PassVault.Core/       all the logic, no screens - shared by Windows and Linu
   Usb/                    finding sticks, the keyfile, safe writes
   Machine/                this PC's secret (the TPM on Windows, LinuxChip on Linux), machine.pvm,
                           enrolment, recovery, Unlocker, LinuxProtection, the Linux clipboard
-  Config/                 the settings (config.toml and --set), and the default look and the colour
-                          schemes (Look.cs)
+  Config/                 the settings (config.toml and --set), the default look and the colour
+                          schemes (Look.cs), and the unlock drawings (UnlockDrawing.cs)
+  Resources/              the 2,048 words of the recovery phrase, and the unlock drawings as Lottie files
   Import/                 importing the CSV a browser or another password manager exports
   Licensing/              the offline licence check
 src/PassVault.App/        the Windows window app (WPF) - Threeward.exe
 src/PassVault.Cli/        the terminal app, Windows and Linux - threeward (full screen: Tui.cs)
 src/PassVault.Linux/      the Linux window app (Avalonia, Wayland first) - threeward-gui
-src/PassVault.Tests/      about 390 tests
+src/PassVault.Tests/      more than 400 tests
 src/PassVault.Sync/       the LAN reachability probe (step 7, unfinished)
 
 ios/                      the iPhone app - built on GitHub's Macs
@@ -711,6 +745,7 @@ installer/                the Inno Setup script (Windows)
 packaging/linux/          the Linux tarball: make-tarball.sh, install.sh, uninstall.sh,
                           the menu entry, README.txt
 tools/IconMaker/          draws the logo (Windows only)
+tools/drawings/           the unlock drawings, and what makes Lottie files of them (Windows only)
 tools/LicenceMaker/       issues licences - never ship this
 shop/                     the licence page: a buyer's key from Polar in, a licence out
 dist/                     what the builds write - not in git
@@ -736,6 +771,21 @@ look in place first and loads the styles after them — as the app starts, and a
 screen has saved a new look. A style anywhere else keeps the colours it was made with. The default
 colours are `Look.Standard` in `src/PassVault.Core/Config/Look.cs`. [UI.md](UI.md#colour-schemes) says
 how a scheme is made and how to add one.
+
+**SkiaSharp brings an 84 MB file that nobody needs**, `libSkiaSharp.pdb`. It is for finding faults inside
+Skia, and .NET puts it beside the Windows app and into the installer. The target `WithoutSkiasSymbols` in
+`PassVault.App.csproj` leaves it out. Look at the size of `dist/app` after every new version of SkiaSharp.
+
+**The two SkiaSharp packages go together.** `SkiaSharp.Skottie` in the Linux app has to be the version of
+the SkiaSharp that Avalonia brings, because both use the one library inside it. A new Avalonia can mean a
+new number there. Keep the Windows app at the same one, so that a drawing looks the same in both.
+
+**A new package brings somebody's work with it, and most licences ask that the name and the terms go with
+every copy.** `NOTICES.txt` is for that. It names everything that is in a download, and not what is only
+used to build or to test. After a new package, or a new version that brings others with it, compare it
+with `dotnet list <project> package --include-transitive`. Its last two parts are files out of the packages
+themselves, copied whole: `THIRD-PARTY-NOTICES` of `skiasharp.nativeassets.win32` and of
+`microsoft.netcore.app.runtime.win-x64`. Copy them again when those two move on.
 
 **A new look makes everything in the vault window again, from its XAML** (`MainWindow.Redraw`). So what
 has to last belongs in a field of `MainWindow` and not only in a control. And what a control gets from

@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><title>Clockwork</title>
+<style>
+svg *{transform-box:fill-box;transform-origin:center}
+@keyframes cv-tick{0%{transform:none}10%,25%{transform:rotate(var(--t))}35%,50%{transform:rotate(calc(var(--t)*2))}60%,75%{transform:rotate(calc(var(--t)*3))}85%,to{transform:rotate(calc(var(--t)*4))}}
+@keyframes cv-spin{to{transform:rotate(calc(var(--t)*10))}}
+@keyframes cv-in{to{transform:translateX(-17px)}}
+@keyframes cv-swing{to{transform:scaleX(.13)}}
+@keyframes cv-show{to{opacity:1}}
+@keyframes cv-jam{12%{transform:rotate(calc(var(--t)*.5))}26%{transform:rotate(calc(var(--t)*-.15))}40%{transform:rotate(calc(var(--t)*.35))}56%{transform:rotate(calc(var(--t)*-.05))}}
+@keyframes cv-shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes cv-red{20%,65%{stroke:#EC6A60}}
+@keyframes cv-spark{10%,45%{opacity:1}60%{opacity:.2}75%{opacity:.8}}
+.cv-rot{transform-box:view-box;transform-origin:0 0}
+.cv-a{--t:22.5deg}
+.cv-b{--t:-36deg}
+.cv-c{--t:45deg}
+.cv-door{transform-origin:0% 50%}
+.s-wait .cv-g{animation:cv-tick 1.8s cubic-bezier(.3,1.5,.6,1) infinite}
+.s-open .cv-g{animation:cv-spin .6s cubic-bezier(.4,0,.3,1) forwards}
+.s-open .cv-bolt{animation:cv-in .3s .2s cubic-bezier(.5,0,.3,1) forwards}
+.s-open .cv-door{animation:cv-swing .38s .52s cubic-bezier(.5,0,.4,1) forwards}
+.s-open .cv-lit{animation:cv-show .3s .55s forwards}
+.s-fail .cv-g{animation:cv-jam .7s}
+.s-fail .cv-door{animation:cv-shake .5s}
+.s-fail .cv-rim{animation:cv-red .8s}
+.s-fail .cv-bad{animation:cv-spark .7s}
+</style>
+<svg viewBox="0 0 320 220" role="img" aria-label="A round vault door with turning brass gears behind a glass porthole and steel bolts around its edge">
+<rect width="320" height="220" fill="#0E0F12"/><rect y="196" width="320" height="24" fill="#15171B"/>
+<path d="M88 196H212L238 220H62Z" fill="#1C1F24"/>
+<circle cx="150" cy="102" r="89" fill="#2F343C" stroke="#4A505A" stroke-width="2"/><path d="M224.8 133h0M181 176.8h0M119 176.8h0M75.2 133h0M75.2 71h0M119 27.2h0M181 27.2h0M224.8 71h0" stroke="#6A727D" stroke-width="5" stroke-linecap="round"/>
+<circle cx="150" cy="102" r="74" fill="#060708"/>
+<g class="cv-lit" opacity="0"><circle cx="150" cy="102" r="72" fill="#D8A249"/><circle cx="150" cy="102" r="50" fill="#E6BA6E"/><circle cx="150" cy="102" r="26" fill="#F2D9A0"/><path d="M96 196H204L232 220H68Z" fill="#D8A249" opacity=".25"/></g>
+<g class="cv-door"><g class="cv-rot" transform="rotate(-75 150 102)"><g class="cv-bolt"><rect x="206" y="96" width="27" height="12" rx="3.5" fill="#A9AFB8"/><rect x="206" y="98" width="25" height="3" rx="1.5" fill="#D5D9DE"/></g></g><g class="cv-rot" transform="rotate(-37.5 150 102)"><g class="cv-bolt"><rect x="206" y="96" width="27" height="12" rx="3.5" fill="#A9AFB8"/><rect x="206" y="98" width="25" height="3" rx="1.5" fill="#D5D9DE"/></g></g><g class="cv-rot" transform="rotate(0 150 102)"><g class="cv-bolt"><rect x="206" y="96" width="27" height="12" rx="3.5" fill="#A9AFB8"/><rect x="206" y="98" width="25" height="3" rx="1.5" fill="#D5D9DE"/></g></g><g class="cv-rot" transform="rotate(37.5 150 102)"><g class="cv-bolt"><rect x="206" y="96" width="27" height="12" rx="3.5" fill="#A9AFB8"/><rect x="206" y="98" width="25" height="3" rx="1.5" fill="#D5D9DE"/></g></g><g class="cv-rot" transform="rotate(75 150 102)"><g class="cv-bolt"><rect x="206" y="96" width="27" height="12" rx="3.5" fill="#A9AFB8"/><rect x="206" y="98" width="25" height="3" rx="1.5" fill="#D5D9DE"/></g></g>
+<circle cx="150" cy="102" r="73" fill="#23272E" stroke="#D8A249" stroke-width="3"/><circle cx="150" cy="102" r="60" fill="none" stroke="#3E444D" stroke-width="2"/>
+<circle cx="150" cy="102" r="46" fill="#0E0F12"/>
+<g class="cv-g cv-c"><path d="M172.4 103L170.8 97.5L173.9 96.5L175.8 101.9L178.7 102.1L181.4 97.1L184.3 98.6L181.9 103.7L183.7 105.9L189.2 104.3L190.2 107.4L184.8 109.3L184.6 112.1L189.6 114.9L188.1 117.8L183 115.4L180.8 117.2L182.4 122.7L179.3 123.7L177.4 118.3L174.6 118.1L171.8 123.1L168.9 121.6L171.3 116.5L169.5 114.3L164 115.9L163 112.8L168.4 110.9L168.6 108L163.6 105.3L165.1 102.4L170.2 104.8Z" fill="#E6BA6E"/><circle cx="176.6" cy="110.1" r="3.5" fill="#0E0F12"/></g>
+<g class="cv-g cv-b"><path d="M159 91.2L153.4 92.5L152.5 89.5L157.8 87.5L157.9 84.4L152.6 82.2L153.6 79.2L159.2 80.7L161 78.3L158 73.4L160.6 71.6L164.2 76.1L167.1 75.2L167.5 69.5L170.7 69.6L170.9 75.3L173.8 76.3L177.5 71.9L180.1 73.8L176.9 78.6L178.7 81.1L184.2 79.8L185.1 82.8L179.8 84.8L179.7 87.8L185 90L184 93L178.5 91.5L176.6 93.9L179.6 98.8L177 100.6L173.5 96.2L170.6 97L170.1 102.7L167 102.7L166.7 97L163.8 96L160.1 100.3L157.6 98.4L160.7 93.7Z" fill="#D8A249"/><circle cx="168.8" cy="86.1" r="6" fill="#0E0F12"/><circle cx="168.8" cy="86.1" r="2.5" fill="#D8A249"/></g>
+<g class="cv-g cv-a"><path d="M153.6 94.2L158.6 91.4L160.3 93.9L156.1 97.7L157.4 100.7L163.1 100.1L163.7 103L158.3 104.9L158.4 108.3L163.9 109.9L163.4 112.8L157.7 112.5L156.5 115.6L160.9 119.2L159.3 121.7L154.2 119.2L151.8 121.6L154.6 126.6L152.1 128.3L148.3 124.1L145.3 125.4L145.9 131.1L143 131.7L141.1 126.3L137.7 126.4L136.1 131.9L133.2 131.4L133.5 125.7L130.4 124.5L126.8 128.9L124.3 127.3L126.8 122.2L124.4 119.8L119.4 122.6L117.7 120.1L121.9 116.3L120.6 113.3L114.9 113.9L114.3 111L119.7 109.1L119.6 105.7L114.1 104.1L114.6 101.2L120.3 101.5L121.5 98.4L117.1 94.8L118.7 92.3L123.8 94.8L126.2 92.4L123.4 87.4L125.9 85.7L129.7 89.9L132.7 88.6L132.1 82.9L135 82.3L136.9 87.7L140.3 87.6L141.9 82.1L144.8 82.6L144.5 88.3L147.6 89.5L151.2 85.1L153.7 86.7L151.2 91.8Z" fill="#B8873A"/><path d="M139 107m-13 0h26m-13-13v26" stroke="#8C6729" stroke-width="5"/><circle cx="139" cy="107" r="12" fill="none" stroke="#0E0F12" stroke-width="5" pathLength="4" stroke-dasharray=".7 .3" stroke-dashoffset="-.15"/><circle cx="139" cy="107" r="4.5" fill="#E6BA6E"/></g>
+<path class="cv-bad" d="M153.8 88.1L149.8 81.2M159.2 87.4L161.2 79.7M163.4 90.7L170.3 86.7M160.8 100.2L164.8 107.1M155.5 100.9L153.5 108.6M151.3 97.7L144.4 101.7" stroke="#EC6A60" stroke-width="3" stroke-linecap="round" opacity="0"/>
+<circle class="cv-rim" cx="150" cy="102" r="46" fill="none" stroke="#D8A249" stroke-width="4"/><path d="M121 78Q131 67 146 64" fill="none" stroke="#E8EAED" stroke-width="3" stroke-linecap="round" opacity=".35"/>
+</g>
+<path d="M62 66H82V84H62ZM62 120H82V138H62Z" fill="#5D646E"/>
+</svg>
+<script src="../scene.js"></script>
