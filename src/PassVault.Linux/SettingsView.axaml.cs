@@ -111,8 +111,8 @@ public partial class SettingsView : UserControl
     internal string? Scheme => _draft.Scheme == "own" && Typed is null ? null : _draft.InFile;
     internal (string Key, object Value)[] Values =>
     [
-        ("look.scheme", _draft.InFile), ("look.theme", _draft.Theme), ("look.list_side", _draft.Side),
-        ("look.rows", _draft.Rows), ("look.font_size", _draft.Size),
+        ("look.scheme", _draft.InFile), ("look.list_side", _draft.Side), ("look.rows", _draft.Rows), ("look.font_size", _draft.Size),
+        .. ThemeLine.IsVisible ? [("look.theme", _draft.Theme)] : Array.Empty<(string, object)>(),
     ];
 
     // ---- from what is being tried to the screen ----
