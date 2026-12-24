@@ -60,7 +60,11 @@ public partial class UnlockWindow : Window
             _toldSettings = true;
             SayMore("Settings: " + string.Join(" ", App.Settings.Problems));
         }
-        _watchStick.Tick += (_, _) => { if (!_midFlow) Refresh(); };
+        _watchStick.Tick += (_, _) =>
+        {
+            if (!_midFlow) Refresh();
+            else if (_stick is not null) Band.Crest = Unlocker.CrestOn(_stick.Root);   // the stick can be swapped while somebody types their 12 words
+        };
         _watchStick.Start();
     }
 

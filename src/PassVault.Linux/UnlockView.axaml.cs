@@ -40,7 +40,12 @@ public partial class UnlockView : UserControl
         InitializeComponent();
         WhereText.Text = $"This screen notices it on its own. Threeward looks in /media/{Environment.UserName} and "
                          + $"/run/media/{Environment.UserName}, and in sticks.extra_places in your settings.";
-        _watchStick.Tick += (_, _) => { if (!_busy && !_midFlow) Refresh(); };
+        _watchStick.Tick += (_, _) =>
+        {
+            if (_busy) return;
+            if (!_midFlow) Refresh();
+            else if (_stick is not null) CrestPicture.Crest = Unlocker.CrestOn(_stick.Root);   // the stick can be swapped while somebody types their 12 words
+        };
         AttachedToVisualTree += (_, _) =>
         {
             Refresh();

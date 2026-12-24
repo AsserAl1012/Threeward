@@ -29,7 +29,8 @@ public sealed class CrestImage : Image
 
     private static DrawingGroup Drawn(Crest crest)
     {
-        static GeometryDrawing Part(string path, Rgb c) => new() { Brush = new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B)), Geometry = Geometry.Parse(path) };
+        // F1 is the non-zero rule. Without it, the places where two petals of the flower overlap are holes.
+        static GeometryDrawing Part(string path, Rgb c) => new() { Brush = new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B)), Geometry = Geometry.Parse("F1 " + path) };
 
         return new()
         {

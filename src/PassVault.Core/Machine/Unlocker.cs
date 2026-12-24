@@ -141,7 +141,7 @@ public static class Unlocker
     public static bool RekeyedSinceSetUp(string stickRoot, MachineFile machine)
         => Peek(stickRoot, header => header.VaultId == machine.VaultId
                && (header.Epoch > machine.EpochAtEnrolment
-                   || Keyfile.FromBytes(File.ReadAllBytes(VaultStorage.KeyfilePathOn(stickRoot))).ShortId != machine.StickShortId));
+                   || Keyfile.FromBytes(Read(VaultStorage.KeyfilePathOn(stickRoot))).ShortId != machine.StickShortId));
 
     /// <summary>The crest of the vault on a stick. Null when there is no vault that can be read.</summary>
     public static Crest? CrestOn(string stickRoot) => Peek(stickRoot, header => Crest.Of(header.VaultId));
@@ -161,13 +161,22 @@ public static class Unlocker
         {
             var path = VaultStorage.VaultPathOn(stickRoot);
             if (!File.Exists(path)) path += VaultStorage.BackupSuffix;
-            return File.Exists(path) ? look(VaultFile.ReadHeader(File.ReadAllBytes(path))) : default;
+            return File.Exists(path) ? look(VaultFile.ReadHeader(Read(path))) : default;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException
                                        or System.Text.Json.JsonException)
         {
             return default;   // the unlock itself will say what is wrong with it
         }
+    }
+
+    /// <summary>File.ReadAllBytes lets nobody move the file while it reads, and that made another app's save fail now and then.</summary>
+    private static byte[] Read(string path)
+    {
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var bytes = new byte[file.Length];
+        file.ReadExactly(bytes);
+        return bytes;
     }
 }
 

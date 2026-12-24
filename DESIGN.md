@@ -644,14 +644,14 @@ How to run them is in [DEVELOPING.md](DEVELOPING.md#the-tests-on-linux).
 ## The crest
 
 Every vault has a small shield of its own. The unlock screen shows it as soon as the stick is in, so somebody
-with two sticks sees which one it is. It is worked out from the vault's id. So nothing is stored for it, every
+with two vaults sees which one it is. It is worked out from the vault's id. So nothing is stored for it, every
 app on every PC and phone comes to the same one, and it stays the same after a re-key.
 
 **It is a decoration and protects nothing.** The id is in the part of `vault.pv` that anybody can read, and a
 copy of the stick shows the same crest. The right crest does not prove that a stick or an app is genuine.
 
-1. Take the SHA-256 of `threeward crest:` followed by the vault's id, as UTF-8, with the id exactly as the
-   header has it.
+1. Take the SHA-256 of `threeward crest:` followed by the vault's id, as UTF-8. Take the id as text, after the
+   JSON of the header has been read: in the file itself, a `+` in it is written as `\u002B`.
 2. Its first five bytes each choose from a list. The lists are in `src/PassVault.Core/Vault/Crest.cs`:
 
    | Byte | What it chooses | Which one |
@@ -663,7 +663,10 @@ copy of the stick shows the same crest. The right crest does not prove that a st
    | 4 | the figure | `byte mod 24` |
 
 3. Draw it in a box 40 wide and 48 high: the whole shield in the metal, the inside of it in the first colour,
-   the shape in the second colour and cut off where the inside ends, and the figure in the metal.
+   the shape in the second colour and cut off where the inside ends, and the figure in the metal. Fill every drawing by
+   the non-zero rule, or the places where two petals of the flower overlap become holes.
+4. In words, for the mouse and for a screen reader: "a {metal} {figure} on {first colour} and {second colour},
+   {shape}".
 
 That makes 43,008 crests (8 × 7 × 2 × 16 × 24). **The lists are frozen.** One more figure at the end of its list
 would already give nearly everybody another crest. `tests/vectors.json` has some to check a new app with.
