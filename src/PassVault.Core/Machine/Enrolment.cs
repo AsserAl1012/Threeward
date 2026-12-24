@@ -56,9 +56,10 @@ public static class Enrolment
     /// slot, and only once the 12 words have been checked - so typing the wrong words never
     /// touches a working set-up.
     /// </param>
+    /// <param name="madeFrom">What Replace stick just made this stick's vault from - see MachineStore.WriteMirrorVault.</param>
     public static (MachineFile Machine, byte[] MasterKey) Enrol(
         string folder, string stickRoot, string phrase, string pin, byte[] deviceSecret, DeviceProtection protection,
-        byte[]? sealedDevice = null)
+        byte[]? sealedDevice = null, byte[]? madeFrom = null)
     {
         var vault = VaultStorage.ReadVault(stickRoot);
         var keyfile = VaultStorage.ReadKeyfile(stickRoot);
@@ -84,7 +85,7 @@ public static class Enrolment
         };
 
         MachineStore.Write(folder, machine);
-        MachineStore.WriteMirrorVault(folder, vault);
+        MachineStore.WriteMirrorVault(folder, vault, madeFrom, masterKey);
 
         return (machine, masterKey);
     }
@@ -200,7 +201,7 @@ public static class Enrolment
         machine.HighestEpochSeen = header.Epoch;
         machine.HighestRevisionSeen = header.Revision;
         MachineStore.Write(folder, machine);
-        MachineStore.WriteMirrorVault(folder, vault);
+        MachineStore.WriteMirrorVault(folder, vault, key: masterKey);
 
         return (masterKey, machine);
     }
@@ -261,12 +262,12 @@ public static class Enrolment
         }
 
         // Never let an older vault overwrite the good spare copy on this PC.
-        if (ours && !isOld) MachineStore.WriteMirrorVault(folder, vault);
+        if (ours && !isOld) MachineStore.WriteMirrorVault(folder, vault, key: masterKey);
 
         // The words open an older copy on purpose - that is how a restored backup is used. The
         // first save then makes it the current vault and writes it over the newer spare copy
         // here, so move that newer copy somewhere nothing writes over it first.
-        if (ours && isOld) MachineStore.KeepSpareCopy(folder);
+        if (ours && isOld) MachineStore.PutAside(folder, MachineStore.MirrorVaultPathIn(folder));
 
         return masterKey;
     }

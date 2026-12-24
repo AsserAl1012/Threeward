@@ -85,7 +85,7 @@ description: Threeward opens your passwords only when your USB stick, your PC's 
 </ol>
 <div>
 <h3>Lost the stick? Twelve words bring everything back.</h3>
-<p>When you set Threeward up, it shows you 12 words, once, and stores them nowhere. Write them on paper. With them you can open your vault on any PC, make a new stick with new keys, and turn the old one into a dead key.</p>
+<p>When you set Threeward up, it shows you 12 words, once, and stores them nowhere. Write them on paper. With them you can open your vault on any PC, and make a new stick with new keys. Nothing you save from then on opens with the old one.</p>
 </div>
 </div>
 </div>
@@ -147,7 +147,7 @@ description: Threeward opens your passwords only when your USB stick, your PC's 
 <div class="card feature">
 <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14a9 9 0 0 1 15.4-6.4L23 10M23 4v6h-6M23 14a9 9 0 0 1-15.4 6.4L5 18m0 6v-6h6"/></svg>
 <h3>A lost or stolen stick</h3>
-<p>Make a new stick with new keys and new words. The old one stops working, and you get a list of the passwords worth changing.</p>
+<p>Make a new stick with new keys and new words. Nothing you save from then on opens with the old one, and you get a list of the passwords worth changing.</p>
 </div>
 <div class="card feature">
 <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3l9 4v6c0 6-4 10.5-9 12-5-1.5-9-6-9-12V7Z"/><path d="M10 14l3 3 5-6"/></svg>

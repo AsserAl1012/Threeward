@@ -148,7 +148,7 @@ On Windows and Linux:
 - unlock with the PIN alone, with all three ingredients genuinely required
 - keep a spare copy of the encrypted vault on each PC, so a dead stick is not the end
 - count wrong PINs, make you wait longer each time, switch the PIN off after ten
-- survive the stick being pulled out mid-save
+- survive the stick being pulled out in the middle of a save, and have the save on it once it says so
 - spot a damaged file, an edited header, or an old vault being put back
 - copy a username, email or password, marked as a secret so clipboard history leaves it out,
   and wiped 20 seconds later - only if it is still what Threeward put there (the Linux terminal
@@ -157,7 +157,8 @@ On Windows and Linux:
   or the screen locks
 - make a strong password with one button
 - talk to screen readers (on Linux only from X11 - the manual says what that costs)
-- replace a lost, stolen or broken stick: new keys, new words, old stick dead (the window apps)
+- replace a lost, stolen or broken stick: new keys, new words, and nothing you save from then on
+  opens with the old stick (the window apps)
 - save a backup file that plus your 12 words gets everything back
 - import from 14 browsers and password managers, keeping 2FA secrets and leaving cards behind
 - change its colours, its text size and where things are, on a settings screen with a preview - at once,
@@ -165,7 +166,7 @@ On Windows and Linux:
 
 In the Windows app:
 
-- re-key after a theft: new master key, new phrase, entries kept, old phrase dead
+- re-key after a theft: new master key, new phrase, entries kept
 - keep its windows out of screenshots, recordings and screen sharing
 
 On Linux:

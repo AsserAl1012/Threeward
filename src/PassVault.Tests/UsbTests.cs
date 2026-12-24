@@ -234,6 +234,24 @@ public class UsbTests : IDisposable
         Assert.Equal([2], File.ReadAllBytes(path + ".bak"));
     }
 
+    /// <summary>
+    /// What 1.2.2 could leave on a stick pulled out of a Linux PC just after a save: empty files, and one whole copy.
+    /// The vault was called damaged. The whole one goes back in place, or a cut in the next write could cost that too.
+    /// </summary>
+    [Theory]
+    [InlineData(VaultStorage.TempSuffix)]
+    [InlineData(VaultStorage.BackupSuffix)]
+    public void An_empty_file_gives_way_to_a_whole_copy(string whole)
+    {
+        var path = Path.Combine(_stick, "file");
+        File.WriteAllBytes(path, []);
+        File.WriteAllBytes(path + ".bak", []);
+        File.WriteAllBytes(path + whole, [1]);
+
+        Assert.Equal([1], VaultStorage.ReadNewestCopy(path, "nothing there"));
+        Assert.Equal([1], File.ReadAllBytes(path));
+    }
+
     // ---- finding sticks ----
 
     /// <summary>
