@@ -537,27 +537,34 @@ line. That way a leak at the shop never touches the key at home:
 1. Make a new pair for the shop, as in step 5, and put its public half where the leaked one was. Not
    with `keygen`: that is only for the key at home. **Never delete the key at home to make another** —
    nobody can make it again.
-2. From the next version on, licences signed with the leaked key stop counting. Its buyers get a fresh
+2. Release the next version the same day, and put its number on the licence page (in `shop/worker.js`).
+   Until it is out, the page gives out licences that no version takes.
+3. From that version on, licences signed with the leaked key stop counting. Its buyers get a fresh
    one from the licence page, with the key they already have. Every licence signed at home goes on
    working.
 
 Until they have it, those buyers are back on the free version, which is complete: a licence never has
 anything to do with opening a vault.
 
-LICENCE.md, the manual and both licence screens promise that nobody can switch a licence off. Today that
-is true, because only the key at home exists. So before the shop's key goes in, say in those places that
-a newer version may ask buyers to swap their licence for a fresh one, free, if the shop's key ever leaks.
+LICENCE.md, HELP.md, the manual, both licence screens and the licence page promise that a licence goes on
+working for ever. Today that is true, because only the key at home exists. So before the shop's key goes
+in, say in those places that a newer version may ask buyers to swap their licence for a fresh one, free,
+if the shop's key ever leaks.
 
 ### The shop
 
 [Polar](https://polar.sh) sells the licence. It takes the payment, the VAT and the refunds, and gives every
 buyer a key. The **licence page** (`shop/worker.js`) turns that key into a Threeward licence: it asks Polar
 if the key is real, and signs a licence with the name the buyer types. It runs on Cloudflare Workers, free
-for 100,000 visits a day.
+for 100,000 requests a day. One licence takes two.
 
-So nobody sends licences by hand. The page keeps nothing, and the same key always gives the same licence:
-a buyer who lost theirs comes back and gets it again. If Polar or Cloudflare ever closes, sign them by hand,
-as below. Every licence already sold goes on working.
+So nobody sends licences by hand. The page keeps nothing, and the same key always gives a licence with the
+same number, in whatever name is typed: a buyer who lost theirs comes back and gets it again. If Polar or
+Cloudflare ever closes, sign them by hand, as below. Every licence already sold goes on working.
+
+If somebody puts their key on the internet, disable it in Polar: Catalog, Benefits, License Keys. The page
+then refuses it. Licences already made with it go on working. The page takes any key of this shop, so
+before you ever sell a second thing with keys, make it ask Polar for this one's `benefit_id` too.
 
 Try the page with a made-up Polar and a throwaway key. GitHub does the same for every change:
 
@@ -565,19 +572,22 @@ Try the page with a made-up Polar and a throwaway key. GitHub does the same for 
 node shop/test.mjs
 ```
 
-**Opening it.** Do all of this for Polar's test shop first (sandbox.polar.sh, where no card is real) and buy
-a licence there yourself. Then do it again for the real one (polar.sh), with `live` in place of `test`. You
-need [Node](https://nodejs.org) and two free accounts, at Polar and at Cloudflare. Turn on two-step login at both.
+**Opening it.** Do steps 1 to 5 for Polar's test shop first (sandbox.polar.sh, where no card is real) and buy
+a licence there yourself, with the test card 4242 4242 4242 4242. Then do them again for the real one
+(polar.sh), **with `live` in place of `test` in every command**, and step 6. You need [Node](https://nodejs.org)
+and two free accounts, at Polar and at Cloudflare. Turn on two-step login at both.
 
 1. **What a buyer gets.** In Polar: Catalog, Benefits, Create Benefit. Make two:
    - Type **License Keys**. Description: "Your key". Key prefix: `THREEWARD`. Leave the expiry and the limits off.
-   - Type **Custom**. Description: "Get your licence". Private note, with the page's address from step 4:
+   - Type **Custom**, after step 4, which gives the page's address. Description: "Get your licence". Private
+     note, with that address in it:
 
      > Open the licence page, paste your key and type your name. You get your licence straight away. Lost it?
      > Do the same again, any time.
-2. **The licence.** Catalog, Products: "Threeward licence", a one-time purchase, **Pay what you want**, at least
-   £5, tax included. Attach both benefits. Then Catalog, Checkout Links: make a link for it. That link is the
-   Buy button on the website.
+2. **The licence.** First Settings, Payments: Default payment currency **GBP**, Default tax behavior **Inclusive**.
+   Without the second, Polar adds the tax on top in some countries. Then Catalog, Products: "Threeward licence",
+   a one-time purchase, **Pay what you want**, at least £5. Attach both benefits. Then Catalog, Checkout Links:
+   make a link for it. That link is the Buy button on the website.
 3. **The page's settings.** Fill in `shop/wrangler.toml`: `POLAR_ORG` is in Polar under Settings, Identifiers.
 4. **The page.** The second command prints its address:
 
@@ -585,19 +595,29 @@ need [Node](https://nodejs.org) and two free accounts, at Polar and at Cloudflar
    npx wrangler login
    npx wrangler deploy -c shop/wrangler.toml --env test
    ```
-5. **Its signing key.** This makes the key and hands it straight to Cloudflare. It is never on the screen or
-   on the disk, and Cloudflare never shows it to anyone. If it gets lost, make another:
+5. **Its signing key.** First run `node shop/test.mjs` once more: it stops if anything but the key would go to
+   Cloudflare. Then this makes the key and hands it straight over. It is never on the screen or on the disk, and
+   Cloudflare never shows it to anyone. If it gets lost, make another:
 
    ```bash
    dotnet run --project tools/LicenceMaker -- shopkey | npx wrangler secret put SIGNING_KEY -c shop/wrangler.toml --env test
    ```
 
    It prints the public half:
-   - For the **test** shop: put it in the environment variable `PASSVAULT_LICENCE_KEY` and start a Debug build.
+   - For the **test** shop: put it in the environment variable `PASSVAULT_LICENCE_KEY` and start a Debug build
+     with `PASSVAULT_MACHINE` set, as under [Try what comes with a licence](#try-what-comes-with-a-licence).
      That build takes the licence you bought. **Never put this one in the app's list**: anybody can "buy" in the
      test shop with a test card.
-   - For the **real** shop: add it as one line to `LicenceKey.PublicKeys`. Release that version **before** the
-     first sale, because older versions refuse the shop's licences. The page tells buyers which version they need.
+   - For the **real** shop: the command ends in `--env live`, and Cloudflare's tool must answer with the name
+     `threeward-licence-live`. Only then add the public half as one line to `LicenceKey.PublicKeys`. Release that
+     version **before** the first sale, because older versions refuse the shop's licences. The page tells buyers
+     which version they need: if it is not 1.3.0, change the number in `shop/worker.js` and deploy again.
+
+   When you are done: `npx wrangler logout`. Until then, your login at Cloudflare is in a file on this PC.
+6. **Only for the real shop.** In Polar: Finance, Account, Submit for review. It asks for your ID, a bank account,
+   the website and an email address for buyers. Nobody can pay before Polar says yes. Then try it, but **never
+   with your own card**: Polar can block your account for that. Make a discount code of 100%, buy with it, and
+   put the licence into the version you released. Only then does the Buy button go on the website.
 
 After a change to `shop/worker.js` or `shop/wrangler.toml`, run the deploy command again. The key stays.
 

@@ -126,7 +126,7 @@ int ShopKey()
 
     using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     Console.Write(Convert.ToBase64String(ecdsa.ExportPkcs8PrivateKey()));
-    Console.Error.WriteLine("The public half, for LicenceKey.PublicKeys in src/PassVault.Core/Licensing/Licence.cs:\n");
+    Console.Error.WriteLine("The public half. DEVELOPING.md says where it goes, in step 5 of \"The shop\". The test shop's never goes into the app:\n");
     Console.Error.WriteLine(Convert.ToBase64String(ecdsa.ExportSubjectPublicKeyInfo()));
     return 0;
 }

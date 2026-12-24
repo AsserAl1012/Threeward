@@ -9,15 +9,18 @@ export default {
     if (request.method !== "POST") return page(form(env));
 
     const sent = await request.formData();
-    const key = String(sent.get("key") ?? "").replace(/\s/g, "");
-    // One line, single spaces, none at the ends. That is how the app reads it back, and it checks what it reads.
-    const name = [...String(sent.get("name") ?? "").replace(/[\s\p{Cc}]+/gu, " ").trim()].slice(0, 60).join("").trim();
+    // Polar's keys are A to Z, 0 to 9 and "-". Mail and notes programs change the dashes, and add signs nobody can see.
+    const key = String(sent.get("key") ?? "").toUpperCase().replace(/\p{Pd}|\u2212/gu, "-").replace(/[^A-Z0-9-]/g, "");
+    // One line, single spaces, none at the ends, and no "-----" as in the licence's own first and last line.
+    // That is how the app reads it back, and it checks what it reads.
+    const name = [...String(sent.get("name") ?? "").replace(/([\s\p{Cc}]|-{5})+/gu, " ").trim()].slice(0, 60).join("").trim();
     if (!key || !name) return page(form(env, "Please fill in both boxes.", key, name), 400);
 
-    // Polar's check for apps. It needs no password. It says 404 to a key that was never sold, or that was refunded.
+    // Polar's check for apps. It needs no password. It says 404 to a key that was never sold, or that was refunded -
+    // and to a version of itself that it no longer has. So this asks for no version, and gets the newest.
     const answer = await fetch(`${env.POLAR_API}/v1/customer-portal/license-keys/validate`, {
       method: "POST",
-      headers: { "content-type": "application/json", "polar-version": "2026-10" },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ key, organization_id: env.POLAR_ORG }),
       signal: AbortSignal.timeout(10_000),
     }).catch(error => ({ status: String(error) }));
@@ -25,7 +28,7 @@ export default {
       return page(form(env, "Polar does not know this key. Is all of it there? After a refund, a key stops working.", key, name), 404);
     if (answer.status !== 200) {
       console.error("Polar's answer to a key:", answer.status);   // for `wrangler tail`: a wrong setting ends up here too
-      return page(form(env, "Polar is not answering. It is not your fault. Please try again in a few minutes.", key, name), 502);
+      return page(form(env, "Polar is not answering. It is not your fault. Please try again in a few minutes.", key, name), 503);
     }
 
     // The id comes from Polar's number for this key, and the date is the day it was sold. So a buyer who comes

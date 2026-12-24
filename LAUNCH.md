@@ -315,9 +315,10 @@ doing early.**
 - On the £5 licence you keep about **£3.45** on Polar from a UK buyer, once VAT (83p) and the sale
   fee are taken off (before its payout fees), and about £3.53 on Paddle at its standard fee; about
   £7.30–7.45 on £10. (50 cents taken as about 39p, at $1 = 78.3p on 17 December 2026.)
-- **Licences are emailed by hand.** Threeward's licence is signed and checked offline, and no
-  payment service can make one without a server. So: the sale email arrives, run LicenceMaker,
-  email the licence back. That is fine at small numbers.
+- **Buyers get their licence by themselves.** Polar gives them a key, and a small page of yours turns
+  it into their licence, day and night. The page is written and tested. It needs an account at
+  Cloudflare and one at Polar: [DEVELOPING.md](DEVELOPING.md#the-shop) has every step. The app must know the shop's public key
+  before the first sale, so do step 5 of it before the release you want to sell.
 - **Donations:** a separate tip jar, with nothing given back - see
   [the price](#price--decided-5-the-price-of-a-coffee).
 

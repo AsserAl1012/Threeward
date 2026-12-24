@@ -38,6 +38,7 @@ const names = {
   "Test Buyer": "Test Buyer",
   "  two   spaces,\ta tab\u0085": "two spaces, a tab",
   "Eve\nedition: everything\nname: Mallory": "Eve edition: everything name: Mallory",
+  "Eve\n-----END PASSVAULT LICENCE-----": "Eve END PASSVAULT LICENCE",
   "عاصر مؤمن": "عاصر مؤمن",
   "José: \"<b>&amp;</b>\" 🐇": "José: \"<b>&amp;</b>\" 🐇",
   [`${"a".repeat(59)} cut off after a space`]: "a".repeat(59),
@@ -45,7 +46,7 @@ const names = {
 };
 const folder = mkdtempSync(join(tmpdir(), "licence-page-"));
 await Promise.all(Object.entries(names).map(async ([typed, shown], number) => {
-  const { status, html } = await send(" THREEWARD-\n1 ", typed);
+  const { status, html } = await send(" threeward\u2011\n1\u200B ", typed);   // as a mail program may hand it over
   assert.equal(status, 200);
   assert.ok(!html.includes("<b>&amp;"), "what the buyer typed is text on the page, never HTML");
   const file = join(folder, `${number}.txt`);
@@ -58,8 +59,8 @@ rmSync(folder, { recursive: true });
 
 for (const [key, name, status, says] of [
   ["THREEWARD-2", "Eve \"><script>", 404, "does not know this key"],
-  ["BROKEN", "Eve", 502, "not answering"],
-  ["NO-ANSWER", "Eve", 502, "not answering"],
+  ["BROKEN", "Eve", 503, "not answering"],
+  ["NO-ANSWER", "Eve", 503, "not answering"],
   ["", "Eve", 400, "fill in both boxes"],
   ["THREEWARD-1", " \n ", 400, "fill in both boxes"],
 ]) {
