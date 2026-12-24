@@ -21,7 +21,6 @@ public sealed class Film : Control
     private UnlockDrawing? _drawing;
     private Animation? _film;   // never disposed by hand: the thread that draws may still be using it
     private string _part = "wait";
-    private TimeSpan _shown;
     private TaskCompletionSource _skip = new();
 
     /// <summary>Whether it never moves. Null is what the settings and the desktop say; the settings screen tries both.</summary>
@@ -61,17 +60,10 @@ public sealed class Film : Control
     public override void Render(DrawingContext context)
     {
         if (_film is null) return;
-        _shown = _clock.Elapsed;
-        context.Custom(new Picture(new Rect(Bounds.Size), _film, _drawing!.Frame(_part, _shown)));
-        if (_clock.IsRunning && (_part == "wait" || _shown < _drawing.Length(_part))) Next();
+        var shown = _clock.Elapsed;
+        context.Custom(new Picture(new Rect(Bounds.Size), _film, _drawing!.Frame(_part, shown)));
+        if (_clock.IsRunning && (_part == "wait" || shown < _drawing.Length(_part))) TopLevel.GetTopLevel(this)?.RequestAnimationFrame(_ => InvalidateVisual());
     }
-
-    /// <summary>Once more with the screen's next picture. "wait" only 30 times a second: it looks the same, and is half the work.</summary>
-    private void Next() => TopLevel.GetTopLevel(this)?.RequestAnimationFrame(_ =>
-    {
-        if (_part == "wait" && _clock.Elapsed - _shown < TimeSpan.FromMilliseconds(30)) Next();
-        else InvalidateVisual();
-    });
 
     private sealed class Picture(Rect bounds, Animation film, double frame) : ICustomDrawOperation
     {
