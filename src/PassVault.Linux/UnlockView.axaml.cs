@@ -75,6 +75,7 @@ public partial class UnlockView : UserControl
         }
 
         _stick = here.Stick;
+        CrestPicture.Crest = _stick is null ? null : Unlocker.CrestOn(_stick.Root);
         // The second stick too: plugged in, or taken out, while this screen is up is a change to say.
         var screen = $"{here.Situation}|{_stick?.Root}|{here.OtherStick?.Root}";
         if (_screen == screen) return;

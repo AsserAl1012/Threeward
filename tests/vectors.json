@@ -56,5 +56,14 @@
     "pinInputHex": "1111111111111111111111111111111111111111111111111111111111111111222222222222222222222222222222222222222222222222222222222222222234383231",
     "saltHex": "504173735661756c745465737453616c",
     "expectedKeyHex": "fa5aec6020faeb9b764c39ec5e2e47af78407d99e301fad48a07b89b6690b849"
+  },
+  "crest": {
+    "comment": "DESIGN.md, The crest. parting and figure are drawings in SVG path letters, in a box 40 wide and 48 high.",
+    "vaults": [
+      { "vaultId": "6apJfqAW5BCJ9BqmflX/2A==", "words": "a silver flower on pink and purple, in quarters", "metal": "#F1F3F6", "field": "#B83280", "other": "#5B2A86", "parting": "M20,0H40V23H20ZM0,23H20V48H0Z", "figure": "M16.6,17.8A3.4,3.4 0 1 1 23.4,17.8A3.4,3.4 0 1 1 16.6,17.8ZM21.6,21.4A3.4,3.4 0 1 1 28.3,21.4A3.4,3.4 0 1 1 21.6,21.4ZM19.7,27.2A3.4,3.4 0 1 1 26.4,27.2A3.4,3.4 0 1 1 19.7,27.2ZM13.6,27.2A3.4,3.4 0 1 1 20.3,27.2A3.4,3.4 0 1 1 13.6,27.2ZM11.7,21.4A3.4,3.4 0 1 1 18.4,21.4A3.4,3.4 0 1 1 11.7,21.4Z" },
+      { "vaultId": "AAAAAAAAAAAAAAAAAAAAAA==", "words": "a gold drop on red and black, split down the middle", "metal": "#F6C95B", "field": "#B3261E", "other": "#1E2126", "parting": "M20,0H40V48H20Z", "figure": "M20,13.7C23.7,18.8 26.2,21.9 26.2,25.2A6.2,6.1 0 0 1 13.8,25.2C13.8,21.9 16.3,18.8 20,13.7Z" },
+      { "vaultId": "/////////////////////w==", "words": "a gold tower on black and blue, with a cross", "metal": "#F6C95B", "field": "#1E2126", "other": "#1F5FBF", "parting": "M15,0H25V18H40V28H25V48H15V28H0V18H15Z", "figure": "M13.6,14.8H16.5V16.9H18.6V14.8H21.4V16.9H23.5V14.8H26.4V20.4H24.8V30.5H22.1V26.5A2.1,2.1 0 0 0 17.9,26.5V30.5H15.2V20.4H13.6Z" },
+      { "vaultId": "not an id at all", "words": "a silver tower on teal and black, with bars", "metal": "#F1F3F6", "field": "#0F7285", "other": "#1E2126", "parting": "M0,9H40V16H0ZM0,23H40V30H0ZM0,37H40V44H0Z", "figure": "M13.6,14.8H16.5V16.9H18.6V14.8H21.4V16.9H23.5V14.8H26.4V20.4H24.8V30.5H22.1V26.5A2.1,2.1 0 0 0 17.9,26.5V30.5H15.2V20.4H13.6Z" }
+    ]
   }
 }

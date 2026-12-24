@@ -75,6 +75,7 @@ public partial class UnlockWindow : Window
         var sticks = UsbDetect.Find();
         var setUp = sticks.Where(s => s.IsSetUp).ToList();
         var withVault = setUp.FirstOrDefault();
+        Band.Crest = withVault is null ? null : Unlocker.CrestOn(withVault.Root);
 
         if (withVault is not null)
         {

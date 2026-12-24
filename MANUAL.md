@@ -217,6 +217,17 @@ thing is genuinely in hand: your stick, this PC's chip, your key, your vault. Wh
 with your 12 words instead, the second pin stays up — because your phrase does not use this
 PC's chip.
 
+### Your vault's crest
+
+From version 1.3.0 on, your vault has a small shield of its own. You see it at the end of the coloured band,
+and on Linux at the top left. Threeward works it out from your vault, so it is the same on every PC, and it
+stays the same when you replace your stick. With two sticks on your desk, it shows which one is which.
+
+Rest the mouse on it to read it in words, such as "a gold fox on green and blue, in quarters". A screen reader
+says the same, and so does `threeward status` in a terminal.
+
+It is a decoration, not a lock: a copy of your stick shows the same crest.
+
 ### If you type the PIN wrong
 
 It tells you how many tries are left. After three wrong tries it starts making you wait
