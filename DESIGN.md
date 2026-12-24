@@ -607,8 +607,9 @@ pictures on the screen.
 - **No drawing holds up an unlock, or changes one.** The key is worked out by the same code, on a thread
   of its own, with a drawing or without. The vault is read before `open` begins, so a drawing never opens
   a door over a vault that does not. A clock ends `open`, and not its last picture: nothing is drawn for a
-  window that nobody can see, and a right PIN would wait for ever. A key or a click ends it at once. And
-  `fail` plays beside a PIN box that can be typed in again already.
+  window that nobody can see, and a right PIN would wait for ever. A key or a click ends it at once. Then
+  the stick is looked at once more: pulled out in that second, the vault does not come up. And `fail` plays
+  beside a PIN box that can be typed in again already.
 - **When Skia cannot be loaded** on Windows — the file is gone, or something on the PC blocks it — the
   unlock screen says so with the reason, and shows the pins. The settings screen says it too. In the Linux
   app there would be no window at all without it.

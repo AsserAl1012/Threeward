@@ -464,9 +464,10 @@ public partial class UnlockWindow : Window
         // Progress is created here, on the UI thread, so its callback comes back here too.
         var report = new Progress<int>(Stage);
 
+        byte[]? masterKey = null;
         try
         {
-            var masterKey = await Task.Run(() => work(report));
+            masterKey = await Task.Run(() => work(report));
 
             var (header, entries) = ReadVault(masterKey);   // it can still fail here, so before anything says that it opened
             Mechanism.Seat(4, "Your vault");
@@ -476,6 +477,7 @@ public partial class UnlockWindow : Window
         }
         catch (Exception ex)
         {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(masterKey);   // only the vault window did, which does not come
             _midFlow = false;
             Mechanism.Reset();
             SetStatus("Could not open your vault", Mood.Bad);
