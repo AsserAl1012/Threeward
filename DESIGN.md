@@ -498,12 +498,14 @@ are fixed. What is wrong in the file is said on the first screen of both window 
   never writes over one that is there. The exact wording is `Settings.Template` in
   `src/PassVault.Core/Config/Settings.cs`.
 - **The settings screen of the window apps writes it too**, with `Settings.Save`. Only the lines of the
-  settings on that screen change: comments, order and everything else stay, and a setting that was not
-  in the file goes right under its `[section]`. The new file is written beside the old one and then
-  takes its place, as with the vault. That works for a read-only file too, so both screens look for
-  that first, say so, and leave the file alone.
+  settings on that screen change: comments, order, the encoding and everything else stay, and a setting
+  that was not in the file goes right under its `[section]`. The new file is written beside the old one
+  and then takes its place, as with the vault. That works for a read-only file too, so `Settings.Save`
+  looks for that first and leaves the file alone, and both screens say so.
 - **It is read as the app starts**, and by the window apps again when their settings screen has
-  written it. A change made by hand counts from the next start.
+  written it. A change made by hand counts from the next start. On Linux most of them already count from
+  the next Save on the settings screen, because that app uses the whole file: only `sticks.extra_places`,
+  `chip.use`, `look.backend` and `[linux]` are things it does once, as it starts.
 
 | Setting | Default | Allowed | What it does |
 |---|---|---|---|
@@ -533,7 +535,8 @@ On Windows it is a window over the vault window. On Linux it takes the place of 
 details, in the one window there is. The rules are the same in both:
 
 - **It opens with what the app looks like now.** While a scheme waits for a licence the app has its
-  normal colours, so then the card that is lit is `default`.
+  normal colours, so then the card that is lit is `default`. Once the licence is there it is the scheme
+  that waited, although the app has not put it on yet: or Save would write `default` over it.
 - **Only the preview changes before Save**, and Save writes everything on the screen in one go.
 - **A look that comes with the licence, without one:** nothing is written, and the licence comes up
   first. What was picked is still there after it, with a licence or without. The question is
@@ -560,8 +563,8 @@ app changes the old look; it makes a new one:
   default look goes the same way: it is `Look.Standard`, beside the others in `Look.cs`. Then
   `MainWindow.Redraw` throws away what is in the open vault window and builds it again from its XAML.
   The window itself stays, with the vault, the search, the place in the list, the credential on
-  screen and the countdown. The result is the same as a fresh start in that look, pixel for pixel. An
-  edit that is not saved would be lost, so the gear asks about that first.
+  screen and the countdown. The result is the same as a fresh start in that look. An edit that is not
+  saved would be lost, so the gear asks about that first.
 - **Linux.** An Avalonia theme keeps most of the colours it has handed out. `App.Paint` makes a whole
   new theme with the look in it, and puts it in the old one's place. Everything on screen stays, and
   so does an edit.

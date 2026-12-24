@@ -20,9 +20,10 @@ The **Linux window app** (`src/PassVault.Linux`, Avalonia) does not have this lo
 plain Avalonia with its Fluent 2 theme: light or dark as the desktop is (or as `look.theme`
 says), text at `look.font_size`, and one window — the unlock screen, then the vault, then the
 unlock screen again on lock. Only with a `look.scheme` does it take its colours from the same
-place as the Windows app. Its settings screen is a pane in that window, and has the same choices
-and the same rules for switches as [the one here](#the-settings-screen). Every box and button there
-has a spoken name for screen readers.
+place as the Windows app. Its settings screen is a pane in that window. It has the same rules for
+switches as [the one here](#the-settings-screen) and the same choices, but one: **Window** (as the
+desktop, dark or light) in place of **Status bar**. Every box and button there has a spoken name for
+screen readers.
 Why it uses X11 when a screen reader is on is in [DESIGN.md](DESIGN.md#wayland-first-x11-for-screen-readers).
 
 The **terminal app** (`threeward` with nothing after it) is Terminal.Gui, all from the keyboard:

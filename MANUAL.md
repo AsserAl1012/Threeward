@@ -596,7 +596,9 @@ In the terminal app:
   takes it too.
 
 Threeward reads the file when it starts, so a change you make in it yourself counts from the next
-start. What you save on the settings screen counts at once.
+start. What you save on the settings screen counts at once. On Linux, **Save** there reads the whole file
+again, so what you changed in it yourself counts from then on too — all but `sticks.extra_places`,
+`chip.use`, `look.backend` and the two `linux` settings, which wait for the next start.
 
 **A wrong value never stops Threeward starting.** A number outside its range is put back to the
 nearest safe one, anything else wrong goes back to its default, and a name Threeward does not
@@ -1021,8 +1023,7 @@ BEGIN line to the END line:
 
 On Linux the two programs share it, so adding it in one is enough. They take a licence from version
 1.3.0 on; 1.2.2 does not ask for one. Colours in your settings file that waited for the licence appear
-the next time Threeward starts — or at once, if you pick them on the settings screen and press
-**Save**.
+the next time Threeward starts — or at once, if you open the settings screen and press **Save**.
 
 **To take it off a PC**, press the same button and choose **Remove this licence from this PC**, or
 type `threeward licence remove`. That PC is then back on the free version; your vault, your PIN and
