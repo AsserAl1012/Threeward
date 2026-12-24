@@ -105,7 +105,7 @@ public partial class LicenceWindow : Window
         Licence = saved;
         PasteBox.Clear();
         Say(Owner is SettingsWindow ? "Close this, and your settings are saved."
-            : App.Settings.ColoursWait ? "The colours in your config.toml appear the next time Threeward starts." : "", error: false);
+            : App.Settings.LookWaits ? "The look in your config.toml appears the next time Threeward starts." : "", error: false);
         Paint();
     }
 

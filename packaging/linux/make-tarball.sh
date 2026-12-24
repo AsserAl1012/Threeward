@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds dist/threeward-<version>-linux-x64.tar.gz: both programs as single self-contained files
 # (.NET inside - nothing to install first; glibc 2.27 or newer), install.sh, uninstall.sh, the
-# menu entry, the icon, README.txt and the licence. Run it on Linux with the .NET 10 SDK, from anywhere.
+# menu entry, the icon, README.txt, the licence and NOTICES.txt, which says whose work is inside. Run it on
+# Linux with the .NET 10 SDK, from anywhere.
 set -e
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$repo/src/Directory.Build.props")
@@ -14,9 +15,8 @@ for project in PassVault.Cli PassVault.Linux; do
         -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o "$stage" -v q -nologo
 done
 cp "$repo/packaging/linux/install.sh" "$repo/packaging/linux/uninstall.sh" "$repo/packaging/linux/threeward.desktop" \
-   "$repo/packaging/linux/README.txt" "$stage/"
+   "$repo/packaging/linux/README.txt" "$repo/LICENSE" "$repo/NOTICES.txt" "$stage/"
 cp "$repo/brand/passvault-256.png" "$stage/threeward.png"
-[ -f "$repo/LICENSE" ] && cp "$repo/LICENSE" "$stage/"
 chmod 755 "$stage/install.sh" "$stage/uninstall.sh" "$stage/threeward" "$stage/threeward-gui"
 
 tar -C "$(dirname "$stage")" -czf "$repo/dist/$name.tar.gz" "$name"

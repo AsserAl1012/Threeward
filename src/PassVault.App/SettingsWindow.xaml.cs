@@ -19,17 +19,15 @@ public partial class SettingsWindow : Window
 {
     private const string Own = "your own";
 
-    /// <summary>A scheme in its own colours, for the card that picks it.</summary>
-    private sealed record Card(string Name, Look Look)
+    /// <summary>For the card that picks it: a scheme in its own colours, or a drawing in those the app has now.</summary>
+    private sealed record Card(string Of, string Name, string Title, bool Free, Look Look)
     {
-        private readonly bool _free = Look.IsFree(Name);
-
         public Brush Back => SiteMark.Ink(Look.Void);
         public Brush Accent => SiteMark.Ink(Look.Accent);
         public Brush Ink => SiteMark.Ink(Look.TextPrimary);
         public Brush QuietInk => SiteMark.Ink(Look.TextSecondary);
-        public Visibility Cup => _free ? Visibility.Collapsed : Visibility.Visible;
-        public string Spoken => $"Colours: {Name}{(_free ? "" : ", comes with the licence")}";
+        public Visibility Cup => Free ? Visibility.Collapsed : Visibility.Visible;
+        public string Spoken => $"{Of}: {Title}{(Free ? "" : ", comes with the licence")}";
     }
 
     private int _size;
@@ -45,14 +43,17 @@ public partial class SettingsWindow : Window
 
         string[] names = ["default", .. Look.Schemes.Select(s => s.Name), Own];
         foreach (var name in names)
-            Cards.Children.Add(new RadioButton { Style = (Style)Resources["SchemeCard"], DataContext = new Card(name, Look.For(name) ?? Look.Standard) });
+            Cards.Children.Add(new RadioButton { Style = (Style)Resources["SchemeCard"], DataContext = new Card("Colours", name, name, Look.IsFree(name), Look.For(name) ?? Look.Standard) });
+        foreach (var (name, title) in new[] { ("default", "Default") }.Concat(UnlockDrawing.All))
+            Drawings.Children.Add(new RadioButton { Style = (Style)Resources["DrawingCard"], DataContext = new Card("While unlocking", name, title, name == "default", App.Scheme ?? Look.Standard) });
         Hue.Background = new LinearGradientBrush([.. Enumerable.Range(0, 7).Select(i => new GradientStop(SiteMark.Ink(OnRainbow(i * 60)).Color, i / 6.0))], 0);
 
-        // What the app looks like now. A scheme that waits for a licence is not that: the app has its normal colours. Once
-        // there is a licence it is lit all the same, or Save would write "default" over it.
+        // What the app looks like now. Colours or a drawing that wait for a licence are not that: it has its normal ones. Once
+        // there is a licence they are lit all the same, or Save would write "default" over them.
         var scheme = App.Settings.Scheme;
         var own = Rgb.Parse(scheme.Split(' ')[^1]);
-        Put(App.Scheme is null && !Allowed(scheme) ? "default" : own is null ? scheme : Own, App.Settings);
+        Put(App.Scheme is null && !Licensed ? "default" : own is null ? scheme : Own,
+            App.Drawing is null && !Licensed ? "default" : App.Settings.Unlock, App.Settings);
         (scheme.StartsWith("light ") ? OwnLight : OwnDark).IsChecked = true;
         OwnBox.Text = $"{own ?? new Rgb(0x2FA37C)}";
     }
@@ -67,7 +68,11 @@ public partial class SettingsWindow : Window
 
     private static RadioButton Picked(Panel group) => group.Children.Cast<RadioButton>().First(c => c.IsChecked == true);
 
-    private string PickedCard => ((Card)Picked(Cards).DataContext).Name;
+    private static string PickedIn(Panel cards) => ((Card)Picked(cards).DataContext).Name;
+
+    private string PickedCard => PickedIn(Cards);
+    private string Unlock => PickedIn(Drawings);
+    private string Motion => MotionOff.IsChecked == true ? "still" : "system";
     private string ListSide => ListRight.IsChecked == true ? "right" : "left";
     private string Band => BandTop.IsChecked == true ? "top" : "bottom";
     private string Rows => RowsCompact.IsChecked == true ? "compact" : "roomy";
@@ -80,10 +85,12 @@ public partial class SettingsWindow : Window
     private string? Scheme => PickedCard == Own ? OwnScheme : PickedCard;
 
     /// <summary>Everything on the screen but your own colour, which stays in its box.</summary>
-    private void Put(string card, Settings settings)
+    private void Put(string card, string drawing, Settings settings)
     {
         _size = settings.FontSize;
-        Cards.Children.Cast<RadioButton>().First(c => ((Card)c.DataContext).Name == card).IsChecked = true;
+        foreach (var (cards, name) in new[] { ((Panel)Cards, card), (Drawings, drawing) })
+            cards.Children.Cast<RadioButton>().First(c => ((Card)c.DataContext).Name == name).IsChecked = true;
+        (settings.Motion == "still" ? MotionOff : MotionOn).IsChecked = true;
         (settings.ListSide == "right" ? ListRight : ListLeft).IsChecked = true;
         (settings.Band == "top" ? BandTop : BandBottom).IsChecked = true;
         (settings.Rows == "compact" ? RowsCompact : RowsRoomy).IsChecked = true;
@@ -96,7 +103,7 @@ public partial class SettingsWindow : Window
         Say("");
         SizeText.Text = $"{_size}";
         OwnPart.Visibility = PickedCard == Own ? Visibility.Visible : Visibility.Collapsed;
-        if (OwnScheme is { } own) ((RadioButton)Cards.Children[^1]).DataContext = new Card(Own, Look.For(own)!);
+        if (OwnScheme is { } own) ((RadioButton)Cards.Children[^1]).DataContext = new Card("Colours", Own, Own, false, Look.For(own)!);
 
         // The preview is as big as the vault window can get here, and this window has grown itself.
         double times = TextSize.Times(_size, 820, 520);
@@ -112,8 +119,22 @@ public partial class SettingsWindow : Window
         if (text.Length > 0) UIElementAutomationPeer.CreatePeerForElement(Message).RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);   // a screen reader reads it out
     }
 
-    private void OnPicked(object sender, RoutedEventArgs e) => Try();
-    private void OnDefault(object sender, RoutedEventArgs e) => Put("default", Settings.Load(""));
+    private async void OnPicked(object sender, RoutedEventArgs e)
+    {
+        Try();
+        if (!IsLoaded || (e.OriginalSource as FrameworkElement)?.Parent is not Panel group || group != Drawings && group != MotionOn.Parent) return;
+        try
+        {
+            var look = Scheme is { } scheme ? Look.For(scheme) : null;
+            await Preview.Unlock(Unlock == "default" ? null : new(Unlock, look), still: Motion == "still" || !SystemParameters.ClientAreaAnimation);
+        }
+        catch (Exception ex)
+        {
+            Say($"The unlock drawings cannot be shown on this PC. libSkiaSharp.dll: {ex.GetBaseException().Message}");   // see UnlockWindow.OnLoaded
+        }
+    }
+
+    private void OnDefault(object sender, RoutedEventArgs e) => Put("default", "default", Settings.Load(""));
 
     // look.font_size goes from 9 to 32: see Settings.
     private void OnSmaller(object sender, RoutedEventArgs e) { _size = Math.Max(9, _size - 1); Try(); }
@@ -164,13 +185,12 @@ public partial class SettingsWindow : Window
 
         var group = (Panel)to.Parent;
         if (e.OldFocus is RadioButton from && from.Parent == group) to.IsChecked = true;
-        else Picked(group).Focus();
+        else if (Keyboard.IsKeyDown(Key.Tab)) Picked(group).Focus();   // a screen reader comes to the choice that it is about to pick
     }
 
     // ---- saving ----
 
-    /// <summary>As Settings.Colours has it.</summary>
-    private static bool Allowed(string scheme) => Look.IsFree(scheme) || LicenceStore.Load(MachineStore.DefaultFolder) is not null;
+    private static bool Licensed => LicenceStore.Load(MachineStore.DefaultFolder) is not null;
 
     private void OnSave(object sender, RoutedEventArgs e)
     {
@@ -181,24 +201,25 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        if (!Allowed(scheme))
+        var paid = Settings.NeedsLicence(scheme, Unlock);
+        if (paid.Length > 0 && !Licensed)
         {
-            var name = PickedCard == Own ? "your own colour" : $"\"{PickedCard}\"";
             var licence = new LicenceWindow { Owner = this };
-            licence.Say($"Nothing is saved yet: {name} comes with the licence. Paste one here, or close this to pick another look.", error: false);
+            licence.Say($"Nothing is saved yet: you need the licence for {paid}. Paste one here, or close this to pick another look.", error: false);
             ((MainWindow)Owner).ShowOver(licence);
 
             if (PresentationSource.FromVisual(this) is null) return;   // the vault has locked, and this window went with it
-            if (!Allowed(scheme))
+            if (!Licensed)
             {
-                Say($"Nothing was saved: {name} comes with the licence. \"default\", {string.Join(" and ", Look.Schemes.Where(s => s.Free).Select(s => $"\"{s.Name}\""))} are free.");
+                Say($"Nothing was saved: you need the licence for {paid}. \"default\", {string.Join(" and ", Look.Schemes.Where(s => s.Free).Select(s => $"\"{s.Name}\""))} are free, and so is unlocking without a drawing.");
                 return;
             }
         }
 
         try
         {
-            Settings.Save(Settings.DefaultPath, ("look.scheme", scheme), ("look.font_size", _size), ("look.list_side", ListSide), ("look.rows", Rows), ("look.band", Band));
+            Settings.Save(Settings.DefaultPath, ("look.scheme", scheme), ("look.unlock", Unlock), ("look.motion", Motion),
+                ("look.font_size", _size), ("look.list_side", ListSide), ("look.rows", Rows), ("look.band", Band));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

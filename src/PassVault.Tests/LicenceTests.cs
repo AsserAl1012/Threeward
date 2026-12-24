@@ -260,7 +260,7 @@ public class LicenceTests : IDisposable
             var (look, settings) = Start(scheme);
             Assert.Equal(Look.For(scheme), look);
             Assert.Empty(settings.Problems);
-            Assert.False(settings.ColoursWait);
+            Assert.False(settings.LookWaits);
         }
     }
 
@@ -273,7 +273,7 @@ public class LicenceTests : IDisposable
     {
         var (look, settings) = Start(scheme);
         Assert.Null(look);
-        Assert.True(settings.ColoursWait);
+        Assert.True(settings.LookWaits);
         var said = Assert.Single(settings.Problems);
         Assert.Contains($"look.scheme = \"{scheme}\" comes with a licence", said);
         Assert.All(Look.Schemes.Where(s => s.Free), s => Assert.Contains($"\"{s.Name}\"", said));
@@ -284,7 +284,40 @@ public class LicenceTests : IDisposable
         Assert.Equal(Look.For(scheme), look);
         Assert.NotNull(look);
         Assert.Empty(settings.Problems);
-        Assert.False(settings.ColoursWait);
+        Assert.False(settings.LookWaits);
+    }
+
+    /// <summary>The same for a drawing: what you always saw, one sentence, and with a licence the drawing in the colours of the window.</summary>
+    [Fact]
+    public void Every_drawing_comes_with_a_licence_and_the_normal_one_never_asks()
+    {
+        Settings Start(string drawing) => Settings.Load(Path.Combine(_folder, "no-config.toml"), [$"look.unlock={drawing}"]);
+        var settings = Start("default");
+        Assert.Null(settings.Drawing(null, _folder, _publicKey));
+        Assert.Empty(settings.Problems);
+        Assert.False(settings.LookWaits);
+
+        settings = Start("cat");
+        Assert.Null(settings.Drawing(null, _folder, _publicKey));
+        Assert.True(settings.LookWaits);
+        var said = Assert.Single(settings.Problems);
+        Assert.StartsWith("look.unlock = \"cat\" comes with a licence", said);
+        Assert.Contains("\"Free version\" button", said);
+
+        // Colours that wait as well: two sentences, and only the first says where the button is.
+        settings = Settings.Load(Path.Combine(_folder, "no-config.toml"), ["look.scheme=ocean", "look.unlock=cat"]);
+        settings.Drawing(settings.Colours(_folder, _publicKey), _folder, _publicKey);
+        Assert.Equal(2, settings.Problems.Count);
+        Assert.Contains("\"Free version\" button", settings.Problems[0]);
+        Assert.EndsWith("so unlocking looks as it always did for now.", settings.Problems[1]);
+
+        LicenceStore.Save(_folder, Issue("Asser Moemen"), _publicKey);
+        foreach (var (name, _) in UnlockDrawing.All)
+        {
+            settings = Start(name);
+            Assert.Equal(new UnlockDrawing(name, Look.For("ocean")).Json, settings.Drawing(Look.For("ocean"), _folder, _publicKey)!.Json);
+            Assert.Empty(settings.Problems);
+        }
     }
 
     /// <summary>Names are written in small letters. Another way is a typo, said as one - and nobody is told to buy what paper gives them.</summary>
@@ -296,16 +329,18 @@ public class LicenceTests : IDisposable
     {
         var (look, settings) = Start(scheme);
         Assert.Null(look);
-        Assert.False(settings.ColoursWait);
+        Assert.False(settings.LookWaits);
         Assert.Contains("should be one of", Assert.Single(settings.Problems));
     }
 
-    /// <summary>The licence screens promise a number of schemes. So do LICENCE.md, MANUAL.md and the website.</summary>
+    /// <summary>The licence screens promise a number of schemes, and of drawings. So do LICENCE.md, MANUAL.md and the website.</summary>
     [Fact]
-    public void What_buying_adds_has_the_schemes_counted_right()
+    public void What_buying_adds_has_the_schemes_and_the_drawings_counted_right()
     {
         Assert.Contains("eight more colour schemes", LicenceText.Adds);
         Assert.Equal(8, Look.Schemes.Count(s => !s.Free));
+        Assert.Contains("eight unlock drawings", LicenceText.Adds);
+        Assert.Equal(8, UnlockDrawing.All.Length);
     }
 
 #if DEBUG

@@ -30,6 +30,12 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
+    /// <summary>The colours the app has now. Null for its own.</summary>
+    internal static Look? Scheme { get; private set; }
+
+    /// <summary>What plays while the PIN is checked. Null for the moving bar alone.</summary>
+    internal static UnlockDrawing? Drawing { get; private set; }
+
     /// <summary>
     /// The look in the settings, on every window that is open and every one still to come. A theme keeps most of
     /// the colours it has handed out, so a new look is a whole new theme object in the old one's place.
@@ -37,9 +43,10 @@ public partial class App : Application
     /// </summary>
     internal void Paint()
     {
-        var look = Program.Settings.Colours(MachineStore.DefaultFolder);
-        RequestedThemeVariant = VariantFor(look, Program.Settings.Theme);
-        Styles[0] = ThemeFor(look);
+        Scheme = Program.Settings.Colours(MachineStore.DefaultFolder);
+        Drawing = Program.Settings.Drawing(Scheme, MachineStore.DefaultFolder);
+        RequestedThemeVariant = VariantFor(Scheme, Program.Settings.Theme);
+        Styles[0] = ThemeFor(Scheme);
 
         // What is not as big as the rest of the text, by its size when that is 13, the normal one. So it follows look.font_size too.
         foreach (var at13 in new[] { 12, 16, 18, 24, 34, 150 }) Resources[$"Size{at13}"] = at13 * Program.Settings.FontSize / 13.0;
@@ -69,6 +76,8 @@ public partial class App : Application
         // Dark text on light loses more when it is faded: "Pick something on the left" was down to 3.1:1 there.
         own["Bad"] = new SolidColorBrush(look is null ? Color.FromRgb(0xE5, 0x53, 0x4B) : C(look.Danger));
         (own["FadeSome"], own["FadeMore"], own["FadeMost"]) = look is { Dark: false } ? (0.8, 0.8, 0.8) : (0.75, 0.7, 0.6);
+        // Behind an unlock drawing. It has the scheme's colours, and stands on the window. Without a scheme it is always a dark one.
+        own["Night"] = look is null ? new SolidColorBrush(C(Look.Standard.Void)) : Brushes.Transparent;
         if (look is null) return theme;
 
         theme.Palettes[VariantFor(look, "")] = new ColorPaletteResources

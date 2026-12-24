@@ -24,13 +24,15 @@ features. Threeward has **not had an independent security audit yet**.
 the original idea that don't work and what is done instead.
 **[UI.md](UI.md)** — the design system. **[LICENCE.md](LICENCE.md)** — what buying a licence
 gets you. **[LICENSE](LICENSE)** — the GPL-3.0, the terms the code is shared under.
+**[NOTICES.txt](NOTICES.txt)** — whose work is inside the programs, and the licences it came
+with. It is in every download too, beside the GPL.
 
 ## Get it
 
 | For | File | |
 |---|---|---|
-| Windows 10 or 11 | `Threeward-1.2.2-setup.exe` | Installs for you alone, no admin. Installs over PassVault 1.0.2 and removes the old program and shortcuts. |
-| Linux, 64-bit Intel or AMD (x64) | `threeward-1.2.2-linux-x64.tar.gz` | Unpack it and run `./install.sh`. For you alone, no root. Needs glibc 2.27 or newer. |
+| Windows 10 or 11 | `Threeward-1.3.0-setup.exe` | Installs for you alone, no admin. Installs over PassVault 1.0.2 and removes the old program and shortcuts. |
+| Linux, 64-bit Intel or AMD (x64) | `threeward-1.3.0-linux-x64.tar.gz` | Unpack it and run `./install.sh`. For you alone, no root. Needs glibc 2.27 or newer. |
 
 Both are self-contained: .NET is inside, so there is nothing else to install first. A Microsoft
 Store version is planned. [MANUAL.md](MANUAL.md) has the steps for both, and what Linux needs.
@@ -51,6 +53,7 @@ tests/fixture-vault.pv       a real vault file every app must open (fake data, p
 src/PassVault.Core/          all the logic, no screens - shared by Windows and Linux
   Config/Settings.cs         the settings: config.toml and --set key=value (the Windows app uses only the look so far)
   Config/Look.cs             the default look, and the colour schemes: five colours each, the rest worked out so that it can be read
+  Config/UnlockDrawing.cs    the unlock drawings: their files in the colours of a look, and which picture belongs to which moment
   Crypto/Aead.cs             AES-256-GCM
   Crypto/Kdf.cs              Argon2id settings and derivation
   Crypto/Mnemonic.cs         the 12-word phrase
@@ -75,7 +78,8 @@ src/PassVault.Core/          all the logic, no screens - shared by Windows and L
 src/PassVault.App/           the Windows app, Threeward.exe (the window you actually use)
   UnlockWindow.xaml          setup, PIN unlock, recovery
   MainWindow.xaml            search, list, add and edit
-  SettingsWindow.xaml        its colours, where things are and the text size, with a preview
+  SettingsWindow.xaml        its colours, where things are, the text size and what you see while it opens, with a preview
+  Film.cs                    plays an unlock drawing
   RecoveryWindow.xaml        replacing a lost, stolen or broken stick
 src/PassVault.Linux/         threeward-gui, the Linux window app (Avalonia, Wayland first) - the same screens
 src/PassVault.Cli/           threeward, the terminal app - commands, and full screen (Tui.cs)
@@ -85,8 +89,10 @@ brand/                       the logo, the .ico, installer artwork (regenerate w
 installer/PassVault.iss      the Windows installer (Inno Setup)
 packaging/linux/             the Linux tarball: install.sh, uninstall.sh, make-tarball.sh
 tools/IconMaker/             draws the logo as geometry and writes the .ico
+tools/drawings/              the unlock drawings, and what makes Lottie files of them
 tools/LicenceMaker/          the seller's tool - issues licences, never shipped
 LICENSE                      the GPL-3.0
+NOTICES.txt                  whose work is inside the programs, and its licences
 LICENCE.md                   what buying a Threeward licence actually gets you
 ```
 
@@ -148,7 +154,7 @@ On Windows and Linux:
 - unlock with the PIN alone, with all three ingredients genuinely required
 - keep a spare copy of the encrypted vault on each PC, so a dead stick is not the end
 - count wrong PINs, make you wait longer each time, switch the PIN off after ten
-- survive the stick being pulled out mid-save
+- survive the stick being pulled out in the middle of a save, and have the save on it once it says so
 - spot a damaged file, an edited header, or an old vault being put back
 - copy a username, email or password, marked as a secret so clipboard history leaves it out,
   and wiped 20 seconds later - only if it is still what Threeward put there (the Linux terminal
@@ -157,15 +163,17 @@ On Windows and Linux:
   or the screen locks
 - make a strong password with one button
 - talk to screen readers (on Linux only from X11 - the manual says what that costs)
-- replace a lost, stolen or broken stick: new keys, new words, old stick dead (the window apps)
+- replace a lost, stolen or broken stick: new keys, new words, and nothing you save from then on
+  opens with the old stick (the window apps)
 - save a backup file that plus your 12 words gets everything back
 - import from 14 browsers and password managers, keeping 2FA secrets and leaving cards behind
-- change its colours, its text size and where things are, on a settings screen with a preview - at once,
-  with the vault still open (the window apps)
+- change its colours, its text size, where things are and what you see while it opens, on a settings
+  screen with a preview - at once, with the vault still open (the window apps)
+- play a small drawing while the vault opens, and stand still for whoever wants that (the window apps)
 
 In the Windows app:
 
-- re-key after a theft: new master key, new phrase, entries kept, old phrase dead
+- re-key after a theft: new master key, new phrase, entries kept
 - keep its windows out of screenshots, recordings and screen sharing
 
 On Linux:

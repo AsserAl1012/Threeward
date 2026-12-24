@@ -410,8 +410,24 @@ public class MachineTests : IDisposable
         Assert.NotNull(Enrolment.UnlockWithPin(_pc, _stick, Pin, _deviceSecret).MasterKey);
 
         // And the newer copy the restore replaced is still on this PC, somewhere no save reaches.
-        var kept = File.ReadAllBytes(MachineStore.KeptSparePathIn(_pc, MachineStore.Read(_pc).VaultId));
+        var kept = File.ReadAllBytes(MachineStore.KeptSparePathIn(_pc, VaultFile.ReadHeader(original)));
         Assert.Equal(4, VaultFile.ReadHeader(kept).Revision);
+    }
+
+    /// <summary>The same, set up again instead of opened with the 12 words: that wrote over the newer copy at once.</summary>
+    [Fact]
+    public void Setting_up_with_an_older_copy_on_the_stick_keeps_the_newer_spare_copy()
+    {
+        Enrol();
+        var original = VaultStorage.ReadVault(_stick);
+        var masterKey = VaultFile.UnlockWithPhrase(original, _phrase);
+        Enrolment.SaveVault(_pc, _stick, VaultFile.Save(original, masterKey, [new Entry { Name = "newer.com" }]));
+
+        VaultStorage.WriteVault(_stick, original);
+        Enrol();
+
+        var kept = File.ReadAllBytes(MachineStore.KeptSparePathIn(_pc, VaultFile.ReadHeader(original)));
+        Assert.Equal("newer.com", Assert.Single(VaultFile.ReadEntries(kept, masterKey)).Name);
     }
 
     [Fact]
@@ -420,7 +436,7 @@ public class MachineTests : IDisposable
         // The stick is lost, a new one goes in, and "Set up this stick" is the button on screen.
         // The spare copy on this PC is then the only copy of the old vault left anywhere.
         Enrol();
-        var oldId = MachineStore.Read(_pc).VaultId;
+        var old = VaultFile.ReadHeader(VaultStorage.ReadVault(_stick));
         var newStick = NewFolder("new");
         try
         {
@@ -429,9 +445,10 @@ public class MachineTests : IDisposable
             Enrolment.UnlockWithPin(_pc, newStick, Pin, _deviceSecret);
             Enrolment.UnlockWithPin(_pc, newStick, Pin, _deviceSecret);
 
-            var kept = File.ReadAllBytes(MachineStore.KeptSparePathIn(_pc, oldId));
-            Assert.Equal(oldId, VaultFile.ReadHeader(kept).VaultId);
+            var kept = File.ReadAllBytes(MachineStore.KeptSparePathIn(_pc, old));
+            Assert.Equal(old.VaultId, VaultFile.ReadHeader(kept).VaultId);
             Assert.NotNull(VaultFile.UnlockWithPhrase(kept, _phrase));
+            Assert.Null(Unlocker.Notice(_pc, newStick, null));   // another vault: nothing is missing from this one
         }
         finally
         {

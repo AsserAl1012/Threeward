@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><title>Envelope</title>
+<style>
+svg *{transform-box:fill-box;transform-origin:center}
+@keyframes re-wig{0%,60%,100%{transform:none}10%{transform:rotate(-2.4deg)}22%{transform:rotate(2.4deg)}34%{transform:rotate(-1.6deg)}46%{transform:rotate(1deg)}}
+@keyframes re-sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes re-glint{0%,30%{opacity:0;transform:translateX(-14px)}45%{opacity:.9}60%,100%{opacity:0;transform:translateX(14px)}}
+@keyframes re-flip{to{transform:scaleY(-1)}}
+@keyframes re-up{to{transform:translateY(-36px)}}
+@keyframes re-pop{0%{opacity:0;transform:none}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y))}}
+@keyframes re-no{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+@keyframes re-red{18%,70%{fill:#EC6A61}}
+@keyframes re-dim{18%,70%{fill:#7C2A24}}
+@keyframes re-strain{25%{transform:scaleY(.86)}45%{transform:none}60%{transform:scaleY(.92)}75%{transform:none}}
+.re-flap{transform-box:view-box;transform-origin:160px 62px}
+.re-env{transform-origin:50% 100%}
+.re-l1{transform-box:view-box;transform-origin:46px 0}
+.re-l2{transform-box:view-box;transform-origin:274px 0}
+.re-key{transform:translateY(34px)}
+.s-wait .re-env{animation:re-wig 2.2s ease-in-out infinite}
+.s-wait .re-gl{animation:re-glint 2.2s ease-in-out infinite}
+.re-l1{animation:re-sway 1.7s -.85s ease-in-out infinite alternate}
+.re-l2{animation:re-sway 2s -1s ease-in-out infinite alternate-reverse}
+.s-open .re-flap{animation:re-flip .28s ease-in-out forwards}
+.s-open .re-key{animation:re-up .4s .24s cubic-bezier(.3,1.2,.4,1) forwards}
+.s-open .re-sp{animation:re-pop .55s .38s ease-out both}
+.s-fail .re-l1,.s-fail .re-l2{animation:none}
+.s-fail .re-env{animation:re-no .6s}
+.s-fail .re-coin{animation:re-red .9s}
+.s-fail .re-body{animation:re-dim .9s}
+.s-fail .re-flap{animation:re-strain .8s}
+</style>
+<svg viewBox="0 0 320 220" role="img" aria-label="A red envelope sealed with a brass coin, with paper lanterns on both sides">
+<rect width="320" height="220" fill="#0E0F12"/><path d="M0 198H320V220H0Z" fill="#15171B"/>
+<g class="re-l1"><path d="M46 0V44M46 88V106M41 106h10M42 106v10M46 106v13M50 106v10" stroke="#B8873B" stroke-width="2"/><ellipse cx="46" cy="66" rx="25" ry="21" fill="#B5382F"/><path d="M46 45V87M34 48Q28 66 34 84M58 48Q64 66 58 84" stroke="#8E2B24" stroke-width="2" fill="none"/><rect x="36" y="42" width="20" height="5" rx="2" fill="#D8A24A"/><rect x="36" y="85" width="20" height="5" rx="2" fill="#D8A24A"/></g>
+<g class="re-l2"><path d="M274 0V30M274 74V92M269 92h10M270 92v10M274 92v13M278 92v10" stroke="#B8873B" stroke-width="2"/><ellipse cx="274" cy="52" rx="25" ry="21" fill="#B5382F"/><path d="M274 31V73M262 34Q256 52 262 70M286 34Q292 52 286 70" stroke="#8E2B24" stroke-width="2" fill="none"/><rect x="264" y="28" width="20" height="5" rx="2" fill="#D8A24A"/><rect x="264" y="71" width="20" height="5" rx="2" fill="#D8A24A"/></g>
+<ellipse cx="160" cy="200" rx="64" ry="6" fill="#000000" opacity=".35"/>
+<g class="re-env">
+<rect x="108" y="62" width="104" height="136" rx="8" fill="#74201A"/>
+<g class="re-flap"><path d="M108 70Q108 62 116 62H204Q212 62 212 70L164 108Q160 111 156 108Z" fill="#C9483D" stroke="#9A2C25" stroke-width="1.5"/></g>
+<g class="re-key" fill="none" stroke="#E6BA6F" stroke-linecap="round"><circle cx="160" cy="92" r="12" stroke-width="7"/><path d="M160 105V160M160 146h12M160 157h9" stroke-width="7"/><circle cx="160" cy="92" r="4" fill="#0E0F13" stroke="none"/></g>
+<path class="re-body" d="M108 70L156 108Q160 111 164 108L212 70V190Q212 198 204 198H116Q108 198 108 190Z" fill="#B5382F"/>
+<path d="M118 188V132M118 188H202V132" fill="none" stroke="#D8A24A" stroke-width="2" opacity=".55"/><g fill="#D8A24A" opacity=".75"><circle cx="160" cy="148" r="6"/><circle cx="170.5" cy="155.600" r="6"/><circle cx="166.5" cy="168" r="6"/><circle cx="153.5" cy="168" r="6"/><circle cx="149.5" cy="155.600" r="6"/><circle cx="160" cy="159" r="3.5" fill="#B5382F"/></g>
+<g class="re-flap"><circle class="re-coin" cx="160" cy="104" r="17" fill="#D8A24A" stroke="#8C672A" stroke-width="2.5"/><circle cx="160" cy="104" r="12.5" fill="none" stroke="#8C672A" stroke-width="1.5"/><rect x="154.5" y="98.5" width="11" height="11" fill="#74201A"/><path class="re-gl" d="M154 92L162 116" stroke="#FFF3D6" stroke-width="5" stroke-linecap="round" opacity="0"/></g>
+</g>
+<g><circle class="re-sp" style="--x:-46px;--y:-26px" cx="160" cy="58" r="3.5" fill="#E6BA6F" opacity="0"/><circle class="re-sp" style="--x:46px;--y:-26px" cx="160" cy="58" r="3.5" fill="#E6BA6F" opacity="0"/><circle class="re-sp" style="--x:-60px;--y:6px" cx="160" cy="58" r="3" fill="#C9483D" opacity="0"/><circle class="re-sp" style="--x:60px;--y:6px" cx="160" cy="58" r="3" fill="#C9483D" opacity="0"/><circle class="re-sp" style="--x:-26px;--y:-42px" cx="160" cy="58" r="3" fill="#F2D9A0" opacity="0"/><circle class="re-sp" style="--x:26px;--y:-42px" cx="160" cy="58" r="3" fill="#F2D9A0" opacity="0"/><circle class="re-sp" style="--x:-66px;--y:-12px" cx="160" cy="58" r="2.5" fill="#D8A24A" opacity="0"/><circle class="re-sp" style="--x:66px;--y:-12px" cx="160" cy="58" r="2.5" fill="#D8A24A" opacity="0"/></g>
+</svg>
+<script src="../scene.js"></script>

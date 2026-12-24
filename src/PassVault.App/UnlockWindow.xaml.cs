@@ -7,7 +7,9 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using PassVault.Core.Crypto;
 using PassVault.Core.Machine;
+using PassVault.Core.Model;
 using PassVault.Core.Usb;
+using PassVault.Core.Vault;
 
 namespace PassVault.App;
 
@@ -33,7 +35,6 @@ public partial class UnlockWindow : Window
     private const string SetupDamaged = "This PC's setup file is damaged. Type your 12 words to set it up again.";
 
     private bool _midFlow;
-    private bool _tryingPin;
 
     /// <summary>How long this PC's PIN is, so the vault opens the moment the last digit lands.</summary>
     private int _pinLength = Enrolment.MinPinLength;
@@ -43,12 +44,14 @@ public partial class UnlockWindow : Window
         InitializeComponent();
         TextSize.Apply(this);
         ScreenGuard.Protect(this);
+        PreviewKeyDown += (_, _) => Drawing.Skip();
+        PreviewMouseDown += (_, _) => Drawing.Skip();
     }
 
     /// <summary>Why the vault just locked, said once on this screen - see MainWindow.Lock.</summary>
     public (string Text, bool Bad)? Notice { get; init; }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         DarkTitleBar.Apply(this);
         Refresh();
@@ -67,6 +70,19 @@ public partial class UnlockWindow : Window
             else if (_stick is not null) Band.Crest = Unlocker.CrestOn(_stick.Root);   // the stick can be swapped while somebody types their 12 words
         };
         _watchStick.Start();
+
+        if (App.Drawing is null) return;
+        try
+        {
+            await Drawing.Load(App.Drawing);
+            Mechanism.Pins.Visibility = Visibility.Collapsed;   // one thing that moves is enough
+        }
+        catch (Exception ex)
+        {
+            // Skia's file is gone, or something on this PC blocks it. Nobody is kept out of a vault by a drawing. The
+            // file is named here because .NET does not do it in the published app: "Dll was not found." is all it says.
+            SayMore($"Your unlock drawing cannot be shown. libSkiaSharp.dll: {ex.GetBaseException().Message}");
+        }
     }
 
     private void OnClosed(object? sender, EventArgs e) => _watchStick.Stop();
@@ -190,7 +206,6 @@ public partial class UnlockWindow : Window
         if (PinPanel.Visibility != Visibility.Visible)
         {
             Show(PinPanel);
-            PinBox.Focus();
 
             if (machine.FailedAttempts > 0)
                 Say($"{Enrolment.MaxAttempts - machine.FailedAttempts} tries left.");
@@ -231,7 +246,6 @@ public partial class UnlockWindow : Window
     {
         WordsList.ItemsSource = null;   // stop showing them
         Show(PinSetupPanel);
-        NewPinBox.Focus();
     }
 
     // ---- setting this PC up against an existing stick ----
@@ -246,7 +260,6 @@ public partial class UnlockWindow : Window
         _midFlow = true;
         PhraseBox.Clear();
         Show(PinSetupPanel);
-        NewPinBox.Focus();
         Say("");
     }
 
@@ -298,7 +311,7 @@ public partial class UnlockWindow : Window
 
     private async void TryPin()
     {
-        if (_tryingPin) return;
+        if (_midFlow) return;   // one try at a time: a second one would run over the same files
 
         var pin = PinBox.Password;
 
@@ -323,8 +336,6 @@ public partial class UnlockWindow : Window
 
         if (_stick is null) { Say("Plug your stick in first."); PinBox.Clear(); return; }
 
-        // Read the drive now. The two-second poll can set _stick to null while the back-off
-        // below is running, and the lambda then showed a raw NullReferenceException.
         var stickRoot = _stick.Root;
 
         TimeSpan waitFor;
@@ -339,81 +350,58 @@ public partial class UnlockWindow : Window
             return;
         }
 
-        _tryingPin = true;
         PinBox.Clear();
 
-        try
+        bool chipLost = false;
+        await RunSlowly(waitFor > TimeSpan.Zero ? $"Waiting {waitFor.TotalSeconds:0} seconds after earlier wrong tries" : "Opening your vault",
+                        "Argon2id · 64 MiB · 3 passes", report =>
         {
-            if (waitFor > TimeSpan.Zero)
+            // Behind the busy screen, which has no PIN box to type a second try into and no link to the recovery
+            // wizard: this try opens the vault when the wait is over, whatever is on screen by then.
+            Thread.Sleep(waitFor);
+            report.Report(Waited);
+            report.Report(StickFound);
+
+            // The chip is asked inside the unlock, after the try has been counted - it is the
+            // chip that checks the PIN now. A wrong PIN comes back from it as a wrong PIN;
+            // anything else means this PC's secret cannot be opened any more.
+            var key = Enrolment.UnlockWithPin(_folder, stickRoot, pin, typed =>
             {
-                // _midFlow keeps the two-second poll from wiping this message and leaving the
-                // app sitting dead still with a live PIN box - which is what made people
-                // retype the PIN mid-wait and start a second unlock over the same files.
-                _midFlow = true;
-                PinBox.IsEnabled = false;
-
-                // This try is still going to run when the wait ends - and open the vault if the
-                // PIN is right. Leaving the recovery link live meant the wizard could be open by
-                // then, with the vault opening on top of it.
-                RecoveryLink.Visibility = Visibility.Collapsed;
-
-                Say($"Waiting {waitFor.TotalSeconds:0} seconds after earlier wrong tries...", error: false);
-                await Task.Delay(waitFor);
-            }
-
-            bool chipLost = false;
-            await RunSlowly("Opening your vault", "Argon2id · 64 MiB · 3 passes", report =>
-            {
-                report.Report(StickFound);
-
-                // The chip is asked inside the unlock, after the try has been counted - it is the
-                // chip that checks the PIN now. A wrong PIN comes back from it as a wrong PIN;
-                // anything else means this PC's secret cannot be opened any more.
-                var key = Enrolment.UnlockWithPin(_folder, stickRoot, pin, typed =>
+                try
                 {
-                    try
-                    {
-                        var secret = DeviceSecret.Open(_folder, typed).Secret;
-                        report.Report(ChipRead);
-                        report.Report(Deriving);
-                        return secret;
-                    }
-                    catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException
-                                                   or System.Security.Cryptography.CryptographicException)
-                    {
-                        chipLost = true;   // see below
-                        throw;
-                    }
-                }).MasterKey;
+                    var secret = DeviceSecret.Open(_folder, typed).Secret;
+                    report.Report(ChipRead);
+                    report.Report(Deriving);
+                    return secret;
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException
+                                               or System.Security.Cryptography.CryptographicException)
+                {
+                    chipLost = true;   // see below
+                    throw;
+                }
+            }).MasterKey;
 
-                // Proven right, so a set-up from before the chip checked PINs can move over now.
-                // It never throws: what fails is tried again next time.
-                DeviceSecret.UpgradeIfOld(_folder, pin);
+            // Proven right, so a set-up from before the chip checked PINs can move over now.
+            // It never throws: what fails is tried again next time.
+            DeviceSecret.UpgradeIfOld(_folder, pin);
 
-                report.Report(KeyReady);
-                return key;
-            });
+            report.Report(KeyReady);
+            return key;
+        });
 
-            // The chip was cleared or the board replaced: no PIN can ever work here again, and
-            // the message says to set this PC up again - so offer exactly that.
-            if (chipLost)
-            {
-                Show(EnrolPanel);
-                Say("This PC's own secret can no longer be opened - its chip was cleared, or Windows was "
-                    + "reinstalled. Type your 12 words to set this PC up again.", error: false);
-            }
-        }
-        finally
+        // The chip was cleared or the board replaced: no PIN can ever work here again, and
+        // the message says to set this PC up again - so offer exactly that.
+        if (chipLost)
         {
-            _tryingPin = false;
-            PinBox.IsEnabled = true;
+            Show(EnrolPanel);
+            Say("This PC's own secret can no longer be opened - its chip was cleared, or Windows was "
+                + "reinstalled. Type your 12 words to set this PC up again.", error: false);
         }
     }
 
     private void OnRecovery(object sender, RoutedEventArgs e)
     {
-        if (_tryingPin) return;   // see TryPin: a waiting try still opens the vault when it ends
-
         _watchStick.Stop();
 
         var recovery = new RecoveryWindow();
@@ -426,7 +414,6 @@ public partial class UnlockWindow : Window
     {
         _midFlow = true;
         Show(PhrasePanel);
-        RecoveryBox.Focus();
         Say("");
     }
 
@@ -468,6 +455,7 @@ public partial class UnlockWindow : Window
     private async Task RunSlowly(string state, string detail, Func<IProgress<int>, byte[]> work)
     {
         var previous = VisiblePanel();
+        App.ScreenLocked = false;   // from here on it counts, the wait after wrong PINs with it
 
         SetStatus(state, Mood.Working, detail);
         Mechanism.Reset();
@@ -477,21 +465,28 @@ public partial class UnlockWindow : Window
         // Progress is created here, on the UI thread, so its callback comes back here too.
         var report = new Progress<int>(Stage);
 
+        byte[]? masterKey = null;
         try
         {
-            var masterKey = await Task.Run(() => work(report));
+            masterKey = await Task.Run(() => work(report));
 
+            var (header, entries) = ReadVault(masterKey);   // it can still fail here, so before anything says that it opened
             Mechanism.Seat(4, "Your vault");
-            await Task.Delay(200);            // let the last pin land before the window changes
-            OpenVault(masterKey);
+            // The last pin lands before the window changes. A drawing takes a second, and a key or a click ends it.
+            await Task.WhenAll(Task.Delay(200), Drawing.Play("open"));
+            OpenVault(masterKey, header, entries);
         }
         catch (Exception ex)
         {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(masterKey);   // only the vault window did, which does not come
             _midFlow = false;
             Mechanism.Reset();
             SetStatus("Could not open your vault", Mood.Bad);
+            // A set-up that failed starts again, as on Linux: the PIN screen has no way back to the 12 words, and they may be the wrong ones.
+            if (previous == PinSetupPanel) Refresh();
+            else if (previous is not null) Show(previous);
             Say(ex.Message);
-            if (previous is not null) Show(previous);
+            _ = Drawing.Play("fail");   // beside the PIN box, which can be typed in again already
         }
     }
 
@@ -502,6 +497,7 @@ public partial class UnlockWindow : Window
     {
         switch (step)
         {
+            case Waited: Band.State = "Opening your vault"; break;
             case StickFound: Mechanism.Seat(1, "Your stick"); break;
             case ChipRead: Mechanism.Seat(2, "This PC's chip"); break;
             case Deriving: Mechanism.Breathe(3, "Deriving your key"); break;
@@ -509,21 +505,31 @@ public partial class UnlockWindow : Window
         }
     }
 
+    private const int Waited = 0;
     private const int StickFound = 1;
     private const int ChipRead = 2;
     private const int Deriving = 3;
     private const int KeyReady = 4;
 
     /// <summary>
-    /// Build the window first, then stop watching. Reading and decrypting the vault happens
-    /// in that constructor and can throw - and stopping the timer first left this screen
-    /// permanently blind, promising to notice a stick it had stopped looking for.
+    /// The stick can be pulled out just now, and the file can be damaged. That used to come out in the vault window's
+    /// constructor, and WPF keeps such a half-made window: the app went on running after you closed it, with nothing on
+    /// screen, and would not start again.
     /// </summary>
-    private void OpenVault(byte[] masterKey)
+    private (VaultHeader Header, List<Entry> Entries) ReadVault(byte[] masterKey)
     {
         if (_stick is null) throw new UnlockException("Your Threeward stick is not plugged in.");
+        var vault = VaultStorage.ReadVault(_stick.Root);
+        return (VaultFile.ReadHeader(vault), VaultFile.ReadEntries(vault, masterKey));
+    }
 
-        var main = new MainWindow(_stick.Root, masterKey) { StartupNotice = _noticeForVault };
+    private void OpenVault(byte[] masterKey, VaultHeader header, List<Entry> entries)
+    {
+        // Looked at once more, after the second that a drawing takes. The vault came up without its stick, and stayed until it
+        // looked for it itself, a second later.
+        if (!VaultStorage.IsSetUp(_stick!.Root)) throw new UnlockException("Your stick was taken out.");
+
+        var main = new MainWindow(_stick.Root, masterKey, header, entries) { StartupNotice = Unlocker.Notice(_folder, _stick.Root, _noticeForVault) };
 
         _watchStick.Stop();
         Application.Current.MainWindow = main;
@@ -548,8 +554,15 @@ public partial class UnlockWindow : Window
         // recovery wizard and a fully open vault on screen at the same time - and, on the
         // words screen, to walk away from a stick whose only phrase had just been shown.
         RecoveryLink.Visibility = panel == WordsPanel || panel == PinSetupPanel || panel == BusyPanel
-            ? Visibility.Collapsed
+            ? Visibility.Hidden   // it keeps its room: collapsed, the drawing and the message above it jumped
             : Visibility.Visible;
+        Drawing.Visibility = panel == PinPanel || panel == BusyPanel ? Visibility.Visible : Visibility.Collapsed;
+        if (panel == BusyPanel) _ = Drawing.Play("wait"); else Drawing.Rest();
+
+        // The keyboard goes along. After a wrong PIN it was left with the window, and what was typed went nowhere.
+        Control? box = panel == PinPanel ? PinBox : panel == PinSetupPanel ? NewPinBox : panel == PhrasePanel ? RecoveryBox
+                     : panel == EnrolPanel ? PhraseBox : null;
+        box?.Focus();
     }
 
     private void SetStatus(string state, Mood mood, string detail = "")

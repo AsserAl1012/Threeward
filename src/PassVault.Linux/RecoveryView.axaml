@@ -66,16 +66,16 @@
                 </StackPanel>
 
                 <StackPanel x:Name="BusyPanel" Classes="Panel" HorizontalAlignment="Left">
-                    <TextBlock Classes="Heading" Text="Making the new stick..." />
+                    <TextBlock x:Name="BusyText" Classes="Heading" />
                     <ProgressBar IsIndeterminate="True" Width="320" HorizontalAlignment="Left" />
                 </StackPanel>
 
                 <StackPanel x:Name="DonePanel" Classes="Panel" HorizontalAlignment="Left">
                     <TextBlock Classes="Heading" Text="Your NEW 12 words - write them down now" />
-                    <TextBlock Classes="Sub" Text="They are shown once and stored nowhere. The old words and the old stick no longer open anything." />
+                    <TextBlock Classes="Sub" Text="They are shown once and stored nowhere. The old words do not open the new stick." />
                     <WrapPanel x:Name="WordsGrid" ItemWidth="{DynamicResource Size150}" ItemsAlignment="StretchAll" Margin="0,4,0,12" />
                     <TextBlock Classes="Label" Text="Change these passwords" />
-                    <TextBlock Classes="Sub" Text="Whoever had the old stick may have copied the encrypted vault off it. They cannot open it, but the safe move is to change these passwords." />
+                    <TextBlock Classes="Sub" Text="The old stick still holds an old copy of your vault. Nobody can open that without your old 12 words, or your PIN on a PC that is still set up for it. If the stick was stolen, change these passwords, and set your other PCs up again with the new stick." />
                     <ListBox x:Name="ChangeList" AutomationProperties.Name="Passwords to change" MaxHeight="200" Width="520"
                              HorizontalAlignment="Left" />
                     <CheckBox x:Name="NewWordsWritten" Content="I have written the new words down" IsCheckedChanged="OnWrittenChanged" />

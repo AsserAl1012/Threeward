@@ -111,7 +111,7 @@ first. Installing Threeward itself needs no admin or root. (On Linux, the system
 
 ### On Windows
 
-Download **`Threeward-1.2.2-setup.exe`** and run it.
+Download **`Threeward-1.3.0-setup.exe`** and run it.
 
 - It installs for you alone, so Windows does not ask for an administrator.
 - It puts **Threeward** and **Threeward (screen sharing allowed)** in your Start menu, and a
@@ -123,11 +123,11 @@ A Microsoft Store version is planned.
 
 ### On Linux
 
-Download **`threeward-1.2.2-linux-x64.tar.gz`**, then in a terminal:
+Download **`threeward-1.3.0-linux-x64.tar.gz`**, then in a terminal:
 
 ```
-tar xzf threeward-1.2.2-linux-x64.tar.gz
-cd threeward-1.2.2-linux-x64
+tar xzf threeward-1.3.0-linux-x64.tar.gz
+cd threeward-1.3.0-linux-x64
 ./install.sh
 ```
 
@@ -215,7 +215,8 @@ It opens as soon as the last digit lands. No Enter needed.
 **The four pins** (Windows app) are the four things being checked, and each one drops when that
 thing is genuinely in hand: your stick, this PC's chip, your key, your vault. When you unlock
 with your 12 words instead, the second pin stays up — because your phrase does not use this
-PC's chip.
+PC's chip. One of eight drawings can take the place of the pins: see
+[While your vault opens](#while-your-vault-opens).
 
 ### Your vault's crest
 
@@ -548,9 +549,9 @@ The terminal app runs on Windows too, if you build it yourself (the stick is the
 
 ### The settings screen
 
-The colours, where things are, and how big the text is: from version 1.3.0 on, both window apps have
-a screen for that. Open your vault and press the **gear** at the top right, between **Back up** and
-**Lock**.
+The colours, where things are, how big the text is, and what you see while your vault opens: from
+version 1.3.0 on, both window apps have a screen for that. Open your vault and press the **gear** at the
+top right, between **Back up** and **Lock**.
 
 | On the screen | What you can pick |
 |---|---|
@@ -561,18 +562,22 @@ a screen for that. Open your vault and press the **gear** at the top right, betw
 | **Status bar** | Windows only: the band that says *Vault open* and counts down to locking, at the **Bottom** or at the **Top**. In the Linux window app it is always at the top |
 | **Rows** | **Roomy**, or **Compact** to see more of your list at once |
 | **Text size** | From 9 to 32. 13 is the normal one. On Windows the whole window grows with it, as far as your screen has room |
+| **Movement** | **As Windows** — on Linux, **As the desktop** — or **None** for a Threeward that keeps still. See [While your vault opens](#while-your-vault-opens) |
+| **While unlocking** | Below the preview: **Default**, or one of the eight drawings that come with [the licence](#the-licence). See [While your vault opens](#while-your-vault-opens) |
 
 **The preview** is a small vault window in the look you are trying, with made-up names and a made-up
-crest in it. Nothing else changes until you press **Save**. Then your vault window has the new look at
-once: you do not have to start Threeward again, and your vault stays open.
+crest in it. Pick something at **While unlocking** or **Movement**, and it shows you how your vault
+would open instead, once. Nothing else changes until you press **Save**. Then your vault window has
+the new look at once: you do not have to start Threeward again, and your vault stays open. A drawing
+you picked is there the next time you unlock.
 
 **Cancel**, or the **Esc** key, leaves everything as it was. **Back to default** picks the normal
 look for you — and that, too, counts only once you press **Save**.
 
 Good to know:
 
-- **You can try the looks that come with the licence without one.** Threeward asks for the licence
-  when you press **Save**, and saves nothing before it has one. Close the licence again, and
+- **You can try the looks and the drawings that come with the licence without one.** Threeward asks for
+  the licence when you press **Save**, and saves nothing before it has one. Close the licence again, and
   everything on the settings screen is still as you picked it.
 - **Your vault still locks while this screen is open**: after the same time without use, when you
   pull the stick out, and when your computer locks its screen. What you had not saved there is gone
@@ -587,12 +592,13 @@ screen are in there too. You do not need the file — without it, everything is 
 
 - **On Linux:** `~/.config/threeward/config.toml`. Both Linux programs read all of it.
 - **On Windows:** `%USERPROFILE%\PassVault\config.toml`. **For now the Windows app uses only the
-  settings that are on its settings screen**: `look.scheme`, `look.font_size`, `look.list_side`,
-  `look.rows` and `look.band`. The others change nothing there yet: the clipboard always clears
-  after 20 seconds, and it always locks after 5 minutes.
+  settings that are on its settings screen**: `look.scheme`, `look.unlock`, `look.motion`,
+  `look.font_size`, `look.list_side`, `look.rows` and `look.band`. The others change nothing there
+  yet: the clipboard always clears after 20 seconds, and it always locks after 5 minutes.
 
 **The Windows app reads this file from version 1.3.0 on** — 1.2.2 does not look for it.
-`look.scheme`, `look.list_side` and `look.rows` are new in 1.3.0 on Linux too.
+`look.scheme`, `look.unlock`, `look.motion`, `look.list_side` and `look.rows` are new in 1.3.0 on
+Linux too.
 
 **You can also change the file yourself**, with any text editor. The settings screen changes only the
 lines of the settings it has. Everything else in the file, your own notes too, stays as it is. (To
@@ -645,6 +651,8 @@ theme = "dark"
 | `look.list_side` | `"left"` | `"left"`, `"right"` | Which side of the window your list of credentials is on — see [Where things are](#where-things-are) |
 | `look.rows` | `"roomy"` | `"roomy"`, `"compact"` | How much room each row of that list gets — see [Where things are](#where-things-are) |
 | `look.band` | `"bottom"` | `"top"`, `"bottom"` | Windows only: where the band is — see [Where things are](#where-things-are) |
+| `look.unlock` | `"default"` | `"default"`, or the name of a drawing | What you see while your PIN is checked, on Windows and on Linux — see [While your vault opens](#while-your-vault-opens) |
+| `look.motion` | `"system"` | `"system"`, `"still"` | `"system"`: things move, unless your computer asks programs to keep still. `"still"`: they do not — see [While your vault opens](#while-your-vault-opens) |
 | `linux.hide_memory` | `true` | `true`, `false` | Keep your other programs out of Threeward's memory — see below |
 | `linux.block_network` | `true` | `true`, `false` | Stop Threeward opening network connections — see below |
 
@@ -735,6 +743,59 @@ list_side = "right"
 band = "top"
 ```
 
+### While your vault opens
+
+It takes about a second to work out your key from your PIN, on purpose. Both window apps show you
+something in that second. Normally it is [the four pins](#every-day-after-that) on Windows, and a moving
+bar on Linux. Those are free.
+
+**With a [licence](#the-licence) it can be one of eight drawings instead**, the same eight in both
+apps. The drawing is there while you type your PIN, and moves while it is checked. Then it shows you how
+that went. On [the settings screen](#the-settings-screen) they are under **While unlocking**; in the
+file, it is `look.unlock`.
+
+| `look.unlock` | While it waits | Your vault opens | A wrong PIN |
+|---|---|---|---|
+| `"bunny"` | A bunny sniffs at a round brass door | The door swings open and the bunny hops in | Its ears droop |
+| `"cat"` | A ginger cat naps on a safe | It wakes up, lifts its tail, and the safe opens | It glares at you |
+| `"dog"` | A dog wags its tail beside an arched door | It hops with its tongue out, and the door swings open | It growls and barks |
+| `"owl"` | An owl holds a small round vault door in its wings | It spreads them, and the door swings open | It narrows its eyes |
+| `"dial"` | The dial of a safe turns to and fro | It spins, and the safe opens to three keys | The mark above the dial goes red |
+| `"clockwork"` | Gears turn behind the glass of a round vault door | The bolts pull in and the door swings open to brass light | The gears jam, and the rim of the glass goes red |
+| `"lantern"` | A Ramadan lantern hangs in an archway | It lights up, and the doors behind it open to a warm light | Its flame sinks, and its glass goes red |
+| `"envelope"` | A red envelope for Lunar New Year, between two paper lanterns | It opens, and a key slides out with confetti | It shakes, and its coin goes red |
+
+So for the cat, the file needs only this:
+
+```toml
+[look]
+unlock = "cat"
+```
+
+Good to know:
+
+- **A drawing never keeps you waiting.** The part where your vault opens takes a second, and any key, or
+  a click anywhere in the window, ends it at once.
+- **After a wrong PIN you can type again straight away**, while the drawing still shows it. The message
+  says how many tries are left, as always.
+- **It has your colours.** The doors and the brass follow [the scheme](#colours) you picked. Fur, glass
+  and flames keep their own. Linux's normal look can be light, so there the drawing is a small dark
+  picture.
+- **Ask for a drawing in the file without a licence**, and Threeward keeps the normal one and says so on
+  its first screen. Nothing else is different.
+
+**If you would rather have nothing move**, that is free, and there are two ways:
+
+- **For your whole computer.** In Windows it is the switch **Animation effects**, in Settings →
+  Accessibility → Visual effects. (Windows 10: Settings → Ease of Access → Display → **Show animations
+  in Windows**.) On Linux it is your desktop's own switch, if it has one. Threeward looks at the
+  switch when it starts, so start Threeward again after you have changed it.
+- **For Threeward alone.** Pick **None** at **Movement** on the settings screen, or set `look.motion` to
+  `"still"` in the file.
+
+The pins then drop at once, there is no moving bar, and a drawing stands still. In the Windows app the
+small movements of its buttons and lists stop as well.
+
 ### Making the file yourself on Windows
 
 You do not have to: **Save** on [the settings screen](#the-settings-screen) makes it for you. If you
@@ -748,6 +809,8 @@ font_size = 15
 list_side = "right"
 rows = "compact"
 band = "top"
+motion = "still"
+unlock = "default"   # or a drawing, with a licence
 ```
 
 Choose **Save as**. Go to `%USERPROFILE%\PassVault`, set **Save as type** to **All files**, and name
@@ -852,10 +915,16 @@ Install wl-clipboard (Wayland) or xclip (X11). Over SSH there is no desktop clip
 ### The first screen shows "Settings:" or "Protection:"
 
 **Settings:** something in your [settings](#settings) file was wrong and was put back to a safe
-value. Or the file asks for [colours](#colours) that come with a licence and there is none on this
-PC, so you see the normal ones. **Protection:** (Linux only) one of
-[Linux's extra protections](#linuxs-extra-protections) could not be switched on. It says which,
-and why. Threeward works either way.
+value. Or the file asks for [colours](#colours) or [a drawing](#while-your-vault-opens) that come with
+a licence and there is none on this PC, so everything looks as it normally does. **Protection:** (Linux
+only) one of [Linux's extra protections](#linuxs-extra-protections) could not be switched on. It says
+which, and why. Threeward works either way.
+
+### "Your unlock drawing cannot be shown"
+
+Windows only. The file that draws it, `libSkiaSharp.dll` beside `Threeward.exe`, is missing, or
+something on your PC blocks it. Your vault opens as always, and you see the four pins instead. Install
+Threeward again, over the old one, and the file is back.
 
 ### I forgot my PIN
 
@@ -872,41 +941,119 @@ It walks you through five steps:
 1. **Where your credentials come from** — your stick if it is here, otherwise the spare copy
    on this PC, or a backup file you point it at. It picks whichever is newest. If the stick is gone
    and you use more than one PC, do this on the one you used last: its spare copy is the newest.
+   (Does the stick hold another vault than this PC's copy? Then it takes the stick's, from version 1.3.0
+   on, and says so. To use the copy, unplug the stick and start again.)
 2. **Your current 12 words**
 3. **Which stick to use from now on** — plug in a new one and pick it
 4. **A PIN for this PC**
 5. **Done** — you get **new** 12 words, and a list of every password that was on the old stick
 
-**Write the new 12 words down. The old ones no longer open your stick.** Then open your vault, press
+**Write the new 12 words down. The old ones do not open the new stick.** Then open your vault, press
 **Back up** and save a new backup: a backup file from before still needs the old words.
 
-The old stick becomes a dead key the moment this finishes, even if somebody else has it.
+**What the old stick can still do.** This PC no longer accepts it, and nothing you save from now on
+opens with it. But it still holds an old copy of your vault. Your old 12 words open that copy on any
+PC, and so does your PIN on another PC that is still set up for the old stick. Whoever finds the stick
+and has neither gets nothing.
+
+**If it was stolen**, change the passwords in the list, and set your other PCs up again with the new
+stick: plug it in there and type the new 12 words. After that they do not accept the old one either.
 
 The terminal app cannot do this. Use the window app, `threeward-gui`.
 
 ### Why does it want me to change my passwords after a theft?
 
-Because whoever took your stick may have copied the encrypted file off it. They cannot open
-it — but if they ever also got your PIN and your PC, those old passwords would be exposed.
-Changing them closes that off for good. The list is there to tick off as you go.
+Because whoever took your stick may have copied the encrypted file off it. That alone does not open
+it — but if they ever also got your old 12 words, or your PIN and a PC still set up for that stick,
+those old passwords would be exposed. Changing them closes that off for good. The list is there to
+tick off as you go.
+
+### Somebody has seen my 12 words
+
+Get new ones: press **Stick lost, stolen or broken?** and choose the same stick again. Then set your
+other PCs up again with the new words. The old words do not open what you save after that.
+
+They still open every copy made before, so get rid of those:
+
+- your old backup files. Make a new one instead
+- on every PC, each file whose name starts with `vault-`: see
+  [the copies Threeward puts aside](#the-copies-threeward-puts-aside). First check that everything in
+  them is in your vault
+- the last save from before, which is always kept in case a save is cut short. It goes by itself: on
+  the stick the next time you save something, on a PC the next time you open your vault or save
+
+Could that person have copied one of those, or your stick? Then change your passwords too. New words
+do not reach a copy somebody already has.
 
 ### "The vault on this stick is older than the one this machine last saw"
 
-Somebody has put an old copy of your vault back, which would quietly undo password changes.
-Threeward refuses to open it.
+This PC has seen a newer save than the one on the stick. An old copy would quietly undo your password
+changes, so Threeward refuses to open it.
 
-If you did this yourself — restored an old backup on purpose — use your 12 words, which skips
-the check.
+- **You pulled the stick out right after a save?** Up to version 1.2.2 on Linux, the save may not have
+  been on it yet. This PC has it: [put it back on the stick](HELP.md#my-last-change-is-not-on-the-stick).
+- **You put an old backup on the stick on purpose?** Use your 12 words, which skips the check.
+- **It is the old stick, or you made a new one on another PC since?** Then copy nothing. Use the new stick,
+  and set this PC up with its 12 words.
+- **None of these?** Then somebody else may have put an old copy there. This PC's copy is the newer one.
+  Put it back on the stick in the same way.
 
 ### "This stick was re-keyed after this PC was set up"
 
 The stick's keys are not the ones this PC was set up with. Type your 12 words to set this PC up
-again — the newest ones you wrote down. There are two ways to get here:
+again — the newest ones you wrote down. There are three ways to get here:
 
 - **You replaced the stick on a different PC.** Use the new 12 words you got then.
+- **It is the old stick**, the one you replaced. Do not type anything: unplug it and use the new one.
 - **Replacing the stick stopped part-way** — the stick was pulled out, say. No new words were
   shown, so your old 12 words are still the right ones. Set this PC up with them, then press
-  **Stick lost, stolen or broken?** again to finish the job.
+  **Stick lost, stolen or broken?** again to finish the job. Do they not open the stick? Then it has the
+  new keys already. Unplug it, close Threeward and open it again. Then press **Stick lost, stolen or
+  broken?** and go on with the spare copy on this PC, which your old words do open, and choose the same
+  stick again. Does Threeward warn that you are using an older copy? Go on: nobody has the words of the
+  newer one, and nothing was saved in it.
+
+### "This PC kept another copy of this vault"
+
+This PC has put a copy of your vault aside, and there may be something in it that your vault does not
+have. That happens when you replace the stick on another PC, or from an old backup file. It also happens
+when an older copy got onto your stick, and you saved in it. Threeward does not say what is in the copy:
+that takes the 12 words you had when it was made.
+
+- **Something is missing?** Then it may well be in that copy.
+  [Passwords are missing after I replaced my stick](HELP.md#passwords-are-missing-after-i-replaced-my-stick)
+  says how to get it back, step by step.
+- **Nothing is missing?** Then there is nothing to do.
+
+The message comes each time you open your vault. It stops when you move
+[the copy](#the-copies-threeward-puts-aside) to another folder. For a copy with older 12 words, it also
+stops when your vault has been saved more often than the copy was.
+
+### The copies Threeward puts aside
+
+Each PC keeps one spare copy of your vault, the file `vault.pv`, and writes it again each time you
+unlock or save. It only writes over it with a later save of the same vault, under the same 12 words.
+If a stick comes with another vault, or with new 12 words, or without something that is in the copy,
+Threeward puts the copy aside first, because it may be the last one of what is in it. It does the same
+with what is on a stick that you choose in **Stick lost, stolen or broken?**, if that has something the
+new vault will not have.
+
+**That is so from version 1.3.0 on.** Version 1.2.2 only does it for another vault. When a stick comes
+with new 12 words, it writes over the copy:
+[Passwords are missing after I replaced my stick](HELP.md#passwords-are-missing-after-i-replaced-my-stick)
+says what to do then.
+
+- **Where they are:** next to `vault.pv`, in `%USERPROFILE%\PassVault` on Windows and
+  `~/.local/share/threeward` on Linux. Their names start with `vault-`. There is one for each set of
+  12 words: the newest. If you make a new stick from the copy on this very PC, there is none, because
+  everything in that copy is on the new stick.
+- **How to open one:** in the window app, press **Stick lost, stolen or broken?**, then **Use a backup
+  file instead**, and pick the file. It needs the 12 words you had when it was made, and a stick to go
+  onto: an empty one, or your own. On your own it takes the place of the vault, so first write down what
+  you added since. (Threeward refuses a stick that holds another vault, so nothing is lost there.)
+- **When to delete one:** when everything in it is in your vault too. Threeward never deletes one by
+  itself. If somebody has seen the 12 words it opens with, do it soon:
+  [Somebody has seen my 12 words](#somebody-has-seen-my-12-words).
 
 ### "This vault file is damaged, so it cannot be opened"
 
@@ -1023,8 +1170,9 @@ costs money.
 
 - your name in the app, because you own it
 - eight more [colour schemes](#colours), and one made from any colour you like
-- unlock animations and more ways to make the app yours — each as it is built
-- auto-type, more than one vault, the browser extension and sync — each as it is built
+- eight [unlock drawings](#while-your-vault-opens) that move while your vault opens
+- more ways to make the app yours, auto-type, more than one vault, the browser extension and sync —
+  each as it is built
 
 Help is the same for everybody, with a licence or without. [HELP.md](HELP.md) says where to get it.
 
@@ -1045,12 +1193,14 @@ BEGIN line to the END line:
   None of this needs your stick or your PIN.
 
 On Linux the two programs share it, so adding it in one is enough. They take a licence from version
-1.3.0 on; 1.2.2 does not ask for one. Colours in your settings file that waited for the licence appear
-the next time Threeward starts — or at once, if you open the settings screen and press **Save**.
+1.3.0 on; 1.2.2 does not ask for one. Colours or a drawing in your settings file that waited for the
+licence appear the next time Threeward starts — or without that, if you open the settings screen and
+press **Save**.
 
 **To take it off a PC**, press the same button and choose **Remove this licence from this PC**, or
-type `threeward licence remove`. That PC is then back on the free version; your vault, your PIN and
-your settings stay as they are. The licence itself still works, so keep a copy of it.
+type `threeward licence remove`. That PC is then back on the free version: colours and a drawing that
+came with the licence go the next time Threeward starts. Your vault, your PIN and your settings stay as
+they are. The licence itself still works, so keep a copy of it.
 
 Your licence never expires, has no account, and is checked on your own machine. Nothing can
 switch it off. If the shop's signing key is ever stolen, you may have to swap your licence for a fresh
@@ -1079,6 +1229,7 @@ That is `E:\PassVault` on Windows, for example, and `/media/you/STICK/PassVault`
 ```
 %USERPROFILE%\PassVault\machine.pvm   this PC's PIN setup, and its secret sealed by the TPM
 %USERPROFILE%\PassVault\vault.pv      the spare copy of your vault
+%USERPROFILE%\PassVault\vault-….pv    an older copy it put aside, if there is one
 %USERPROFILE%\PassVault\licence.txt   your licence, if you have one
 %USERPROFILE%\PassVault\config.toml   your settings, once you have saved any
 ```
@@ -1094,12 +1245,15 @@ starts, and folds `device.bin` into `machine.pvm` the first time you type your P
 ~/.local/share/threeward/machine.pvm   this PC's PIN setup, and its secret sealed by the TPM
                                        (with no TPM, the secret itself)
 ~/.local/share/threeward/vault.pv      the spare copy of your vault
+~/.local/share/threeward/vault-….pv    an older copy it put aside, if there is one
 ~/.local/share/threeward/licence.txt   your licence, if you have one
 ~/.config/threeward/config.toml        your settings, once you have saved any
 ```
 
 Only you can open `~/.local/share/threeward`. If you have set `XDG_DATA_HOME` or
 `XDG_CONFIG_HOME`, they are there instead.
+
+What an older copy is for: [the copies Threeward puts aside](#the-copies-threeward-puts-aside).
 
 **Removing Threeward does not delete any of this.** See [Removing it](#removing-it).
 

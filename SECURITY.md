@@ -83,6 +83,9 @@ Linux part) and in its settings. Reports that find a new way round them are stil
   Linux, the chip usually has no lockout password, so someone who boots another system on it can
   do the same. Threeward checks for this and says so.
 - **Someone attacking your 12 words** from a copy of the vault. 128 bits is beyond guessing.
+- **Old copies of the vault opening with the old way in.** A new stick has new keys and new words,
+  but they do not reach a copy made before: an old stick, a backup file, a copy a PC put aside. The
+  words from that time still open those, and so does the PIN on a PC still set up for the old stick.
 - **A PC with no TPM, or `chip.use = "off"` on Linux.** The secret is then kept by Windows' own
   protection, or on Linux in a file only you can read. Weaker, and Threeward says so.
 - **On Linux:**

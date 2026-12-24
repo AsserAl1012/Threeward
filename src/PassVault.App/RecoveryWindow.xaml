@@ -6,7 +6,7 @@
         Background="{StaticResource Void}" FontFamily="{StaticResource UiFont}" FontSize="13"
         TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
         UseLayoutRounding="True" SnapsToDevicePixels="True"
-        Loaded="OnLoaded" Closed="OnClosed">
+        Loaded="OnLoaded" Closing="OnClosing" Closed="OnClosed">
 
     <Grid Margin="32,26,32,24">
         <Grid.RowDefinitions>
@@ -35,7 +35,7 @@
                 </Border>
 
                 <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="2,18,0,0" TextWrapping="Wrap"
-                           Text="What happens next: a brand new master key, a brand new 12-word phrase and a brand new stick. The old stick stops working the moment this finishes, even if someone has it."/>
+                           Text="What happens next: a brand new master key, a brand new 12-word phrase and a brand new stick. After that this PC no longer accepts the old stick, and nothing you save from then on opens with it."/>
 
                 <Button x:Name="SourceNext" Style="{StaticResource Primary}" Content="Continue"
                         Margin="0,22,0,0" Click="OnSourceNext"/>
@@ -125,7 +125,7 @@
                 </Border>
 
                 <TextBlock Grid.Row="1" Style="{StaticResource Sub}" FontSize="12" Margin="2,16,0,8" TextWrapping="Wrap"
-                           Text="Whoever had the old stick may have copied the encrypted vault off it. They cannot open it, but the safe move is to change these passwords. Tick them off as you go."/>
+                           Text="The old stick still holds an old copy of your vault. Nobody can open that without your old 12 words, or your PIN on a PC that is still set up for it. If the stick was stolen, change these passwords (tick them off as you go), and set your other PCs up again with the new stick."/>
 
                 <Border Grid.Row="2" CornerRadius="4" Background="{StaticResource Surface}"
                         BorderBrush="{StaticResource Hairline}" BorderThickness="1">
@@ -146,13 +146,13 @@
             </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="2" Margin="0,14,0,0">
+        <StackPanel Grid.Row="2" Margin="0,14,0,0">
             <TextBlock x:Name="Message" TextWrapping="Wrap" FontSize="12"
                        Foreground="{StaticResource Danger}" MinHeight="32" VerticalAlignment="Center"/>
             <StackPanel x:Name="FinishRow" Orientation="Horizontal" HorizontalAlignment="Right"
-                        Visibility="Collapsed">
+                        Margin="0,8,0,0" Visibility="Collapsed">
                 <!-- Same gate as first-run setup. These words are the ONLY way into the
-                     re-keyed stick and the old ones are already dead, so one stray click
+                     re-keyed stick and the old ones do not open it, so one stray click
                      on "Open my vault" used to end the vault. -->
                 <CheckBox x:Name="NewWordsWritten" Foreground="{StaticResource Muted}"
                           VerticalAlignment="Center" Margin="0,0,14,0"
@@ -161,6 +161,6 @@
                 <Button x:Name="FinishButton" Style="{StaticResource Primary}" Content="Open my vault"
                         IsEnabled="False" Click="OnFinish"/>
             </StackPanel>
-        </Grid>
+        </StackPanel>
     </Grid>
 </Window>

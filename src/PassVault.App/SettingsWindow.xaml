@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:PassVault.App"
-        Title="Threeward - settings" Height="590" Width="860"
+        Title="Threeward - settings" Height="606" Width="860"
         Icon="passvault.ico" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         Background="{StaticResource Void}" FontFamily="{StaticResource UiFont}" FontSize="13"
         TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
@@ -28,6 +28,21 @@
 
         <!-- A scheme, in its own colours. Only the ring is in the colours the app has now. -->
         <Style x:Key="SchemeCard" TargetType="RadioButton">
+            <Setter Property="Content" Value="{Binding}"/>
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <Grid>
+                            <StackPanel>
+                                <Border Background="{Binding Accent}" Width="22" Height="6" CornerRadius="2" HorizontalAlignment="Left" Margin="0,0,0,7"/>
+                                <TextBlock Text="{Binding Title}" Foreground="{Binding Ink}" FontSize="12"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Glyph}" Text="&#xEC32;" Foreground="{Binding QuietInk}" Visibility="{Binding Cup}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                        </Grid>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
             <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}"/>
             <Setter Property="FocusVisualStyle" Value="{StaticResource RingOutside}"/>
             <Setter Property="Margin" Value="5"/>
@@ -37,14 +52,7 @@
                     <ControlTemplate TargetType="RadioButton">
                         <Grid>
                             <Border Background="{Binding Back}" BorderBrush="{StaticResource Hairline}" BorderThickness="1" CornerRadius="4" Padding="8,8,7,6">
-                                <Grid>
-                                    <StackPanel>
-                                        <Border Background="{Binding Accent}" Width="22" Height="6" CornerRadius="2" HorizontalAlignment="Left" Margin="0,0,0,7"/>
-                                        <TextBlock Text="{Binding Name}" Foreground="{Binding Ink}" FontSize="12"/>
-                                    </StackPanel>
-                                    <TextBlock Style="{StaticResource Glyph}" Text="&#xEC32;" Foreground="{Binding QuietInk}" Visibility="{Binding Cup}"
-                                               HorizontalAlignment="Right" VerticalAlignment="Top"/>
-                                </Grid>
+                                <ContentPresenter/>
                             </Border>
                             <Border x:Name="Ring" Margin="-3" CornerRadius="6" BorderThickness="2" BorderBrush="{StaticResource HairStrong}"
                                     Visibility="Hidden" IsHitTestVisible="False"/>
@@ -59,6 +67,20 @@
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- An unlock drawing. What it looks like is in the preview. -->
+        <Style x:Key="DrawingCard" TargetType="RadioButton" BasedOn="{StaticResource SchemeCard}">
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Title}" Foreground="{Binding Ink}" FontSize="12"/>
+                            <TextBlock Style="{StaticResource Glyph}" Text="&#xEC32;" Foreground="{Binding QuietInk}" Visibility="{Binding Cup}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                        </StackPanel>
+                    </DataTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
@@ -105,6 +127,10 @@
             <Setter Property="KeyboardNavigation.TabNavigation" Value="Once"/>
             <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Contained"/>
         </Style>
+        <Style TargetType="WrapPanel">
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="Once"/>
+            <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Contained"/>
+        </Style>
 
         <Style x:Key="Line" TargetType="DockPanel">
             <Setter Property="Margin" Value="0,0,0,8"/>
@@ -116,14 +142,14 @@
         </Style>
     </Window.Resources>
 
-    <Grid Margin="26,22,26,22" Keyboard.GotKeyboardFocus="OnFocus">
+    <Grid Margin="26,22,26,22" Keyboard.GotKeyboardFocus="OnFocus" ToggleButton.Checked="OnPicked">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="392"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
         <!-- ================= what can be set ================= -->
-        <StackPanel ToggleButton.Checked="OnPicked">
+        <StackPanel>
             <TextBlock Text="Colours" FontWeight="SemiBold" Margin="0,0,0,5"/>
             <UniformGrid x:Name="Cards" Columns="4" Margin="-5,0"/>
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
@@ -202,12 +228,32 @@
                             AutomationProperties.Name="{Binding Text, ElementName=SizeText, StringFormat='Text size {0}: bigger'}"/>
                 </StackPanel>
             </DockPanel>
+            <DockPanel Style="{StaticResource Line}">
+                <TextBlock Text="Movement" VerticalAlignment="Center"/>
+                <UniformGrid DockPanel.Dock="Right" Rows="1">
+                    <RadioButton x:Name="MotionOn" Content="As Windows" AutomationProperties.Name="Movement: as in the Windows settings"/>
+                    <RadioButton x:Name="MotionOff" Content="None" Grid.Column="1" AutomationProperties.Name="Movement: none"/>
+                </UniformGrid>
+            </DockPanel>
         </StackPanel>
 
         <!-- ================= what it will look like ================= -->
-        <DockPanel Grid.Column="1" Margin="28,0,0,0">
-            <TextBlock DockPanel.Dock="Top" Text="Preview" FontWeight="SemiBold" Margin="0,0,0,10"/>
-            <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,14,0,0">
+        <Grid Grid.Column="1" Margin="28,0,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Preview" FontWeight="SemiBold" Margin="0,0,0,10"/>
+            <local:LookPreview x:Name="Preview" Grid.Row="1"/>
+            <StackPanel Grid.Row="2" Margin="0,14,0,0">
+                <TextBlock Text="While unlocking" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                <WrapPanel x:Name="Drawings" Margin="-5,0"/>
+            </StackPanel>
+            <TextBlock x:Name="Message" Grid.Row="3" AutomationProperties.LiveSetting="Assertive" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Danger}" Margin="0,14,0,0"/>
+            <Border Grid.Row="4" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,14,0,0">
                 <DockPanel LastChildFill="False">
                     <Button Content="Back to default" Click="OnDefault"/>
                     <StackPanel Style="{StaticResource Side}">
@@ -216,8 +262,6 @@
                     </StackPanel>
                 </DockPanel>
             </Border>
-            <TextBlock x:Name="Message" AutomationProperties.LiveSetting="Assertive" DockPanel.Dock="Bottom" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Danger}" Margin="0,14,0,0"/>
-            <local:LookPreview x:Name="Preview"/>
-        </DockPanel>
+        </Grid>
     </Grid>
 </Window>

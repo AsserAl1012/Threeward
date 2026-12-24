@@ -54,12 +54,9 @@
          Settle  320ms  window open
          Throw   220ms  the shear line, once per unlock
          Breathe 1100ms the one working pin, and nothing else ever loops
-         ================================================================================ -->
 
-    <Duration x:Key="Tick">0:0:0.09</Duration>
-    <Duration x:Key="Shift">0:0:0.16</Duration>
-    <Duration x:Key="Travel">0:0:0.24</Duration>
-    <Duration x:Key="Settle">0:0:0.32</Duration>
+         The first four come from App.Paint, where they are all 0 for somebody who wants things still.
+         ================================================================================ -->
 
     <CubicEase x:Key="EaseOut" EasingMode="EaseOut"/>
     <CubicEase x:Key="EaseInOut" EasingMode="EaseInOut"/>

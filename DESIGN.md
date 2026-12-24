@@ -134,6 +134,59 @@ The body, once opened, is a JSON list of credentials: `id`, `name`, `username`, 
   not know would be dropped there. A change to the header needs a new `formatVersion`, and
   older apps refuse to open any format but their own.
 
+### How a file is written, and when a save counts
+
+Every file here is written the same way, by `VaultStorage.WriteFileSafely`: the new one goes under
+`.tmp`, the old one moves to `.bak`, the new one moves in. So there is one good copy at every moment, and
+the next read finishes what was cut short.
+
+- **Each step waits until it is on the drive**, and only then does the app say "Saved". A plain write
+  only hands the bytes to the system. Linux puts them on a stick up to half a minute later, and a stick
+  pulled out before that, as people do to lock the vault, still had the save before. On a FAT stick it
+  could be worse: Linux notes a renamed file there as empty first, so `vault.pv` and `.bak` could both be
+  empty, with the whole save under `.tmp`. So on Linux each renamed file is waited for before the next
+  step. Windows does all this by itself on a drive set to "Quick removal", which is how it sets sticks,
+  but not on one set to "Better performance".
+- **An empty file is not a copy.** A read passes over it and takes the next one.
+- **How it was tested:** by saving again and again, and opening pictures of the whole drive. On Linux, one
+  at each "Saved" and hundreds from the moments in between (FAT, exFAT, NTFS; ext4 only at each "Saved").
+  On Windows, one at each "Saved" (FAT32, exFAT, NTFS, with both settings).
+
+### The spare copy on each PC, and when it is put aside
+
+Every unlock and every save writes this PC's spare copy again. Only a **later save of the same line**
+may go over it: the same `vaultId` and the same recovery slot. A save carries that slot forward byte for
+byte; a re-key and a new vault always make a new one. So a line is one vault under one set of 12 words.
+Anything else is put aside first, in the same folder, as `vault-` and 16 hex digits of SHA-256 over the
+two: one file for each line, holding its newest copy. It is an ordinary vault file. Up to 1.2.2 the name
+came from the `vaultId` alone; such files stay as they are.
+
+A later number alone is not enough either. Up to 1.2.2 a save could miss the stick, and then the vault went
+on without it on another PC; or somebody puts an old backup back and saves. Two copies of one line have
+parted then. So an unlock looks into both, which its key opens, and puts the spare copy aside if it has an
+entry that the vault lacks, or a later one.
+
+- **Why the same vault is not enough.** Two PCs, one lost stick. The new stick is made on PC A, from an
+  older copy than PC B has. It has the same `vaultId` and a higher epoch. Set up with it, PC B wrote it
+  over its own newer copy, and the passwords only that one had were gone.
+- **Why not the epoch.** Two sticks made from two copies of one vault are both epoch 2, with different
+  words.
+- **Not on the PC that makes the new stick.** What the new vault was made from, and older saves of it,
+  are all in the new vault. Somebody who re-keys because their 12 words were seen must not be left with
+  a copy those words open. If a backup file was used that is older than the spare copy, the spare copy
+  has more in it and is put aside.
+- **Replace stick puts two things aside before it writes to the stick.** The spare copy gives way to
+  what the new vault is made from. Should the power go when the new vault is on the stick and its words
+  are not on the screen yet, the old words still open everything here. And what the chosen stick holds is
+  put aside if it has more in it: it was saved to on another PC, say, and this one has an older copy.
+- **When the person is told.** When the copy may well have changes the vault does not: the same
+  `vaultId`, another line, and as many saves or more. A re-key counts as a save, so a new vault is one
+  ahead of what it was made from. That is not proof. Two new sticks made from the very same copy look
+  just the same, and Threeward cannot look inside, because the copy only opens with its own 12 words. So
+  the message says that there is another copy, not that something is missing. It ends when the vault has
+  been saved more often than the copy. With fewer saves the copy may have something the vault lacks as
+  well, but a message each time would teach people to ignore it.
+
 ### `keyfile.pvk` — on the USB stick
 
 ```
@@ -315,11 +368,15 @@ new USB secret and a new 12-word phrase, writes them to a fresh stick, and bumps
 The new keyfile goes on first and the new vault last: a stick pulled out in between still holds
 the old vault, which the 12 words already written down still open. Pulled out between the
 keyfile's own two moves, the new keyfile is put in place, just as a save cut short is finished,
-and it comes to the same. The old stick is a dead key
-from the moment the new vault lands. The app then shows you every entry that was
-on the stolen stick with a tick-box, so you can work through changing those passwords —
-because the honest truth is a thief who held your stick may have copied the ciphertext,
-and if he ever gets your PIN and your PC, those old passwords are exposed.
+and it comes to the same.
+
+From the moment the new vault lands, nothing you save opens with the old stick, and this PC no
+longer accepts it. But a re-key does not reach the old copy that is on it: the old 12 words still
+open that on any PC, and so does the PIN on another PC that is still set up for the old stick. The
+app says so, and shows you every entry with a tick-box, so you can work through changing those
+passwords — because the honest truth is a thief who held your stick may have copied the ciphertext,
+and if he ever gets your old words, or your PIN and such a PC, those old passwords are exposed. So
+set the other PCs up again with the new stick as well.
 
 ---
 
@@ -451,7 +508,7 @@ Both Linux programs — and the terminal app on Windows — decide the way into 
 same code, `Unlocker` in `src/PassVault.Core/Machine/Unlocker.cs`. Each front end once had its
 own copy of these rules, and each copy missed something: the re-keyed stick, the second stick,
 which failures mean "set this PC up again". (The Windows window app still has its own, apart
-from the re-key check and the damaged PIN slot check.)
+from the re-key check, the damaged PIN slot check and the notice about a copy put aside.)
 
 - **What to offer.** `Look` checks what is plugged in and how this PC is set up, and answers one
   of: no stick, a new stick, set this PC up, the set-up is damaged, the stick was re-keyed since,
@@ -472,7 +529,9 @@ from the re-key check and the damaged PIN slot check.)
   round and round. A key slot that cannot even be read says its file is damaged — never wrong
   words or a wrong PIN — and a damaged PIN slot gives the try back.
 - **The honest notice.** `Weakness` says what the user should know about how well this PC
-  guards the PIN: no chip, or a chip without a lockout password.
+  guards the PIN: no chip, or a chip without a lockout password. `Notice` puts something more
+  important before it, when it is so: a copy this PC
+  [put aside](#the-spare-copy-on-each-pc-and-when-it-is-put-aside) may have changes the vault does not.
 - **The screen lock.** GNOME and KDE tell logind when they lock the screen. Threeward asks about
   your desktop session — the one with the display — not whatever session started it. One started
   from SSH used to watch that session, and the vault stayed open behind a locked screen.
@@ -481,9 +540,10 @@ from the re-key check and the damaged PIN slot check.)
 
 One plain text file, `config.toml`, plus `--set key=value` on the command line for one run. The
 terminal app (on both systems) and the Linux window app read all of it. The Windows window app uses
-only what is on its settings screen for now — `look.scheme`, `look.font_size`, `look.list_side`,
-`look.rows` and `look.band`: there the clipboard always clears after 20 seconds and the other values
-are fixed. What is wrong in the file is said on the first screen of both window apps, once a run.
+only what is on its settings screen for now — `look.scheme`, `look.unlock`, `look.motion`,
+`look.font_size`, `look.list_side`, `look.rows` and `look.band`: there the clipboard always clears after
+20 seconds and the other values are fixed. What is wrong in the file is said on the first screen of both
+window apps, once a run.
 
 - **Where:** `~/.config/threeward/config.toml` on Linux; next to this PC's set-up on Windows
   (`%USERPROFILE%\PassVault\config.toml`); or wherever `PASSVAULT_CONFIG` says.
@@ -525,6 +585,8 @@ are fixed. What is wrong in the file is said on the first screen of both window 
 | `look.list_side` | `"left"` | `"left"`, `"right"` | Which side of the vault window the list is on. Both window apps |
 | `look.rows` | `"roomy"` | `"roomy"`, `"compact"` | How much room each row of that list gets. Both window apps |
 | `look.band` | `"bottom"` | `"top"`, `"bottom"` | Where the state band is in the vault window. Windows only: in the Linux window app it is always at the top |
+| `look.unlock` | `"default"` | `"default"`, the name of a drawing | What both window apps show while the PIN is checked. The names are in `src/PassVault.Core/Config/UnlockDrawing.cs`. Every drawing needs a licence; without one the app keeps the normal one and says so — see [The unlock drawings](#the-unlock-drawings) |
+| `look.motion` | `"system"` | `"system"`, `"still"` | `"system"`: things move, unless the computer asks programs to keep still. `"still"`: they do not. Both window apps |
 | `linux.hide_memory` | true | true/false | See Linux protections |
 | `linux.block_network` | true | true/false | See Linux protections |
 
@@ -535,13 +597,14 @@ On Windows it is a window over the vault window. On Linux it takes the place of 
 details, in the one window there is. The rules are the same in both:
 
 - **It opens with what the app looks like now.** While a scheme waits for a licence the app has its
-  normal colours, so then the card that is lit is `default`. Once the licence is there it is the scheme
-  that waited, although the app has not put it on yet: or Save would write `default` over it.
+  normal colours, so then the card that is lit is `default`. With a drawing it is the same. Once the
+  licence is there, what waited is lit, although the app has not put it on yet: or Save would write
+  `default` over it.
 - **Only the preview changes before Save**, and Save writes everything on the screen in one go.
 - **A look that comes with the licence, without one:** nothing is written, and the licence comes up
   first. What was picked is still there after it, with a licence or without. The question is
-  `Look.IsFree` and `LicenceStore.Load`, as in `Settings.Colours`. There is no second list of what is
-  free.
+  `Settings.NeedsLicence` and `LicenceStore.Load`. What is free is asked of `Look.IsFree`, as in
+  `Settings.Colours`: there is no second list of it. Of the drawings, none is.
 - **It is no way round the lock.** The vault still locks behind it — after the time without use, when
   the stick is pulled out, when the screen locks — and then the screen is gone as well, with whatever
   was not saved on it. What is done on it counts as use.
@@ -572,6 +635,50 @@ app changes the old look; it makes a new one:
   is. On Windows everything in a window is enlarged, and the window with it, as far as the screen has
   room (`TextSize.cs`). Past that nothing grows: most of these windows cannot be made bigger by hand,
   and the last button would be out of reach.
+
+### The unlock drawings
+
+From 1.3.0, `look.unlock` puts a drawing where the four pins are on Windows and the moving bar is on
+Linux. Both window apps play the same eight files. `UnlockDrawing`, in Core, is what they share: the file
+in the right colours, and which picture belongs to which moment. `Film.cs`, one in each app, puts the
+pictures on the screen.
+
+- **A drawing is one Lottie file** (`src/PassVault.Core/Resources/drawings`), built into the program. It
+  has three parts one after the other on one timeline, and a marker with the name of each: **`wait`** goes
+  round and round while the key is worked out, **`open`** plays once after a right PIN, **`fail`** once
+  after a wrong one. The last two take a second at most. Beside the PIN box the drawing stands still on the
+  first picture of `wait`, and `fail` ends there. Tests see to both. What the files are made from, and how
+  to add one, is in [DEVELOPING.md](DEVELOPING.md#the-unlock-drawings).
+- **It takes the colours of the look by their exact value.** The drawings are made in 17 colours of the
+  default look. For another look each of them is swapped in the file, before it is played, for the one that
+  has its place there. So a drawing stands on the window's own background, in every scheme. Any other
+  colour — fur, glass, flames — stays as it is. Linux without a scheme has none of our colours, and its
+  window can be light: there the drawing keeps the colours it was made in, on a small dark card.
+- **Skottie plays it**, the part of Skia for Lottie files. In the Linux app Skia is there already, because
+  Avalonia draws everything with it: the drawing goes straight onto the window's own canvas. WPF has no
+  use for Skia. So the Windows app brings it (`libSkiaSharp.dll`), and draws into a bitmap with it. The
+  library is loaded when there is a drawing to show, and not before: without one the app is as it was.
+- **On Windows it is loaded from the app's own folder, or not at all** (Windows' own system folder counts
+  too). Asked for by its name alone, Windows looks for a missing library in every folder on the `PATH`. In
+  a test it found one there, another program's copy, and loaded it into Threeward. Whatever happens to have
+  the right name has no business inside a password manager. `Film.Load` says where to look, before anything
+  else touches Skia.
+- **No drawing holds up an unlock, or changes one.** The key is worked out by the same code, on a thread
+  of its own, with a drawing or without. The vault is read before `open` begins, so a drawing never opens
+  a door over a vault that does not. A clock ends `open`, and not its last picture: nothing is drawn for a
+  window that nobody can see, and a right PIN would wait for ever. A key or a click ends it at once. Then
+  the stick is looked at once more: pulled out in that second, the vault does not come up. And `fail` plays
+  beside a PIN box that can be typed in again already.
+- **When Skia cannot be loaded** on Windows — the file is gone, or something on the PC blocks it — the
+  unlock screen says so with the reason, and shows the pins. The settings screen says it too. In the Linux
+  app there would be no window at all without it.
+- **Nothing moves for somebody who does not want it to.** That is `look.motion = "still"`, or what the
+  computer asks of every program: in Windows the switch "Animation effects"; on Linux the desktop's own,
+  read through its settings portal (`reduced-motion`, and GNOME's older `enable-animations`). The portal may
+  have to be started first, so it is asked in the background and nothing waits for the answer. Both apps
+  have one place that knows it, `App.Still` and `Program.Still`. A drawing is then its first picture, and
+  the vault opens without the second that `open` takes. The Windows app shows the last picture of `open`
+  for as long as its vault window needs to come.
 
 ### Linux protections: `LinuxProtection`
 
@@ -741,7 +848,9 @@ would already give nearly everybody another crest. `tests/vectors.json` has some
    running as root or one that already controls your desktop.
 3. Anyone holding the stick can copy the encrypted vault and attack the 12-word phrase
    forever. 128 bits means "forever" is the right word — but re-keying after a theft is
-   still the correct move.
+   still the correct move. It protects what you save from then on. The copy on the old stick, and
+   any copy made of it, still opens with the old words, and with the PIN on a PC still set up for
+   that stick. So change those passwords too, and set the other PCs up again.
 4. **No chip, no chip-counted PINs.** On a PC without a TPM (or with `chip.use = "off"`), this
    PC's secret is only as safe as your files, and only the app counts wrong PINs. Threeward says
    so.
