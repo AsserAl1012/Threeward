@@ -89,7 +89,7 @@
 
                 <StackPanel x:Name="BusyPanel" Classes="Panel" HorizontalAlignment="Left">
                     <TextBlock x:Name="BusyText" Classes="Heading" />
-                    <ProgressBar x:Name="Bar" IsIndeterminate="True" Width="320" HorizontalAlignment="Left" />
+                    <ProgressBar x:Name="Bar" Width="320" HorizontalAlignment="Left" />
                 </StackPanel>
             </Panel>
         </ScrollViewer>

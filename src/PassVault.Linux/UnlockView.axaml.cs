@@ -359,7 +359,8 @@ public partial class UnlockView : UserControl
         _midFlow = midFlow;
         Drawing.IsVisible = App.Drawing is not null && (panel == PinPanel || panel == BusyPanel);
         if (panel == BusyPanel) _ = Film.Play("wait"); else Film.Rest();
-        Bar.IsVisible = App.Drawing is null && !Program.Still;   // one thing that moves is enough
+        // One thing that moves is enough. And only while it is seen: hidden, the bar went on moving for as long as the window was open.
+        Bar.IsIndeterminate = Bar.IsVisible = panel == BusyPanel && App.Drawing is null && !Program.Still;
         Say("");
         // Digits left from before - the 12 words screen and Back, the stick out and in - made the
         // full PIN auto-submit too early, wrong, and spend one of the chip's tries.
