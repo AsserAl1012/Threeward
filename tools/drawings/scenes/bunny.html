@@ -1,0 +1,50 @@
+<!doctype html><meta charset="utf-8"><title>Bunny</title>
+<style>
+svg *{transform-box:fill-box;transform-origin:center}
+@keyframes ear{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-14deg)}80%{transform:rotate(5deg)}}
+@keyframes sniff{to{transform:translateY(-1.5px)}}
+@keyframes glint{50%{fill:#5D646E}}
+@keyframes hop{0%{transform:none}50%{transform:translate(62px,-44px)}100%{transform:translate(125px,-4px) scale(.25);opacity:0}}
+@keyframes swing{to{transform:scaleX(.1)}}
+@keyframes fadein{to{opacity:1}}
+@keyframes droop{35%,100%{transform:rotate(-60deg)}}
+@keyframes shake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes red{25%,75%{fill:#EC6A60}}
+.b-earl,.b-earr{transform-origin:50% 100%}
+.b-door{transform-origin:0% 50%}
+.s-wait .b-earl{animation:ear 1.4s ease-in-out infinite}
+.s-wait .b-earr{animation:ear 1.4s .15s ease-in-out infinite}
+.s-wait .b-nose{animation:sniff .35s ease-in-out infinite alternate}
+.s-wait .b-kh{animation:glint 1.4s ease-in-out infinite}
+.s-open .b-bun{animation:hop .6s .25s cubic-bezier(.3,.7,.4,1) both}
+.s-open .b-door{animation:swing .4s ease-in forwards}
+.s-open .b-glow{animation:fadein .5s .3s ease-out forwards}
+.s-fail .b-earl,.s-fail .b-earr{animation:droop .6s ease-out forwards}
+.s-fail .b-bun{animation:shake .5s}
+.s-fail .b-kh{animation:red .8s}
+</style>
+<svg viewBox="0 0 320 220" role="img" aria-label="A bunny sniffs at a round brass burrow door">
+<rect width="320" height="220" fill="#0E0F12"/>
+<path d="M0 184 Q160 160 320 184 V220 H0Z" fill="#15171B"/>
+<ellipse cx="222" cy="152" rx="72" ry="62" fill="#1C1F24"/>
+<circle cx="222" cy="140" r="43" fill="#060708"/>
+<circle class="b-glow" cx="222" cy="140" r="40" fill="#D8A249" opacity="0"/>
+<g class="b-door">
+<circle cx="222" cy="140" r="43" fill="#B8873A" stroke="#E6BA6E" stroke-width="3"/>
+<path d="M196 112 V168 M214 101 V180 M232 101 V180 M250 112 V168" stroke="#8C6729" stroke-width="2"/>
+<circle cx="222" cy="140" r="16" fill="#D8A249" stroke="#8C6729" stroke-width="2"/>
+<g class="b-kh" fill="#0E0F12"><circle cx="222" cy="136" r="5"/><rect x="219.5" y="138" width="5" height="10" rx="1"/></g>
+</g>
+<g class="b-bun">
+<circle cx="60" cy="160" r="9" fill="#FFFFFF"/>
+<ellipse cx="88" cy="162" rx="32" ry="24" fill="#E8EAED"/>
+<ellipse cx="76" cy="182" rx="16" ry="6" fill="#C9CDD3"/>
+<g class="b-earl"><ellipse cx="111" cy="110" rx="6" ry="21" fill="#E8EAED"/><ellipse cx="111" cy="112" rx="3" ry="14" fill="#F0A7B4"/></g>
+<g class="b-earr"><ellipse cx="124" cy="108" rx="6" ry="21" fill="#E8EAED"/><ellipse cx="124" cy="110" rx="3" ry="14" fill="#F0A7B4"/></g>
+<circle cx="120" cy="140" r="18" fill="#E8EAED"/>
+<circle cx="127" cy="136" r="2.8" fill="#0E0F12"/>
+<circle class="b-nose" cx="137" cy="143" r="2.6" fill="#F0A7B4"/>
+<ellipse cx="114" cy="182" rx="9" ry="4" fill="#C9CDD3"/>
+</g>
+</svg>
+<script src="../scene.js"></script>

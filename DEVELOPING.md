@@ -357,6 +357,35 @@ actual scaling and clips it.
 
 ---
 
+## The unlock drawings
+
+What plays while a vault opens (`look.unlock`) is made in two steps. `tools/drawings/scenes` has the
+drawings themselves, one file each: SVG that CSS moves, to open in a browser and change by hand.
+`tools/drawings/bake.mjs` turns them into the Lottie files that both window apps play. Those are built into
+the programs. **Never change a Lottie file by hand**: the next run would write over it.
+
+```bash
+node tools/drawings/bake.mjs cat
+```
+
+[tools/drawings/README.md](tools/drawings/README.md) says how to draw one: the size, the three parts, and
+the colours that change with the colour scheme. How the apps play them is in
+[DESIGN.md](DESIGN.md#the-unlock-drawings).
+
+A new drawing also needs:
+
+- a line in `UnlockDrawing.All` (`src/PassVault.Core/Config/UnlockDrawing.cs`): its name in `config.toml`,
+  and the one on the settings screens. Both settings screens and the check of `config.toml` take their list
+  from there, and so do the tests;
+- its name in `Settings.Template`, which is what `config init` writes. A test looks for it;
+- a line in the manual's table, under "While your vault opens";
+- the new number, wherever it says "eight": `LicenceText.Adds`, LICENCE.md, the manual and `index.md`. A
+  test compares the first one with the list;
+- a look at it in both apps, in a dark scheme and a light one. `UnlockDrawingTests` checks the rules, for
+  example that no colour of the default look is left over in another scheme. It cannot see.
+
+---
+
 ## Building the Windows installer
 
 Two commands, in this order.
@@ -623,6 +652,7 @@ installer/                the Inno Setup script (Windows)
 packaging/linux/          the Linux tarball: make-tarball.sh, install.sh, uninstall.sh,
                           the menu entry, README.txt
 tools/IconMaker/          draws the logo (Windows only)
+tools/drawings/           the unlock drawings, and what makes Lottie files of them (Windows only)
 tools/LicenceMaker/       issues licences - never ship this
 dist/                     what the builds write - not in git
 ```

@@ -1,0 +1,76 @@
+<!doctype html><meta charset="utf-8"><title>Cat</title>
+<style>
+svg *{transform-box:fill-box;transform-origin:center}
+@keyframes ct-breathe{to{transform:scaleY(1.08)}}
+@keyframes ct-swish{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes ct-bubble{0%{transform:scale(.4);opacity:0}40%{opacity:.9}100%{transform:scale(1.6);opacity:.15}}
+@keyframes ct-twitch{0%,78%,100%{transform:rotate(0)}86%{transform:rotate(14deg)}93%{transform:rotate(-4deg)}}
+@keyframes ct-out{to{opacity:0}}
+@keyframes ct-in{to{opacity:1}}
+@keyframes ct-lift{to{transform:translateY(-9px) rotate(-8deg)}}
+@keyframes ct-up{to{transform:rotate(150deg)}}
+@keyframes ct-spin{to{transform:rotate(200deg)}}
+@keyframes ct-swing{to{transform:scaleX(.08)}}
+@keyframes ct-glow{to{opacity:.85}}
+@keyframes ct-puff{30%{transform:scale(1.08,1.28)}100%{transform:none}}
+@keyframes ct-bush{30%{stroke-width:13px;transform:rotate(120deg)}100%{stroke-width:7px;transform:none}}
+@keyframes ct-flatl{30%,70%{transform:rotate(-38deg)}}
+@keyframes ct-flatr{30%,70%{transform:rotate(38deg)}}
+@keyframes ct-red{25%,75%{fill:#EC6A60}}
+.ct-body,.ct-earl,.ct-earr{transform-origin:50% 100%}
+.ct-tail{transform-origin:100% 0%}
+.ct-door{transform-origin:0% 50%}
+.ct-bub{transform-origin:0% 50%}
+.ct-head{transform-origin:20% 90%}
+.s-wait .ct-body{animation:ct-breathe .9s ease-in-out infinite alternate}
+.s-wait .ct-tail{animation:ct-swish 1.3s ease-in-out infinite alternate}
+.s-wait .ct-bub{animation:ct-bubble 1.8s ease-in-out infinite}
+.s-wait .ct-earr{animation:ct-twitch 2.2s ease-in-out infinite}
+.s-open .ct-bub,.s-fail .ct-bub{opacity:0}
+.s-open .ct-sleep{animation:ct-out .12s forwards}
+.s-open .ct-awake{animation:ct-in .12s .08s forwards}
+.s-open .ct-head{animation:ct-lift .35s ease-out forwards}
+.s-open .ct-tail{animation:ct-up .45s ease-out forwards}
+.s-open .ct-dial{animation:ct-spin .4s .15s ease-in-out forwards}
+.s-open .ct-door{animation:ct-swing .35s .55s ease-in forwards}
+.s-open .ct-glow{animation:ct-glow .35s .6s forwards}
+.s-fail .ct-sleep{animation:ct-out .08s forwards}
+.s-fail .ct-cross{animation:ct-in .08s forwards}
+.s-fail .ct-body{animation:ct-puff .7s ease-out}
+.s-fail .ct-tail{animation:ct-bush .7s ease-out}
+.s-fail .ct-earl{animation:ct-flatl .7s}
+.s-fail .ct-earr{animation:ct-flatr .7s}
+.s-fail .ct-dialc{animation:ct-red .8s}
+</style>
+<svg viewBox="0 0 320 220" role="img" aria-label="A ginger cat asleep on top of a brass safe">
+<rect width="320" height="220" fill="#0E0F12"/>
+<path d="M0 196 H320 V220 H0Z" fill="#15171B"/>
+<rect x="118" y="191" width="12" height="7" fill="#23272E"/><rect x="200" y="191" width="12" height="7" fill="#23272E"/>
+<rect x="110" y="110" width="110" height="84" rx="6" fill="#1C1F24" stroke="#3E444D" stroke-width="1.5"/>
+<rect x="120" y="120" width="90" height="64" rx="3" fill="#060708"/>
+<rect class="ct-glow" x="122" y="122" width="86" height="60" rx="3" fill="#D8A249" opacity="0"/>
+<g class="ct-door">
+<rect x="120" y="120" width="90" height="64" rx="3" fill="#23272E" stroke="#D8A249" stroke-width="1.5"/>
+<g class="ct-dial"><circle class="ct-dialc" cx="158" cy="152" r="14" fill="#B8873A" stroke="#E6BA6E" stroke-width="2"/><circle cx="158" cy="152" r="5" fill="#8C6729"/><rect x="157" y="139" width="2" height="6" fill="#0E0F12"/></g>
+<rect x="188" y="144" width="7" height="16" rx="2" fill="#D8A249"/>
+</g>
+<path class="ct-tail" d="M117 102 C100 106 98 130 112 140" fill="none" stroke="#D08B4E" stroke-width="7" stroke-linecap="round"/>
+<g class="ct-body">
+<ellipse cx="160" cy="100" rx="44" ry="14" fill="#D08B4E"/>
+<path d="M138 89 q4 5 0 11 M150 87 q4 6 0 13 M162 87 q4 6 0 13" fill="none" stroke="#A8683A" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="190" cy="110" rx="8" ry="4" fill="#E8B98A"/>
+</g>
+<g class="ct-head">
+<g class="ct-earl"><polygon points="190,82 192,66 201,76" fill="#D08B4E"/><polygon points="192.5,78 193.5,70 198.5,76" fill="#F0A7B4"/></g>
+<g class="ct-earr"><polygon points="204,76 213,66 215,83" fill="#D08B4E"/><polygon points="206,76 211.5,70 212.5,79" fill="#F0A7B4"/></g>
+<circle cx="202" cy="90" r="15" fill="#D08B4E"/>
+<ellipse cx="204" cy="97" rx="7" ry="5" fill="#E8B98A"/>
+<polygon points="202,94 206,94 204,96.5" fill="#F0A7B4"/>
+<path d="M197 97 h-12 M197 99 l-11 3 M211 97 h12 M211 99 l11 3" stroke="#E8EAED" stroke-width=".8" opacity=".55"/>
+<path class="ct-sleep" d="M193 89 q3 3 6 0 M205 89 q3 3 6 0" fill="none" stroke="#3E2C18" stroke-width="1.6" stroke-linecap="round"/>
+<g class="ct-awake" opacity="0"><circle cx="196" cy="88" r="2.7" fill="#0E0F13"/><circle cx="208" cy="88" r="2.7" fill="#0E0F13"/><circle cx="196.9" cy="87.1" r=".8" fill="#FFFFFF"/><circle cx="208.9" cy="87.1" r=".8" fill="#FFFFFF"/></g>
+<path class="ct-cross" opacity="0" d="M192 85 l6 3 M212 85 l-6 3" stroke="#0E0F13" stroke-width="2.2" stroke-linecap="round"/>
+</g>
+<circle class="ct-bub" cx="219" cy="94" r="4" fill="none" stroke="#9AA1AB" stroke-width="1.2"/>
+</svg>
+<script src="../scene.js"></script>

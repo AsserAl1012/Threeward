@@ -1,0 +1,62 @@
+<!doctype html><meta charset="utf-8"><title>Lantern</title>
+<style>
+svg *{transform-box:fill-box;transform-origin:center}
+svg use{transform-box:view-box;transform-origin:0 0}
+@keyframes la-sway{from{transform:rotate(3.5deg)}to{transform:rotate(-3.5deg)}}
+@keyframes la-flick{20%{transform:scale(.88,1.16)}45%{transform:scale(1.08,.88)}70%{transform:scale(.94,1.1)}}
+@keyframes la-glow{50%{opacity:1}}
+@keyframes la-flare{45%{transform:scale(1.5)}to{transform:scale(1.25)}}
+@keyframes la-big{to{opacity:1;transform:scale(1.4)}}
+@keyframes la-in{to{opacity:1}}
+@keyframes la-swing{to{transform:scaleX(.1)}}
+@keyframes la-fly{to{opacity:1;fill:#E6BA6E;transform:translate(var(--x),var(--y)) scale(1.1)}}
+@keyframes la-lite{to{fill:var(--c)}}
+@keyframes la-dip{25%,65%{transform:scale(.8,.3)}}
+@keyframes la-dim{25%,65%{opacity:.15}}
+@keyframes la-red{25%,65%{fill:#EC6A60}}
+@keyframes la-shiver{15%{transform:rotate(-6deg)}38%{transform:rotate(5deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(1.5deg)}}
+.la-lan{transform-box:view-box;transform-origin:160px 57px}
+.la-fl{transform-origin:50% 100%}
+.la-dl{transform-origin:0 50%}
+.la-dr{transform-origin:100% 50%}
+.s-wait .la-lan{animation:la-sway .8s ease-in-out infinite alternate}
+.s-wait .la-fl{animation:la-flick .8s infinite}
+.s-wait .la-gl,.s-wait .la-p{animation:la-glow .8s infinite}
+.s-open .la-fl{animation:la-flare .5s forwards}
+.s-open .la-gl{animation:la-big .4s forwards}
+.s-open .la-g{animation:la-lite .3s forwards}
+.s-open .la-p{animation:la-fly .6s .15s ease-in-out forwards}
+.s-open .la-dl,.s-open .la-dr{animation:la-swing .45s .4s ease-in-out forwards}
+.s-open .la-lit{animation:la-in .3s .4s forwards}
+.s-fail .la-fl{animation:la-dip .8s}
+.s-fail .la-gl,.s-fail .la-p{animation:la-dim .8s}
+.s-fail .la-r{animation:la-red .8s}
+.s-fail .la-lan{animation:la-shiver .8s}
+</style>
+<svg viewBox="0 0 320 220" role="img" aria-label="A brass and glass Ramadan lantern hangs from a crescent hook in an archway with closed doors">
+<defs><path id="la-s" d="M0-8 2.3-5.7 5.7-5.7 5.7-2.3 8 0 5.7 2.3 5.7 5.7 2.3 5.7 0 8-2.3 5.7-5.7 5.7-5.7 2.3-8 0-5.7-2.3-5.7-5.7-2.3-5.7Z"/><path id="la-a" pathLength="37" d="M94 196V108C94 78 122 72 142 54Q154 43 160 32Q166 43 178 54C198 72 226 78 226 108V196"/></defs>
+<rect width="320" height="220" fill="#15171B"/>
+<rect x="94" y="30" width="132" height="166" fill="#060708"/>
+<g class="la-lit" opacity="0"><path d="M94 30H226V196L262 220H58L94 196Z" fill="#8C6729"/><use href="#la-a" fill="#D8A249" transform="matrix(.84 0 0 .84 25.6 31.4)"/><use href="#la-a" fill="#F2D9A0" transform="matrix(.6 0 0 .6 64 78.4)"/></g>
+<g stroke="#B8873A" stroke-width="2"><g class="la-dl"><rect x="94" y="30" width="66" height="166" fill="#1C1F24" stroke="#2A2E35"/><circle cx="153" cy="177" r="4" fill="none"/></g><g class="la-dr"><rect x="160" y="30" width="66" height="166" fill="#1C1F24" stroke="#2A2E35"/><circle cx="167" cy="177" r="4" fill="none"/></g></g>
+<path fill-rule="evenodd" d="M0 0H320V196H0ZM94 196V108C94 78 122 72 142 54Q154 43 160 32Q166 43 178 54C198 72 226 78 226 108V196" fill="#0E0F12"/>
+<g fill="none"><use href="#la-a" stroke="#1C1F24" stroke-width="20"/><use href="#la-a" stroke="#2A2E35" stroke-width="20" stroke-dasharray="1 1"/></g>
+<g fill="#8C6729" opacity=".9"><g class="la-p" style="--x:-55px;--y:-50px"><use href="#la-s" x="113" y="113"/></g><g class="la-p" style="--x:-77px;--y:-28px"><use href="#la-s" x="113" y="143"/></g><g class="la-p" style="--x:-55px;--y:-6px"><use href="#la-s" x="113" y="173"/></g><g class="la-p" style="--x:55px;--y:-50px"><use href="#la-s" x="207" y="113"/></g><g class="la-p" style="--x:77px;--y:-28px"><use href="#la-s" x="207" y="143"/></g><g class="la-p" style="--x:55px;--y:-6px"><use href="#la-s" x="207" y="173"/></g></g>
+<g class="la-gl" fill="#D8A249" opacity=".6"><circle cx="160" cy="122" r="46" opacity=".12"/><circle cx="160" cy="122" r="34" opacity=".14"/></g>
+<path d="M150 43L160 32L170 43" fill="none" stroke="#B8873A" stroke-width="1.5"/>
+<path d="M149.6 43a12 12 0 1 0 20.8 0a10.6 10.6 0 1 1-20.8 0z" fill="#E6BA6E"/>
+<g class="la-lan">
+<ellipse cx="160" cy="61" rx="3.5" ry="7" fill="none" stroke="#D8A249" stroke-width="2"/>
+<path d="M145 88C145 78 156 78 160 69C164 78 175 78 175 88Z" fill="#D8A249"/>
+<path d="M153 88Q153 80 160 72Q167 80 167 88" fill="none" stroke="#8C6729" stroke-width="1.5"/>
+<g stroke="#B8873A" stroke-width="2" stroke-linejoin="round">
+<path class="la-g" style="--c:#86A8E6" d="M143 96H152L149 110H132ZM168 96H177L188 110H171Z" fill="#2C4C86"/>
+<path class="la-g" style="--c:#6CC7C4" d="M132 110H149L153 142H144ZM171 110H188L176 142H167ZM152 96H168L171 110H149Z" fill="#256B70"/>
+<path class="la-g la-r" style="--c:#FFE3A3" d="M149 110H171L167 142H153Z" fill="#2A1E12"/>
+</g>
+<path d="M156 135h8v7h-8z" fill="#CFC6B4"/>
+<g class="la-fl"><path d="M160 115C166 123 166 133 160 135C154 133 154 123 160 115Z" fill="#D8A24A"/><path d="M160 123C163 127 163 133 160 134C157 133 157 127 160 123Z" fill="#FFF1CF"/></g>
+<path d="M144 88H176L182 96l-2.7 5-2.8-5-2.7 5-2.8-5-2.7 5-2.8-5-2.7 5-2.8-5-2.7 5-2.8-5-2.7 5-2.8-5-2.7 5-2.8-5-2.7 5-2.8-5ZM143 142H177L185 150V154H135V150Z" fill="#B8873A"/><path d="M135 150H185" stroke="#E6BA6E" stroke-width="1.5"/>
+</g>
+</svg>
+<script src="../scene.js"></script>

@@ -87,6 +87,7 @@ brand/                       the logo, the .ico, installer artwork (regenerate w
 installer/PassVault.iss      the Windows installer (Inno Setup)
 packaging/linux/             the Linux tarball: install.sh, uninstall.sh, make-tarball.sh
 tools/IconMaker/             draws the logo as geometry and writes the .ico
+tools/drawings/              the unlock drawings, and what makes Lottie files of them
 tools/LicenceMaker/          the seller's tool - issues licences, never shipped
 LICENSE                      the GPL-3.0
 LICENCE.md                   what buying a Threeward licence actually gets you
