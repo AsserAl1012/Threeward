@@ -43,11 +43,12 @@ internal static class TextSize
         if (!window.IsLoaded)
             (window.Width, window.Height) = (Math.Min(Grown(window.Width, Across), room.Width), Math.Min(Grown(window.Height, Down), room.Height));
         // Redrawn while it is open, it keeps the size and the place its user gave it. But one that is too small now grows, to
-        // the right and down - so it moves back by as much of that as would be over the edge of the screen.
+        // the right and down - so it moves back by as much of that as would be over the edge of the screen. One on another
+        // screen, past that edge, stays where it is.
         else if (window.WindowState == WindowState.Normal)
             (window.Left, window.Top) = (Back(window.Left, wide, window.MinWidth, room.Right), Back(window.Top, high, window.MinHeight, room.Bottom));
 
         double Grown(double size, double edge) => size > 0 ? (size - edge) * by + edge : size;   // NaN stays NaN
-        static double Back(double at, double was, double least, double edge) => at - Math.Clamp(at + least - edge, 0, Math.Max(0, least - was));
+        static double Back(double at, double was, double least, double edge) => at >= edge ? at : at - Math.Clamp(at + least - edge, 0, Math.Max(0, least - was));
     }
 }
