@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
@@ -67,6 +69,19 @@ public partial class LicenceWindow : Window
         }
     }
 
+    /// <summary>Your browser goes there. Threeward itself still connects to nothing.</summary>
+    private void OnBuy(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("https://" + LicenceText.Page) { UseShellExecute = true });
+        }
+        catch (Win32Exception)
+        {
+            Say($"Windows could not open your browser. The page is {LicenceText.Page}");
+        }
+    }
+
     private void OnApply(object sender, RoutedEventArgs e)
     {
         Licence? saved;
@@ -109,8 +124,6 @@ public partial class LicenceWindow : Window
         Say("Removed from this PC. Your licence still works - paste it back any time.", error: false);
         Paint();
     }
-
-    private void OnClose(object sender, RoutedEventArgs e) => Close();
 
     internal void Say(string text, bool error = true)
     {

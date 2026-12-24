@@ -63,6 +63,9 @@ recordings and screen sharing, so a password on screen does not end up in a reco
 
 You never have to. The free version is complete.
 
+On Windows, the button **Buy a licence in your browser** opens my website there, and only when you press
+it. Threeward itself still connects to nothing. On Linux it shows you the address instead.
+
 If you do buy one (£5 or more, once), two companies have a part in it:
 
 - **[Polar](https://polar.sh) is the shop**, and legally the seller. It takes the card payment and the

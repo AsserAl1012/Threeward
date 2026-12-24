@@ -165,7 +165,7 @@ static int Licence(string what, string? file)
 
         case "":
             Console.WriteLine("Free version. It is complete and it is safe - nothing about your security is behind a payment, and it never will be.");
-            Console.WriteLine("\nTo add a licence:  threeward licence add <file>\nWithout a file it asks you to paste the licence in.");
+            Console.WriteLine($"\n{LicenceText.Buy} {LicenceText.Page}\n\nTo add a licence:  threeward licence add <file>\nWithout a file it asks you to paste the licence in.");
             return 0;
 
         case "add":

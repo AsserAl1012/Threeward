@@ -1028,6 +1028,11 @@ costs money.
 
 Help is the same for everybody, with a licence or without. [HELP.md](HELP.md) says where to get it.
 
+**To buy one, once it is on sale,** go to [the price on the website](https://asseral1012.github.io/Threeward/#licence).
+The window app shows the way: open your vault and press **Free version** in the top bar. On Windows there is
+a button that opens the page in your browser, on Linux the address is there to copy. `threeward licence`
+shows it too.
+
 **Your licence is a small block of text.** You add it once on each PC, and always all of it, from the
 BEGIN line to the END line:
 
@@ -1048,7 +1053,8 @@ type `threeward licence remove`. That PC is then back on the free version; your 
 your settings stay as they are. The licence itself still works, so keep a copy of it.
 
 Your licence never expires, has no account, and is checked on your own machine. Nothing can
-switch it off. It starts with `BEGIN PASSVAULT LICENCE` — Threeward's first name, kept so every
+switch it off. If the shop's signing key is ever stolen, you may have to swap your licence for a fresh
+one when you update, for free. It starts with `BEGIN PASSVAULT LICENCE` — Threeward's first name, kept so every
 licence goes on working. See [LICENCE.md](LICENCE.md) for all of it, in plain words.
 
 **Threeward has not had an independent security audit yet.** It has been built carefully, tested,

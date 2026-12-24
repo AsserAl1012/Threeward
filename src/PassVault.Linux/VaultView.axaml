@@ -125,6 +125,8 @@
                         <TextBlock Classes="Label" Text="What buying adds" />
                         <TextBlock TextWrapping="Wrap" Text="{x:Static licensing:LicenceText.Adds}" />
                         <TextBlock Classes="Sub" Margin="0,10,0,0" Text="{x:Static licensing:LicenceText.Price}" />
+                        <TextBlock TextWrapping="Wrap" Margin="0,10,0,0" Text="{x:Static licensing:LicenceText.Buy}" />
+                        <SelectableTextBlock x:Name="LicencePage" TextWrapping="Wrap" Text="{x:Static licensing:LicenceText.Page}" />
                         <TextBlock Classes="Label" Text="Already have a licence? Paste it here" TextWrapping="Wrap" />
                         <TextBox x:Name="LicenceBox" AutomationProperties.Name="Paste your licence here" AcceptsReturn="True" TextWrapping="Wrap" Height="92" FontFamily="monospace" />
                         <WrapPanel>
@@ -134,7 +136,7 @@
                     </StackPanel>
 
                     <StackPanel x:Name="LicenceOwned">
-                        <TextBlock Classes="Sub" Text="Thank you. This copy is yours: it never expires, it has no account, and it never contacts anything. Nobody can switch it off, including me." />
+                        <TextBlock Classes="Sub" Text="{x:Static licensing:LicenceText.Owned}" />
                         <TextBlock Classes="Label" Text="Licence" />
                         <TextBlock x:Name="LicenceId" FontFamily="monospace" />
                         <TextBlock x:Name="LicenceIssued" Classes="Sub" />
