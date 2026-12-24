@@ -61,7 +61,6 @@ public partial class MainWindow : Window
     private bool _filling;
     private DateTime _lastActive = DateTime.UtcNow;
     private bool _locking;
-    private volatile bool _screenLocked;   // set on Windows' own thread - see OnSessionSwitch
     private bool _closingForReal;
     private bool _holdingMessage;
     private bool _badMessage;
@@ -183,7 +182,6 @@ public partial class MainWindow : Window
 
         _idleWatch.Tick += (_, _) => Countdown();
         _idleWatch.Start();
-        Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
 
         _toastWatch.Tick += (_, _) => ClearMessage();
         _confirmWatch.Tick += (_, _) => CancelDelete();
@@ -223,7 +221,6 @@ public partial class MainWindow : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
-        Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;   // a static event: it would keep this window alive
         _idleWatch.Stop();
         _toastWatch.Stop();
         _confirmWatch.Stop();
@@ -972,22 +969,11 @@ public partial class MainWindow : Window
 
         var left = LockAfterIdle - (DateTime.UtcNow - _lastActive);
 
-        if (left <= TimeSpan.Zero || _screenLocked) { LockOnIdle(); return; }
+        // The screen locked: the way the idle lock does it, so an edit with a name is saved first.
+        if (left <= TimeSpan.Zero || App.ScreenLocked) { LockOnIdle(); return; }
 
         Band.Trailing = $"locks in {left.Minutes}:{left.Seconds:00}";
         Band.TrailingAlert = left.TotalSeconds <= 60;
-    }
-
-    /// <summary>
-    /// Windows locking the screen - Win+L, or the lock after the screen saver - locks the vault too,
-    /// as the Linux app does on GNOME and KDE. It used to stay open behind the lock screen until the
-    /// idle lock. Windows calls this on a thread of its own, so it only leaves a note for the next
-    /// tick, which locks the way the idle lock does: an edit with a name is saved first. While a file
-    /// picker is up the timer waits, so it locks the moment the picker closes.
-    /// </summary>
-    private void OnSessionSwitch(object sender, Microsoft.Win32.SessionSwitchEventArgs e)
-    {
-        if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock) _screenLocked = true;
     }
 
     /// <summary>

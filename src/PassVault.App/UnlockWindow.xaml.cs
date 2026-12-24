@@ -454,6 +454,7 @@ public partial class UnlockWindow : Window
     private async Task RunSlowly(string state, string detail, Func<IProgress<int>, byte[]> work)
     {
         var previous = VisiblePanel();
+        App.ScreenLocked = false;   // from here on it counts, the wait after wrong PINs with it
 
         SetStatus(state, Mood.Working, detail);
         Mechanism.Reset();

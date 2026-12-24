@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using PassVault.Core.Config;
 
 namespace PassVault.App;
@@ -35,6 +36,7 @@ public partial class App : Application
 
         DispatcherUnhandledException += OnUnhandled;
         ScreenGuard.Decide(e.Args);
+        SystemEvents.SessionSwitch += (_, s) => { if (s.Reason == SessionSwitchReason.SessionLock) ScreenLocked = true; };
 
         // Versions before 1.0.2 kept this PC's files in AppData. See MachineStore.DefaultFolder.
         PassVault.Core.Machine.MachineStore.MoveFromOldPlace();
@@ -121,6 +123,14 @@ public partial class App : Application
         _onlyOne?.Dispose();
         base.OnExit(e);
     }
+
+    /// <summary>
+    /// Windows has locked the screen - Win+L, or the lock after the screen saver - since somebody last asked for the vault.
+    /// Then the vault locks too, as in the Linux app on GNOME and KDE: see MainWindow.Countdown. The app listens for it and
+    /// not the vault's window, because the vault can still be opening then, and it stayed open behind the lock screen.
+    /// Windows may call on a thread of its own, so it is only a note for the next tick.
+    /// </summary>
+    internal static volatile bool ScreenLocked;
 
     /// <summary>Set once the last net below is telling the user. The vault's idle lock stops: see MainWindow.Countdown.</summary>
     internal static bool Failing { get; private set; }
