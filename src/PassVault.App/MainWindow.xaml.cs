@@ -87,7 +87,6 @@ public partial class MainWindow : Window
         var vault = VaultStorage.ReadVault(stickRoot);
         var header = VaultFile.ReadHeader(vault);
         _vaultId = header.VaultId;
-        Band.Crest = Crest.Of(_vaultId);
         _epoch = header.Epoch;
         _revision = header.Revision;
         _all = VaultFile.ReadEntries(vault, masterKey);
@@ -177,6 +176,7 @@ public partial class MainWindow : Window
         ApplyFilter();
         ClearMessage();
         ShowLicence();
+        Band.Crest = Crest.Of(_vaultId);
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
