@@ -1,4 +1,7 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace PassVault.Core.Config;
 
@@ -80,7 +83,7 @@ public readonly record struct Rgb(byte R, byte G, byte B)
 /// out here, and so is that all of it can be read - in the schemes below, and in one made from any colour somebody
 /// types. Only the default look of the Windows app was picked by hand, colour by colour.
 /// </summary>
-public sealed record Look(
+public sealed partial record Look(
     bool Dark,
     Rgb Void, Rgb Surface, Rgb Raised, Rgb Hover, Rgb Active, Rgb Press,
     Rgb Hairline, Rgb HairStrong, Rgb Bevel,
@@ -124,36 +127,78 @@ public sealed record Look(
     public static bool IsFree(string scheme) => scheme == "default" || Schemes.Any(s => s.Free && s.Name == scheme);
 
     /// <summary>
-    /// The colours for a look.scheme value: the name of a scheme, "#RRGGBB" for a dark one made from that colour,
-    /// or "light #RRGGBB". Null means the app keeps its own - for "default", and for anything else.
+    /// The colours for a look.scheme value: the name of a scheme, or colours of your own - "#RRGGBB" for a dark one made
+    /// from that colour, a code from Shuffle, or either of them after "light ". Null means the app keeps its own - for
+    /// "default", and for anything else.
     /// </summary>
     public static Look? For(string scheme)
     {
         if (Schemes.FirstOrDefault(s => s.Name == scheme) is { } s)
             return From(new(s.Background), new(s.Text), new(s.Accent), new(s.Danger), new(s.Success));
-        if (Rgb.Parse(scheme) is { } onDark) return FromOne(onDark, dark: true);
-        if (scheme.StartsWith("light ") && Rgb.Parse(scheme[6..].TrimStart(' ')) is { } onLight) return FromOne(onLight, dark: false);
-        return null;
+        bool dark = !scheme.StartsWith("light ");
+        var own = dark ? scheme : scheme[6..].TrimStart(' ');
+        return Rgb.Parse(own) is { } colour ? FromOne(colour, dark) : Code().IsMatch(own) ? FromCode(own, dark) : null;
+    }
+
+    /// <summary>
+    /// What somebody typed for colours of their own, the way look.scheme has it: "2fa37c" is "#2FA37C", and "k7q2-9xwm" is
+    /// "K7Q2-9XWM". Null when it is neither a colour nor a code.
+    /// </summary>
+    public static string? Own(string typed)
+    {
+        typed = typed.Trim().TrimStart('#').ToUpperInvariant();
+        return Rgb.Parse($"#{typed}") is not null ? $"#{typed}" : Code().IsMatch(typed) ? typed : null;
+    }
+
+    /// <summary>A code for colours nobody chose. No 0, 1, I or O in it: people read these out to each other.</summary>
+    public static string Shuffle()
+    {
+        var code = RandomNumberGenerator.GetString("23456789ABCDEFGHJKLMNPQRSTUVWXYZ", 8);
+        return $"{code[..4]}-{code[4..]}";
+    }
+
+    [GeneratedRegex("^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$")]
+    private static partial Regex Code();
+
+    /// <summary>
+    /// A scheme from a code. The code picks one place on the colour wheel for the window and one for the accent, and how
+    /// strong each is. It has to give the same colours in every version: people keep the look they have, and share it.
+    /// </summary>
+    private static Look FromCode(string code, bool dark)
+    {
+        var chance = SHA256.HashData(Encoding.ASCII.GetBytes(code));
+        double Pick(int n, double from, double to) => from + (to - from) * chance[n] / 255;
+        double window = Pick(0, 0, 360), accent = Pick(1, 0, 360);
+        return dark
+            // Green looks lighter than blue does with the same number. So it is measured how dark a window has to be at
+            // least: any lighter, and the faintest text of the Linux app would be hard to read on it.
+            ? FromAccent(Rgb.FromHsl(window, Pick(2, 0.35, 0.80), Pick(3, 0.055, 0.125)).ReadableOn(15.4, Rgb.White), Rgb.FromHsl(window, 0.35, 0.92),
+                         Rgb.FromHsl(accent, Pick(4, 0.55, 1), Pick(5, 0.60, 0.74)), dark)
+            : FromAccent(Rgb.FromHsl(window, Pick(2, 0.35, 0.65), Pick(3, 0.87, 0.95)), Rgb.FromHsl(window, 0.25, 0.14),
+                         Rgb.FromHsl(accent, Pick(4, 0.50, 0.90), Pick(5, 0.28, 0.42)), dark);
     }
 
     /// <summary>A scheme from one colour. It becomes the accent, with a breath of it in the background and the text.</summary>
-    private static Look FromOne(Rgb colour, bool dark)
+    private static Look FromOne(Rgb colour, bool dark) => dark
+        ? FromAccent(new Rgb(0x0B0C0E).Mix(colour.Brightest, 0.07), new Rgb(0xE8EAED).Mix(colour.Brightest, 0.05), colour, dark)
+        : FromAccent(new Rgb(0xF6F5F3).Mix(colour.Brightest, 0.07), new Rgb(0x1E1F22).Mix(colour, 0.10), colour, dark);
+
+    /// <summary>A scheme whose accent nobody checked by eye: this finds the red and the green that go with it.</summary>
+    private static Look FromAccent(Rgb background, Rgb text, Rgb accent, bool dark)
     {
         // Red still means danger and green still means success. When the colour is red or green itself, they step
         // aside: a red Save beside a red Delete is asking for the wrong click. Danger by 30 degrees and no further:
         // at 35 it is nearly the brass of the default look, and that is the colour of Save there.
         double Clear(double hue, double step)
         {
-            if (colour.Hue is not { } own) return hue;
+            if (accent.Hue is not { } own) return hue;
             var apart = (hue - own + 540) % 360 - 180;
             return Math.Abs(apart) >= step ? hue : own + (apart < 0 ? -step : step);
         }
 
-        return dark
-            ? From(new Rgb(0x0B0C0E).Mix(colour.Brightest, 0.07), new Rgb(0xE8EAED).Mix(colour.Brightest, 0.05), colour,
-                   Rgb.FromHsl(Clear(5, 30), 0.95, 0.62), Rgb.FromHsl(Clear(145, 35), 0.40, 0.52))
-            : From(new Rgb(0xF6F5F3).Mix(colour.Brightest, 0.07), new Rgb(0x1E1F22).Mix(colour, 0.10), colour,
-                   Rgb.FromHsl(Clear(5, 30), 0.90, 0.34), Rgb.FromHsl(Clear(145, 35), 0.45, 0.28));
+        return From(background, text, accent,
+            Rgb.FromHsl(Clear(5, 30), dark ? 0.95 : 0.90, dark ? 0.62 : 0.34),
+            Rgb.FromHsl(Clear(145, 35), dark ? 0.40 : 0.45, dark ? 0.52 : 0.28));
     }
 
     private static Look From(Rgb background, Rgb text, Rgb accent, Rgb danger, Rgb success)

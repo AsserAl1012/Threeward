@@ -39,6 +39,50 @@ public class LookTests
                 }
     }
 
+    [Fact]
+    public void Everything_can_be_read_in_what_Shuffle_makes()
+    {
+        var any = new Random(1);   // the same codes every time: a test that fails one day in fifty helps nobody
+        for (int i = 0; i < 3000; i++)
+        {
+            var code = new string(any.GetItems("23456789ABCDEFGHJKLMNPQRSTUVWXYZ".AsSpan(), 8)).Insert(4, "-");
+            AssertReadable(code, Look.For(code)!, dark: true);
+            AssertReadable($"light {code}", Look.For($"light {code}")!, dark: false);
+        }
+    }
+
+    [Fact]
+    public void Shuffle_makes_a_code_that_it_knows_itself_and_never_the_same_one()
+    {
+        var codes = Enumerable.Range(0, 500).Select(_ => Look.Shuffle()).ToHashSet();
+        Assert.Equal(500, codes.Count);
+        Assert.All(codes, code => Assert.Equal(code, Look.Own(code)));
+        Assert.All(codes, code => Assert.NotNull(Look.For(code)));
+    }
+
+    /// <summary>
+    /// People keep the look they have, and give its code to others. If this fails, do not change the test: change back
+    /// what made it fail, or every shuffled window out there gets other colours with the next version.
+    /// </summary>
+    [Theory]
+    [InlineData("K7Q2-9XWM", "#1F0D1F #F2E3F2 #41FD9E #FF5547 #5CB654")]
+    [InlineData("light K7Q2-9XWM", "#F0DEF1 #2C1B2D #076B38 #A51609 #2D6827")]
+    [InlineData("AAAA-2222", "#070B2F #E3E5F2 #ECF087 #FD5243 #54B67C")]
+    public void A_code_gives_the_same_colours_in_every_version(string code, string expected)
+        => Assert.Equal(expected, $"{Look.For(code)!.Void} {Look.For(code)!.TextPrimary} {Look.For(code)!.Accent} {Look.For(code)!.Danger} {Look.For(code)!.Success}");
+
+    [Theory]
+    [InlineData("#2FA37C", "#2FA37C")]
+    [InlineData(" 2fa37c ", "#2FA37C")]
+    [InlineData("k7q2-9xwm", "K7Q2-9XWM")]
+    [InlineData("K7Q2 9XWM", null)]
+    [InlineData("K7Q2-9XWO", null)]
+    [InlineData("#2FA37", null)]
+    [InlineData("paper", null)]
+    [InlineData("light #2FA37C", null)]
+    [InlineData("", null)]
+    public void What_somebody_types_is_a_colour_a_code_or_neither(string typed, string? expected) => Assert.Equal(expected, Look.Own(typed));
+
     private static void AssertReadable(string scheme, Look look, bool? dark = null)
     {
         Rgb[] under = [look.Void, look.Surface, look.Raised, look.Hover, look.Active, look.IdleWash, look.WorkWash, look.GoodWash, look.BadWash];
@@ -99,6 +143,9 @@ public class LookTests
     [InlineData("#C2456B ")]
     [InlineData("light #C2456B ")]
     [InlineData("light \t#C2456B")]
+    [InlineData("K7Q2-9XW")]
+    [InlineData("k7q2-9xwm")]
+    [InlineData("K7Q2-9XW1")]
     public void The_default_and_anything_unknown_change_no_colour(string scheme) => Assert.Null(Look.For(scheme));
 
     /// <summary>The Windows app's own look is the only one picked by hand, colour by colour. It keeps the same promise.</summary>
