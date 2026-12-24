@@ -32,7 +32,12 @@
         <Grid>
         <!-- The unlock window, while the drawing in it is being picked. -->
         <DockPanel x:Name="Locked" Visibility="Collapsed">
-            <Border DockPanel.Dock="Top" Background="{DynamicResource WorkWash}" BorderBrush="{DynamicResource Accent}" Padding="11,7"><TextBlock Text="Opening your vault"/></Border>
+            <Border DockPanel.Dock="Top" Background="{DynamicResource WorkWash}" BorderBrush="{DynamicResource Accent}" Padding="11,7">
+                <DockPanel>
+                    <local:CrestImage x:Name="CrestOnTheWay" DockPanel.Dock="Right" Height="25" Margin="11,0,-2,0"/>
+                    <TextBlock Text="Opening your vault"/>
+                </DockPanel>
+            </Border>
             <local:LockMechanism x:Name="Mechanism" DockPanel.Dock="Top" Margin="0,20,0,0"/>
             <local:Film x:Name="Film" HorizontalAlignment="Center" VerticalAlignment="Bottom"/>
         </DockPanel>

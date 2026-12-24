@@ -13,7 +13,7 @@ public partial class LookPreview : UserControl
     public LookPreview()
     {
         InitializeComponent();
-        CrestAtTheEnd.Crest = Crest.Of("preview");   // made up, as everything in here
+        CrestOnTheWay.Crest = CrestAtTheEnd.Crest = Crest.Of("preview");   // made up, as everything in here
     }
 
     /// <summary>One credential of the list, with its brushes: they depend on which row it is.</summary>
