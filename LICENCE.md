@@ -7,7 +7,7 @@ This page covers two things: the licence the code is under (open source, GPL-3.0
 the paid licence buys. Threeward was called PassVault up to version 1.0.2.
 
 > **Not legal advice.** This was written to be honest and readable, not to be bulletproof in
-> court. A lawyer should read it before the licence goes on sale.
+> court.
 
 ---
 
