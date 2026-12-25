@@ -23,9 +23,9 @@ automatic builds and one launch checklist - [The launch checklist](#the-launch-c
   AppData, and the TPM key now lives inside `machine.pvm`, so a Store uninstall loses nothing.
 - **The PIN is fixed** (1.0.2): the PC's chip now checks it and counts wrong guesses, so
   someone with the PC and stick together can no longer try every PIN in a few hours.
-- **Four of the five decisions are made**: open source under GPL-3.0 and the new name Threeward
-  (1.1.0), an Individual Store account, and a £5 licence (17 December 2026; it was £25). **One is
-  still yours**: your address on the website. It is listed at the end.
+- **All five decisions are made**: open source under GPL-3.0 and the new name Threeward
+  (1.1.0), an Individual Store account, a £5 licence (17 December 2026; it was £25), and only
+  your email on the website (25 December 2026). They are listed at the end.
 - **Linux is new in 1.1.0**: a terminal app and a window app, in one download that needs
   nothing else installed. It widens who can use Threeward.
 
@@ -84,7 +84,7 @@ Store refuses it for other apps. Do not plan around it.
 Sources: [how packaged apps see AppData](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes),
 [flexible virtualization](https://learn.microsoft.com/en-us/windows/msix/desktop/flexible-virtualization).
 
-### The account: Individual or Company — still your decision
+### The account: Individual or Company — decided: Individual
 
 **This cannot be changed after creating it**, so decide first.
 
@@ -331,8 +331,8 @@ UK basics ([GOV.UK](https://www.gov.uk/guidance/tax-free-allowances-on-property-
 - VAT registration only above **£90,000** a year.
 - The ICO data protection fee: probably exempt if buyer details are only used for the sale.
   Run the ICO's online checker.
-- **The website must show your name, a geographic address and an email.** For a sole trader,
-  that probably means your home address. Decide how you feel about that before launch.
+- **The rules ask the website to show your name, a geographic address and an email.**
+  Decided (25 December 2026): only your email, at the foot of every page. No name and no address.
 
 ### The name — decided: Threeward
 
@@ -366,9 +366,9 @@ known until the attorney's search below.
 |---|---|---|
 | 1 | **Open source?** | **Decided: yes, GPL-3.0, from 1.1.0.** Like KeePassium: the licence sells the paid features. It opens the NLnet audit grant, GitHub Sponsors, maybe free signing (SignPath), and most of the channels above. |
 | 2 | **Rename?** | **Decided: Threeward.** No domain for now (13 December 2026): the GitHub Pages site is the website. Have a trade mark attorney search classes 9 and 42 before filing. |
-| 3 | **Company Store account?** | **Decided: Individual, under your own name** (17 December 2026) - without a domain a Company account is not possible, and choosing Individual declares that the Store distribution is not part of a trade. See [The account](#the-account-individual-or-company--still-your-decision). **The Store is on hold** for now: the sign-up needs the ID and selfie check. |
+| 3 | **Company Store account?** | **Decided: Individual, under your own name** (17 December 2026) - without a domain a Company account is not possible, and choosing Individual declares that the Store distribution is not part of a trade. See [The account](#the-account-individual-or-company--decided-individual). **The Store is on hold** for now: the sign-up needs the ID and selfie check. |
 | 4 | **Price** | **Decided: £5, once — about the price of a coffee, pay more if you like** (17 December 2026; was £25). A sale, not a donation; real donations go in a separate tip jar. |
-| 5 | **Your address on the website** | **Still yours.** It is the law's requirement, not Microsoft's. |
+| 5 | **Your details on the website** | **Decided: only your email** (25 December 2026), at the foot of every page. No name and no postal address. |
 
 ## The launch checklist
 
@@ -413,7 +413,7 @@ newest release by themselves.
    online with the UK IPO costs £205 for one class and £60 for each more: £265 for both.
 6. **On hold (17 December 2026) - You: the Store account**, when you are ready for the ID and selfie
    check. Individual, under your own name (decision 3). Individual or Company is decided once and for good (see
-   [The account](#the-account-individual-or-company--still-your-decision) in Part 1). A Company
+   [The account](#the-account-individual-or-company--decided-individual) in Part 1). A Company
    account needs a domain's email (step 1), and a D-U-N-S number or business documents. Start at
    https://storedeveloper.microsoft.com, then reserve the name **Threeward**.
 7. **You: test the Store package** on a spare Windows account, never against your real vault.
@@ -443,9 +443,8 @@ newest release by themselves.
     and its pages name no last day for it. Polar keeps its fee, so each refund costs you about 72p.
     When Polar writes to you about a buyer, answer within 48 hours. If you do not, it may refund by
     itself and warn you, and if that keeps happening it closes your account.
-    **You: still open** - your name and a geographic address on the website (decision 5), and a GitHub
-    Sponsors or Ko-fi tip jar if you want one (add it to PRIVACY.md's "Outside Threeward" list when it
-    goes on the website).
+    **You: still open** - a GitHub Sponsors or Ko-fi tip jar if you want one (add it to PRIVACY.md's
+    "Outside Threeward" list when it goes on the website).
 11. **Run: `launch.ps1 winget`**, once a release is published. Komac (`winget install
     RussellBanks.Komac`) writes the winget manifest from the installer, shows it, then asks Submit,
     Edit or Exit: only Submit opens the pull request on microsoft/winget-pkgs, from your GitHub
