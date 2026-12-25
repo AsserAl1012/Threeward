@@ -211,7 +211,8 @@ description: Threeward opens your passwords only when your USB stick, your PC's 
 <h3 id="licence">A licence, once</h3>
 <p class="price">&pound;5 <small>including VAT - about the price of a coffee. Once, or pay more if you like</small></p>
 <p class="muted">It buys the paid features: your name in the app, eight more colour schemes and one made from any colour you like, eight unlock drawings that move while your vault opens (the colours and the drawings from version 1.3.0), and the ones still to come - more ways to make it yours, auto-type, more than one vault, a browser extension and sync - when they exist. It is checked on your own PC and never expires.</p>
-<span class="soon">Not on sale yet</span>
+<a class="btn btn-brass" href="https://buy.polar.sh/polar_cl_og7Fg3MgArCdjldS9LefRPTdS5ey6bi54N9NO0nFpJ4">Buy a licence</a>
+<p class="muted">You need Threeward 1.3.0 or newer. The shop is Polar. Changed your mind? Ask within 30 days and you get all your money back, no reason needed.</p>
 </div>
 </div>
 <p class="muted"><a href="{{ '/LICENCE.html' | relative_url }}">What the licence gets you, in full</a></p>

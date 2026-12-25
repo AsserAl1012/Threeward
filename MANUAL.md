@@ -1166,7 +1166,7 @@ it. The terms are in [LICENSE](https://github.com/AsserAl1012/Threeward/blob/mai
 12 words, backups, re-keying, importing from other password managers — none of that ever
 costs money.
 
-**A licence is one payment of £5, including VAT** — about the price of a coffee — or more if you like. Not a subscription, and not on sale yet. It buys the paid features:
+**A licence is one payment of £5, including VAT** — about the price of a coffee — or more if you like. Not a subscription. It buys the paid features:
 
 - your name in the app, because you own it
 - eight more [colour schemes](#colours), and one made from any colour you like
@@ -1176,7 +1176,7 @@ costs money.
 
 Help is the same for everybody, with a licence or without. [HELP.md](HELP.md) says where to get it.
 
-**To buy one, once it is on sale,** go to [the price on the website](https://asseral1012.github.io/Threeward/#licence).
+**To buy one,** go to [the price on the website](https://asseral1012.github.io/Threeward/#licence).
 The window app shows the way: open your vault and press **Free version** in the top bar. On Windows there is
 a button that opens the page in your browser, on Linux the address is there to copy. `threeward licence`
 shows it too.

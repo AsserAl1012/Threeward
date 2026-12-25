@@ -113,8 +113,9 @@ count down at you, and never make itself worse to push you into paying.
 
 ## What buying gets you
 
-**It is not on sale yet.** When it is, it will be one payment of £5, including VAT - about the price
-of a coffee - or more if you like. Not a subscription. It buys the paid features:
+**It is one payment of £5, including VAT** - about the price of a coffee - or more if you like. Not a
+subscription. You buy it [on the website](https://asseral1012.github.io/Threeward/#licence). It buys the
+paid features:
 
 - Your name in the app, because you own it
 - Eight more colour schemes, and one made from any colour you like
@@ -186,8 +187,9 @@ term can substitute for either.
 
 ## Refunds
 
-**You can have a full refund within 30 days of buying, and you need no reason.** You get it through
-the shop that sold you the licence, so ask there.
+**You can have a full refund within 30 days of buying, and you need no reason.** Write to me from the
+email address you paid with: [my address is on the privacy page](PRIVACY.md#if-you-buy-a-licence). The
+money comes back through Polar, the shop you paid.
 
 A licence you already have keeps working offline either way. Nobody can switch it off, and I will not
 pretend that I can.

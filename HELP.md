@@ -269,8 +269,11 @@ On Linux nothing is hidden. If you have made a password visible, hide it before 
 
 Every PC you added it on still has it. It is the file `licence.txt` in `%USERPROFILE%\PassVault` on
 Windows, and in `~/.local/share/threeward` on Linux. Open it, copy all of it, and paste it into
-Threeward on the other PC. When the licence goes on sale, you will also be able to get yours again by
-yourself, at any time.
+Threeward on the other PC.
+
+Or make it again: open [licence.threeward.workers.dev](https://licence.threeward.workers.dev), and paste the
+key you got when you paid. Your key is in the email from Polar. No email any more? Then sign in to
+[your order page](https://polar.sh/threeward/portal) with the email address you paid with.
 
 [In the manual](MANUAL.md#the-licence)
 
@@ -286,8 +289,9 @@ Did it work until you updated Threeward? Then you may need a fresh one, which is
 
 ### Can I get my money back?
 
-Yes, all of it, within 30 days of buying, and you need no reason. Ask the shop that sold you the
-licence. A licence you already have keeps working either way. (The licence is not on sale yet.)
+Yes, all of it, within 30 days of buying, and you need no reason. Write to me from the email address
+you paid with: [my address is on the privacy page](PRIVACY.md#if-you-buy-a-licence). A licence you
+already have keeps working either way.
 
 [Refunds](LICENCE.md#refunds)
 
