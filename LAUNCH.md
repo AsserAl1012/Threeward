@@ -84,7 +84,7 @@ Store refuses it for other apps. Do not plan around it.
 Sources: [how packaged apps see AppData](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes),
 [flexible virtualization](https://learn.microsoft.com/en-us/windows/msix/desktop/flexible-virtualization).
 
-### The account: Individual or Company — still your decision
+### The account: Individual or Company — decided: Individual
 
 **This cannot be changed after creating it**, so decide first.
 
@@ -366,7 +366,7 @@ known until the attorney's search below.
 |---|---|---|
 | 1 | **Open source?** | **Decided: yes, GPL-3.0, from 1.1.0.** Like KeePassium: the licence sells the paid features. It opens the NLnet audit grant, GitHub Sponsors, maybe free signing (SignPath), and most of the channels above. |
 | 2 | **Rename?** | **Decided: Threeward.** No domain for now (13 December 2026): the GitHub Pages site is the website. Have a trade mark attorney search classes 9 and 42 before filing. |
-| 3 | **Company Store account?** | **Decided: Individual, under your own name** (17 December 2026) - without a domain a Company account is not possible, and choosing Individual declares that the Store distribution is not part of a trade. See [The account](#the-account-individual-or-company--still-your-decision). **The Store is on hold** for now: the sign-up needs the ID and selfie check. |
+| 3 | **Company Store account?** | **Decided: Individual, under your own name** (17 December 2026) - without a domain a Company account is not possible, and choosing Individual declares that the Store distribution is not part of a trade. See [The account](#the-account-individual-or-company--decided-individual). **The Store is on hold** for now: the sign-up needs the ID and selfie check. |
 | 4 | **Price** | **Decided: £5, once — about the price of a coffee, pay more if you like** (17 December 2026; was £25). A sale, not a donation; real donations go in a separate tip jar. |
 | 5 | **Your details on the website** | **Decided: only your email** (25 December 2026), at the foot of every page. No name and no postal address. |
 
@@ -413,7 +413,7 @@ newest release by themselves.
    online with the UK IPO costs £205 for one class and £60 for each more: £265 for both.
 6. **On hold (17 December 2026) - You: the Store account**, when you are ready for the ID and selfie
    check. Individual, under your own name (decision 3). Individual or Company is decided once and for good (see
-   [The account](#the-account-individual-or-company--still-your-decision) in Part 1). A Company
+   [The account](#the-account-individual-or-company--decided-individual) in Part 1). A Company
    account needs a domain's email (step 1), and a D-U-N-S number or business documents. Start at
    https://storedeveloper.microsoft.com, then reserve the name **Threeward**.
 7. **You: test the Store package** on a spare Windows account, never against your real vault.
