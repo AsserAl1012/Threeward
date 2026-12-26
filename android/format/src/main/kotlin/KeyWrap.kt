@@ -29,13 +29,13 @@ object KeyWrap {
 
     /**
      * Whether a key could open this slot at all: the right name, a base64 salt of 16 bytes, a base64
-     * blob long enough for a nonce and a tag, and settings Argon2 can run that give an AES key.
-     * The same test as KeyWrap.CanTry in C#.
+     * blob long enough for a nonce and a tag, and Argon2 settings inside DESIGN.md's limits that give
+     * an AES key. The same test as KeyWrap.CanTry in C#.
      */
     fun canTry(slot: KeySlot, expected: String, kdf: KdfSettings): Boolean =
         slot.name == expected &&
-            kdf.algo == "argon2id" && kdf.parallelism == 1 && kdf.iterations >= 1 && kdf.memoryKiB >= 8 &&
-            kdf.outputBytes == Aead.KEY_SIZE &&
+            kdf.algo == "argon2id" && kdf.parallelism == 1 && kdf.outputBytes == Aead.KEY_SIZE &&
+            kdf.iterations in 1..KdfSettings.MAX_ITERATIONS && kdf.memoryKiB in 8..KdfSettings.MAX_MEMORY_KIB &&
             base64(slot.salt)?.size == KdfSettings.SALT_SIZE &&
             (base64(slot.blob)?.size ?: 0) >= Aead.NONCE_SIZE + Aead.TAG_SIZE
 

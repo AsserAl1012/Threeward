@@ -1,60 +1,86 @@
 import XCTest
 @testable import PassVaultKit
 
-/// Opens tests/fixture-vault.pv - a real vault file written by the Windows app. If the two
-/// sides ever disagree about a single byte of the format, this is what catches it.
+/// Opens tests/fixture-vault.pv and tests/fixture-vault-2.pv - real vault files written by the
+/// Windows app, the same ones the C# and Kotlin tests open. If the apps ever disagree about a
+/// single byte of the format, this is what catches it. The second one's JSON is full of what
+/// .NET escapes: \u002B for '+' in its header, accents and an emoji in its credentials.
 ///
-/// The data in it is made up and its phrase is public on purpose.
+/// The data in them is made up and their phrases are public on purpose.
 final class FixtureVaultTests: XCTestCase {
 
+    /// Every fixture vault with what it should hold, in the order of SharedFiles.fixtures.
+    private func fixtures() throws -> [(vault: Data, info: [String: Any])] {
+        try SharedFiles.fixtures.map { url -> (vault: Data, info: [String: Any]) in
+            let info = try XCTUnwrap(
+                try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+            )
+            let file = try XCTUnwrap(info["file"] as? String)
+            return (vault: try Data(contentsOf: SharedFiles.folder.appendingPathComponent(file)), info: info)
+        }
+    }
+
+    /// The first one, tests/fixture-vault.pv.
     private func fixture() throws -> (vault: Data, info: [String: Any]) {
-        let info = try XCTUnwrap(
-            try JSONSerialization.jsonObject(with: Data(contentsOf: SharedFiles.fixtureInfo)) as? [String: Any]
-        )
-        return (try Data(contentsOf: SharedFiles.fixtureVault), info)
+        try fixtures()[0]
     }
 
     func testTheHeaderReadsTheSameAsTheWindowsSideWroteIt() throws {
-        let (vault, info) = try fixture()
-        let header = try VaultFile.readHeader(vault)
+        for (vault, info) in try fixtures() {
+            let header = try VaultFile.readHeader(vault)
 
-        XCTAssertEqual(header.formatVersion, VaultFile.format)
-        XCTAssertEqual(header.vaultId, info["vaultId"] as? String)
-        XCTAssertEqual(header.epoch, info["epoch"] as? Int)
-        XCTAssertEqual(header.revision, Int64(try XCTUnwrap(info["revision"] as? Int)))
-        XCTAssertEqual(header.kdf, .standard)
-        XCTAssertTrue(header.hasSlot(KeyWrap.recoverySlot))
+            XCTAssertEqual(header.formatVersion, VaultFile.format)
+            XCTAssertEqual(header.vaultId, info["vaultId"] as? String)
+            XCTAssertEqual(header.epoch, info["epoch"] as? Int)
+            XCTAssertEqual(header.revision, Int64(try XCTUnwrap(info["revision"] as? Int)))
+            XCTAssertEqual(header.kdf, .standard)
+            XCTAssertTrue(header.hasSlot(KeyWrap.recoverySlot))
+        }
     }
 
     func testThePhraseOpensAVaultWrittenOnWindows() throws {
-        let (vault, info) = try fixture()
-        let phrase = try XCTUnwrap(info["phrase"] as? String)
+        for (vault, info) in try fixtures() {
+            let phrase = try XCTUnwrap(info["phrase"] as? String)
 
-        let masterKey = try VaultFile.unlockWithPhrase(vault, phrase: phrase)
+            let masterKey = try VaultFile.unlockWithPhrase(vault, phrase: phrase)
 
-        XCTAssertEqual(masterKey.count, 32)
+            XCTAssertEqual(masterKey.count, 32)
+        }
     }
 
     func testEveryCredentialComesBackExactly() throws {
-        let (vault, info) = try fixture()
-        let phrase = try XCTUnwrap(info["phrase"] as? String)
-        let expected = try XCTUnwrap(info["entries"] as? [[String: Any]])
+        for (vault, info) in try fixtures() {
+            let phrase = try XCTUnwrap(info["phrase"] as? String)
+            let expected = try XCTUnwrap(info["entries"] as? [[String: Any]])
 
-        let masterKey = try VaultFile.unlockWithPhrase(vault, phrase: phrase)
-        let entries = try VaultFile.readEntries(vault, masterKey: masterKey)
+            let masterKey = try VaultFile.unlockWithPhrase(vault, phrase: phrase)
+            let entries = try VaultFile.readEntries(vault, masterKey: masterKey)
 
-        XCTAssertEqual(entries.count, expected.count)
+            XCTAssertEqual(entries.count, expected.count)
 
-        for (entry, want) in zip(entries, expected) {
-            XCTAssertEqual(entry.id, want["id"] as? String)
-            XCTAssertEqual(entry.name, want["name"] as? String)
-            XCTAssertEqual(entry.username, want["username"] as? String)
-            XCTAssertEqual(entry.email, want["email"] as? String)
-            XCTAssertEqual(entry.password, want["password"] as? String)
-            XCTAssertEqual(entry.notes, want["notes"] as? String)
-            XCTAssertEqual(entry.updatedAt, (want["updatedAt"] as? NSNumber)?.int64Value)
-            XCTAssertEqual(entry.deleted, want["deleted"] as? Bool)
+            // Text is compared byte for byte: Swift's == calls an accented letter and the plain
+            // letter followed by the accent the same text, so it would hide a difference.
+            for (entry, want) in zip(entries, expected) {
+                XCTAssertEqual(utf8(entry.id), utf8(want["id"] as? String))
+                XCTAssertEqual(utf8(entry.name), utf8(want["name"] as? String))
+                XCTAssertEqual(utf8(entry.username), utf8(want["username"] as? String))
+                XCTAssertEqual(utf8(entry.email), utf8(want["email"] as? String))
+                XCTAssertEqual(utf8(entry.password), utf8(want["password"] as? String))
+                XCTAssertEqual(utf8(entry.notes), utf8(want["notes"] as? String))
+                XCTAssertEqual(entry.updatedAt, (want["updatedAt"] as? NSNumber)?.int64Value)
+                XCTAssertEqual(entry.deleted, want["deleted"] as? Bool)
+            }
         }
+    }
+
+    /// Without this the second fixture would not test what it is there for.
+    func testTheSecondFixtureHoldsEscapedJson() throws {
+        let (vault, _) = try fixtures()[1]
+        let headerLength = Int(vault[6]) | Int(vault[7]) << 8 | Int(vault[8]) << 16 | Int(vault[9]) << 24
+        let header = String(decoding: vault[10..<(10 + headerLength)], as: UTF8.self)
+
+        XCTAssertTrue(header.contains("\\u002B"))
+        XCTAssertTrue(try VaultFile.readHeader(vault).slot(KeyWrap.recoverySlot).salt.contains("+"))
     }
 
     func testANewlineInsideAFieldSurvives() throws {
@@ -80,7 +106,8 @@ final class FixtureVaultTests: XCTestCase {
     func testMessyTypingStillOpensIt() throws {
         let (vault, info) = try fixture()
         let phrase = try XCTUnwrap(info["phrase"] as? String)
-        let messy = "  " + phrase.uppercased().replacingOccurrences(of: " ", with: "   ") + "\t"
+        // As a paste from a web page brings it: a byte-order mark, zero-width and no-break spaces.
+        let messy = "\u{FEFF}  " + phrase.uppercased().replacingOccurrences(of: " ", with: " \u{200B}\u{00A0} ") + "\r\n"
 
         XCTAssertNoThrow(try VaultFile.unlockWithPhrase(vault, phrase: messy))
     }
@@ -133,5 +160,9 @@ final class FixtureVaultTests: XCTestCase {
             return start
         }
         return nil
+    }
+
+    private func utf8(_ text: String?) -> [UInt8]? {
+        text.map { Array($0.utf8) }
     }
 }

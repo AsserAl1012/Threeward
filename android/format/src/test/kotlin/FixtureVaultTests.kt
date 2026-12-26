@@ -20,24 +20,26 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 /**
- * Opens tests/fixture-vault.pv - a real vault written by the Windows app, the same file the C# and
- * Swift tests open. Its data is made up and its phrase is public on purpose.
+ * Opens tests/fixture-vault.pv and tests/fixture-vault-2.pv - real vaults written by the Windows
+ * app, the same files the C# and Swift tests open. The second one's JSON is full of what .NET
+ * escapes: \u002B for '+' in its header, accents and an emoji in its credentials.
+ * Their data is made up and their phrases are public on purpose.
  */
 class FixtureVaultTests {
-    private val vault = Shared.fixtureVault
-    private val info = Shared.fixture
-    private val phrase = info.text("phrase")
+    private val vault = Shared.fixture.vault
+    private val phrase = Shared.fixture.phrase
+    private val masterKey get() = Shared.fixture.masterKey
 
-    companion object {
-        // Argon2id takes a moment, so the right words are run once for the whole class.
-        private val masterKey by lazy { VaultFile.unlockWithPhrase(Shared.fixtureVault, Shared.fixture.text("phrase")) }
-    }
-
-    @Test
-    fun `The header says what the fixture file says it should`() {
-        val header = VaultFile.readHeader(vault)
+    @ParameterizedTest
+    @ValueSource(strings = ["fixture.json", "fixture-2.json"])
+    fun `The header says what the fixture file says it should`(name: String) {
+        val fixture = Shared.fixtures.getValue(name)
+        val info = fixture.info
+        val header = VaultFile.readHeader(fixture.vault)
 
         assertEquals(VaultFile.FORMAT, header.formatVersion)
         assertEquals(info.text("vaultId"), header.vaultId)
@@ -47,10 +49,12 @@ class FixtureVaultTests {
         assertEquals(KeyWrap.RECOVERY_SLOT, header.slot(KeyWrap.RECOVERY_SLOT).name)
     }
 
-    @Test
-    fun `Every credential comes back exactly`() {
-        val entries = VaultFile.readEntries(vault, masterKey)
-        val expected = info.getValue("entries").jsonArray.map { it.jsonObject }
+    @ParameterizedTest
+    @ValueSource(strings = ["fixture.json", "fixture-2.json"])
+    fun `Every credential comes back exactly`(name: String) {
+        val fixture = Shared.fixtures.getValue(name)
+        val entries = VaultFile.readEntries(fixture.vault, fixture.masterKey)
+        val expected = fixture.info.getValue("entries").jsonArray.map { it.jsonObject }
 
         assertEquals(expected.size, entries.size)
         for ((entry, want) in entries.zip(expected)) {
@@ -65,9 +69,24 @@ class FixtureVaultTests {
             assertEquals(want.getValue("updatedAt").jsonPrimitive.long, entry.updatedAt)
             assertEquals(want.getValue("deleted").jsonPrimitive.boolean, entry.deleted)
         }
+    }
+
+    @Test
+    fun `A newline inside a field survives and a deleted entry is kept`() {
+        val entries = VaultFile.readEntries(vault, masterKey)
 
         assertEquals("second line\nwith a newline", entries.single { it.name == "bank.example" }.notes)
         assertEquals(1, entries.count { it.deleted })
+    }
+
+    /** Without this the second fixture would not test what it is there for. */
+    @Test
+    fun `The second fixture holds escaped json`() {
+        val vault = Shared.fixtures.getValue("fixture-2.json").vault
+        val header = String(vault, 10, ByteBuffer.wrap(vault, 6, 4).order(ByteOrder.LITTLE_ENDIAN).int, Charsets.UTF_8)
+
+        assertTrue(header.contains("\\u002B"))
+        assertTrue('+' in VaultFile.readHeader(vault).slot(KeyWrap.RECOVERY_SLOT).salt)
     }
 
     @Test

@@ -83,13 +83,17 @@ public static class KeyWrap
 
     /// <summary>
     /// Whether a key could open this slot at all: the right kind, a base64 salt of 16 bytes, a base64
-    /// blob long enough for a nonce and a tag, settings Argon2 can run that give an AES key. Asks for
-    /// no key, so the start screens ask it before showing a PIN box - no PIN opens a slot that fails it,
-    /// and only setting the PC up again with the 12 words writes a new one.
+    /// blob long enough for a nonce and a tag, Argon2 settings inside DESIGN.md's limits that give an
+    /// AES key. Asks for no key, so the start screens ask it before showing a PIN box - no PIN opens a
+    /// slot that fails it, and only setting the PC up again with the 12 words writes a new one.
     /// </summary>
     public static bool CanTry(KeySlot slot, string expected, KdfSettings kdf)
         => slot is { Salt: { } salt, Blob: { } blob } && slot.Name == expected
-           && kdf is { Algo: "argon2id", Parallelism: 1, Iterations: >= 1, MemoryKiB: >= 8, OutputBytes: Aead.KeySize }
+           && kdf is
+           {
+               Algo: "argon2id", Parallelism: 1, OutputBytes: Aead.KeySize,
+               Iterations: >= 1 and <= KdfSettings.MaxIterations, MemoryKiB: >= 8 and <= KdfSettings.MaxMemoryKiB,
+           }
            && Convert.TryFromBase64String(salt, new byte[KdfSettings.SaltSize], out var saltSize) && saltSize == KdfSettings.SaltSize
            && Convert.TryFromBase64String(blob, new byte[blob.Length], out var blobSize) && blobSize >= Aead.NonceSize + Aead.TagSize;
 

@@ -104,7 +104,8 @@ public static class Mnemonic
 
     /// <summary>
     /// The exact text the key is derived from: lowercase, single spaces, no leading or
-    /// trailing space, NFKD. The iOS app must produce byte-identical output here.
+    /// trailing space, NFKD. The steps are written out in DESIGN.md ("The 12-word phrase");
+    /// the iPhone and Android apps must give byte-identical output here.
     /// </summary>
     public static string Normalise(string phrase)
     {
@@ -121,7 +122,25 @@ public static class Mnemonic
         }
 
         var parts = cleaned.ToString().ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return string.Join(' ', parts).Normalize(NormalizationForm.FormKD);
+        return string.Join(' ', parts.Select(Nfkd));
+    }
+
+    /// <summary>
+    /// NFKD for one word. Word by word gives the same text as the whole phrase at once, because
+    /// NFKD never reaches across a space. .NET throws for U+FFFE or half a surrogate pair; no word
+    /// in the list holds one, so that word is kept as it is and TryParse names it as not one of
+    /// the 2048 words - as the phone apps do - instead of the unlock screen crashing.
+    /// </summary>
+    private static string Nfkd(string word)
+    {
+        try
+        {
+            return word.Normalize(NormalizationForm.FormKD);
+        }
+        catch (ArgumentException)
+        {
+            return word;
+        }
     }
 
     private static int EntropyBytesFor(int wordCount)

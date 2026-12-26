@@ -49,7 +49,7 @@ it says so.
 ```
 DESIGN.md                    how it works - frozen, every app follows it
 tests/vectors.json           fixed inputs and answers, read by the C# AND Swift tests
-tests/fixture-vault.pv       a real vault file every app must open (fake data, public phrase)
+tests/fixture-vault*.pv      two real vault files every app must open (fake data, public phrases)
 src/PassVault.Core/          all the logic, no screens - shared by Windows and Linux
   Config/Settings.cs         the settings: config.toml and --set key=value (the Windows app uses only the look so far)
   Config/Look.cs             the default look, and the colour schemes: five colours each, the rest worked out so that it can be read

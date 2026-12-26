@@ -34,8 +34,95 @@
     {
       "input": "Zoo\r\nzoo  ZOO",
       "output": "zoo zoo zoo"
+    },
+    {
+      "comment": "Invisible characters a paste brings along are dropped: byte-order mark, zero-width space, zero-width non-joiner and joiner, soft hyphen.",
+      "input": "\ufeffAban\u200bdon ab\u200cou\u200dt zo\u00ado\ufeff",
+      "output": "abandon about zoo"
+    },
+    {
+      "comment": "Control characters become spaces.",
+      "input": "abandon\u0001about\u0007zoo\u001fwrong\u007flegal\u0085winner\u009fthank",
+      "output": "abandon about zoo wrong legal winner thank"
+    },
+    {
+      "comment": "So do the no-break space, the other Unicode spaces and the line and paragraph separators.",
+      "input": "\u00a0abandon\u00a0\u00a0about\u202fzoo\u3000wrong\u2028legal\u2029winner\u00a0",
+      "output": "abandon about zoo wrong legal winner"
+    },
+    {
+      "comment": "The capital I with a dot (U+0130) is not lowercased; NFKD then splits it into I + U+0307.",
+      "input": "\u0130STANBUL",
+      "output": "I\u0307stanbul"
+    },
+    {
+      "comment": "Each letter is lowercased on its own: a capital sigma at the end of a word still becomes \u03c3, not \u03c2.",
+      "input": "\u039f\u0394\u039f\u03a3",
+      "output": "\u03bf\u03b4\u03bf\u03c3"
+    },
+    {
+      "comment": "NFKD, last: an accent comes off its letter, full-width letters and ligatures become plain ones.",
+      "input": "Caf\u00e9 \uff3a\uff2f\uff2f \ufb01",
+      "output": "cafe\u0301 zoo fi"
+    },
+    {
+      "comment": "Invisible characters are dropped one UTF-16 unit at a time, so one above U+FFFF (here U+E0001) is two units, neither of them invisible, and stays.",
+      "input": "abandon\udb40\udc01 about",
+      "output": "abandon\udb40\udc01 about"
     }
   ],
+  "phrases": [
+    {
+      "comment": "A pasted phrase with invisible characters, odd spaces and capitals still opens.",
+      "phrase": "\ufeffLegal  winner\u00a0THANK year wave sau\u200bsage worth useful legal winner thank yellow\r\n",
+      "entropyHex": "7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f"
+    },
+    {
+      "comment": "Every word is real, the checksum is wrong.",
+      "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon",
+      "error": "Every word is real, but they don't add up - one of them is the wrong word."
+    },
+    {
+      "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ability",
+      "error": "Every word is real, but they don't add up - one of them is the wrong word."
+    },
+    {
+      "phrase": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo",
+      "error": "Every word is real, but they don't add up - one of them is the wrong word."
+    },
+    {
+      "comment": "A word that is not in the list is named by its number.",
+      "phrase": "legal winner thank year wave sausege worth useful legal winner thank yellow",
+      "error": "Word 6 (\"sausege\") is not one of the 2048 words."
+    },
+    {
+      "comment": "U+FFFE cannot go through NFKD on .NET. It must give the same named word, never a crash.",
+      "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon ab\ufffeout",
+      "error": "Word 12 (\"ab\ufffeout\") is not one of the 2048 words."
+    },
+    {
+      "phrase": "abandon abandon about",
+      "error": "A recovery phrase is 12 words. You typed 3."
+    }
+  ],
+  "kdfLimits": {
+    "comment": "Which Argon2 settings a slot may be tried with (DESIGN.md, Key derivation). canTry false means a damaged file, refused before Argon2 runs.",
+    "maxIterations": 10,
+    "maxMemoryKiB": 262144,
+    "cases": [
+      { "kdf": { "algo": "argon2id", "iterations": 3, "memoryKiB": 65536, "parallelism": 1, "outputBytes": 32 }, "canTry": true },
+      { "kdf": { "algo": "argon2id", "iterations": 10, "memoryKiB": 262144, "parallelism": 1, "outputBytes": 32 }, "canTry": true },
+      { "kdf": { "algo": "argon2id", "iterations": 1, "memoryKiB": 8, "parallelism": 1, "outputBytes": 32 }, "canTry": true },
+      { "kdf": { "algo": "argon2id", "iterations": 11, "memoryKiB": 65536, "parallelism": 1, "outputBytes": 32 }, "canTry": false },
+      { "kdf": { "algo": "argon2id", "iterations": 3, "memoryKiB": 262145, "parallelism": 1, "outputBytes": 32 }, "canTry": false },
+      { "kdf": { "algo": "argon2id", "iterations": 2147483647, "memoryKiB": 2147483647, "parallelism": 1, "outputBytes": 32 }, "canTry": false },
+      { "kdf": { "algo": "argon2id", "iterations": 0, "memoryKiB": 65536, "parallelism": 1, "outputBytes": 32 }, "canTry": false },
+      { "kdf": { "algo": "argon2id", "iterations": 3, "memoryKiB": 7, "parallelism": 1, "outputBytes": 32 }, "canTry": false },
+      { "kdf": { "algo": "argon2id", "iterations": 3, "memoryKiB": 65536, "parallelism": 2, "outputBytes": 32 }, "canTry": false },
+      { "kdf": { "algo": "argon2id", "iterations": 3, "memoryKiB": 65536, "parallelism": 1, "outputBytes": 16 }, "canTry": false },
+      { "kdf": { "algo": "argon2i", "iterations": 3, "memoryKiB": 65536, "parallelism": 1, "outputBytes": 32 }, "canTry": false }
+    ]
+  },
   "argon2id": {
     "secretHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
     "saltHex": "504173735661756c745465737453616c",

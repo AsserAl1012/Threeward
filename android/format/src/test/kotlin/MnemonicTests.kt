@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 /** The 12 words, checked and cleaned up the way the C# MnemonicTests expect. */
 class MnemonicTests {
@@ -28,6 +30,19 @@ class MnemonicTests {
         // Every word is in the list, so only the checksum can catch this.
         assertEquals("Every word is real, but they don't add up - one of them is the wrong word.",
             problem(words.also { it[3] = "ability" }.joinToString(" ")))
+    }
+
+    /**
+     * .NET's NFKD throws for these, which once crashed the Windows unlock screen; Java's lets them
+     * through. Either way the word is named, like any wrong word. Half a surrogate pair cannot go in
+     * tests/vectors.json (.NET will not read it from JSON), so it is checked here, as in C#.
+     */
+    @ParameterizedTest
+    @ValueSource(chars = ['\uD800', '\uDC00', '\uFFFE'])
+    fun `Text NFKD cannot take is named as a wrong word, not a crash`(unit: Char) {
+        val word = "ab${unit}out"
+        assertEquals("Word 12 (\"$word\") is not one of the 2048 words.",
+            assertThrows<PhraseException> { Mnemonic.parse((List(11) { "abandon" } + word).joinToString(" ")) }.message)
     }
 
     @Test

@@ -21,6 +21,14 @@ public sealed record KdfSettings(
 {
     public const int SaltSize = 16;
 
+    /// <summary>
+    /// The most a slot may ask for, the same in every app (DESIGN.md, "Key derivation"). Without a
+    /// limit, an edited header could make a phone run out of memory, or work for hours, before the
+    /// key is even checked. Every vault so far uses 3 and 65536; the room above is for raising the cost.
+    /// </summary>
+    public const int MaxIterations = 10;
+    public const int MaxMemoryKiB = 262144;
+
     /// <summary>64 MiB, 3 passes, single-threaded. Parallelism must stay 1 for libsodium.</summary>
     public static KdfSettings Default => new("argon2id", 3, 65536, 1, 32);
 }

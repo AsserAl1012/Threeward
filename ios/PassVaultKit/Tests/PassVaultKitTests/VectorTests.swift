@@ -1,8 +1,8 @@
 import XCTest
 @testable import PassVaultKit
 
-/// These read the same tests/vectors.json the C# tests read. They are what catches the two
-/// apps drifting apart, which you would otherwise only find out during a real recovery.
+/// These read the same tests/vectors.json the C# and Kotlin tests read. They are what catches
+/// the apps drifting apart, which you would otherwise only find out during a real recovery.
 final class VectorTests: XCTestCase {
 
     private func vectors() throws -> [String: Any] {
@@ -54,13 +54,80 @@ final class VectorTests: XCTestCase {
         }
     }
 
-    func testPhraseIsCleanedUpTheSameWayOnBothPlatforms() throws {
+    func testPhraseIsCleanedUpTheSameWayInEveryApp() throws {
         let cases = try XCTUnwrap(vectors()["normalise"] as? [[String: Any]])
+        XCTAssertFalse(cases.isEmpty)
 
         for one in cases {
             let input = try XCTUnwrap(one["input"] as? String)
             let expected = try XCTUnwrap(one["output"] as? String)
-            XCTAssertEqual(Mnemonic.normalise(input), expected, "input was \(input.debugDescription)")
+            let got = Mnemonic.normalise(input)
+
+            // Byte for byte. Swift's == calls U+0130 and I + U+0307 the same text, and these
+            // bytes are what goes into Argon2.
+            XCTAssertEqual(
+                Array(got.utf8), Array(expected.utf8),
+                "input was \(input.debugDescription), got \(got.debugDescription)"
+            )
+        }
+    }
+
+    func testPhrasesOpenOrAreRefusedWithTheSameWordsEverywhere() throws {
+        let cases = try XCTUnwrap(vectors()["phrases"] as? [[String: Any]])
+        XCTAssertFalse(cases.isEmpty)
+
+        for one in cases {
+            let phrase = try XCTUnwrap(one["phrase"] as? String)
+
+            if let entropyHex = one["entropyHex"] as? String {
+                XCTAssertEqual(try Mnemonic.parse(phrase), hex(entropyHex), "phrase was \(phrase.debugDescription)")
+            } else {
+                let expected = try XCTUnwrap(one["error"] as? String)
+
+                XCTAssertThrowsError(try Mnemonic.parse(phrase), "phrase was \(phrase.debugDescription)") { error in
+                    let message = (error as? VaultError)?.errorDescription ?? "\(error)"
+                    XCTAssertEqual(
+                        Array(message.utf8), Array(expected.utf8),
+                        "phrase was \(phrase.debugDescription), got \(message.debugDescription)"
+                    )
+                }
+            }
+        }
+    }
+
+    func testArgon2SettingsOutsideTheLimitsAreADamagedFile() throws {
+        let limits = try XCTUnwrap(vectors()["kdfLimits"] as? [String: Any])
+        XCTAssertEqual(limits["maxIterations"] as? Int, KdfSettings.maxIterations)
+        XCTAssertEqual(limits["maxMemoryKiB"] as? Int, KdfSettings.maxMemoryKiB)
+
+        let slot = KeySlot(
+            name: KeyWrap.recoverySlot,
+            salt: Data(count: KdfSettings.saltSize).base64EncodedString(),
+            blob: Data(count: Aead.nonceSize + Aead.keySize + Aead.tagSize).base64EncodedString()
+        )
+        let cases = try XCTUnwrap(limits["cases"] as? [[String: Any]])
+        XCTAssertFalse(cases.isEmpty)
+
+        for one in cases {
+            // Read the way a vault header is read.
+            let kdf = try JSONDecoder().decode(
+                KdfSettings.self, from: JSONSerialization.data(withJSONObject: try XCTUnwrap(one["kdf"]))
+            )
+            let canTry = try XCTUnwrap(one["canTry"] as? Bool)
+
+            XCTAssertEqual(kdf.isWithinLimits, canTry, "\(kdf)")
+
+            // Refused where the slot is tried, as a damaged file, before Argon2 runs. If Argon2
+            // did run, the biggest case here would take hours or all the memory there is.
+            if !canTry {
+                XCTAssertThrowsError(
+                    try KeyWrap.unwrapWithPhrase(slot: slot, phrase: "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong", vaultId: "vault", kdf: kdf)
+                ) { error in
+                    guard case .corrupt(_)? = error as? VaultError else {
+                        return XCTFail("\(kdf) should be a damaged file, got \(error)")
+                    }
+                }
+            }
         }
     }
 

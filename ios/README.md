@@ -54,7 +54,7 @@ PassVaultKit/            a Swift package - the format, and nothing to do with sc
     KeyWrap.swift        unlocking the master key
     VaultFile.swift      reading vault.pv
     Entry.swift          one credential
-  Tests/                 reads the SAME vectors.json and fixture vault the C# tests read
+  Tests/                 reads the SAME vectors.json and fixture vaults the C# tests read
 
 App/                     the SwiftUI app
   Sources/
@@ -74,8 +74,8 @@ cd ios/PassVaultKit
 swift test
 ```
 
-That opens `tests/fixture-vault.pv` — a real vault written by the Windows app — and checks
-every credential comes back exactly, plus the shared `vectors.json`.
+That opens `tests/fixture-vault.pv` and `tests/fixture-vault-2.pv` — real vaults written by the
+Windows app — and checks every credential comes back exactly, plus the shared `vectors.json`.
 
 ```bash
 # 2. The app itself.

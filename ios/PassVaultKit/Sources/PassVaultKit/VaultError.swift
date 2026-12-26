@@ -6,7 +6,6 @@ public enum VaultError: LocalizedError, Equatable {
     case corrupt(String)
     case wrongKey
     case badKeySize(Int)
-    case unsupported(String)
     case badPhrase(String)
     case noSlot(String)
     case newerFormat(Int)
@@ -22,8 +21,6 @@ public enum VaultError: LocalizedError, Equatable {
             return "That did not open the vault."
         case .badKeySize(let got):
             return "A key must be 32 bytes, got \(got)."
-        case .unsupported(let what):
-            return "This vault uses something this app does not know: \(what)."
         case .badPhrase(let why):
             return why
         case .noSlot(let name):
