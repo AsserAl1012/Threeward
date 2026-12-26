@@ -423,6 +423,159 @@ hand-rolled bit-packing written twice.
 
 ---
 
+## Sync: a phone and a computer, over Bluetooth
+
+It brings the newest vault from the computer to the phone, so nobody has to carry a file over. The
+rules are the same for every pair: an iPhone or an Android phone on one side, Windows, Linux or macOS
+on the other. **Version 1 goes one way, from the computer to the phone.** The phone apps only read, so
+there is nothing to merge.
+
+There is no server, no internet and no pairing in the Bluetooth settings. While the vault is open on
+both, both hold the same master key, and that is what they prove to each other.
+
+### What the person does
+
+1. Open the vault on both. Press **Sync phone** on the computer and **Sync** on the phone.
+2. The computer finds the phone. The phone says "Press Allow on your computer", and the computer asks:
+   "Pixel 8 wants to sync. Allow it only if your phone says so now."
+3. **Allow**: the phone gets the computer's copy. **Cancel**: nothing changes on either side.
+
+### The radio
+
+| | |
+|---|---|
+| The phone | offers one Bluetooth LE service (it is the *peripheral* and the *GATT server*), only while its Sync screen is on and the vault is open. It shows the service's id and nothing else: no name, nothing about the vault. |
+| The computer | looks for that id and connects (it is the *central* and the *GATT client*), only after **Sync phone** is pressed, and for two minutes at most. |
+| The service | `6f800001-d43a-434d-aa74-9483d9ac3c88` |
+| To the phone | `6f800002-d43a-434d-aa74-9483d9ac3c88` — the computer writes here, always with a response. |
+| From the phone | `6f800003-d43a-434d-aa74-9483d9ac3c88` — the phone indicates here, once the computer has subscribed. |
+
+This way round, because any computer with Bluetooth LE can look for a device, but not every one can be
+found by others.
+
+Each of the two is a plain stream of bytes. The sender cuts it into pieces of at most MTU − 3 bytes, and
+never more than 512. It sends the next piece once the last one was answered, and the receiver answers
+before it looks at what is in it. The receiver joins them in order. Where the cuts are means nothing. The
+faster ways without an answer (writes without response, notifications) are left out: Bluetooth lets a
+device drop those, and one lost piece spoils all that comes after it.
+
+**Start and end.** An iPhone app is never told that a computer has connected, and no phone app can end a
+connection the computer made. So both go by the subscription. The computer subscribes to what the phone
+says, waits for the answer, and then writes its hello. It is over when the computer unsubscribes, which it
+always does before it goes, or when the link drops. A phone that is done with a computer, or busy with
+another one, answers what it writes with the error 0x0E.
+
+### The messages
+
+Each side makes a key pair for this one connection, on the curve P-256, and forgets it when that ends.
+
+```
+hello   = 0x01 || X(32) || Y(32)                    the version, then the public key: 65 bytes
+
+computer -> phone    the computer's hello
+phone -> computer    the phone's hello
+
+shared  = ECDH(own private key, the other's public key)            the X of the point, always 32 bytes
+key     = HKDF-SHA256(ikm = masterKey || shared, no salt,
+                      info = "pv1:sync" || the computer's hello || the phone's hello, 32 bytes)
+
+phone -> computer    phone 1       the phone's name, UTF-8, at most 100 bytes, cut at a whole character
+computer -> phone    computer 1    empty: "I am real, and I am asking now"
+computer -> phone    computer 2    vault.pv, byte for byte as it is on the stick
+phone -> computer    phone 2       "saved", "older" or "refused"
+```
+
+X, Y and `shared` are big-endian, with the zeros in front kept. A point that is not on the curve is wrong,
+like anything else that does not fit these rules. From `phone 1` on, a message goes over as
+
+```
+length(4, little-endian) || Seal(key, message, aad = "pv1:sync:phone:1")
+```
+
+The length counts the sealed bytes, has no sign, and is at least 28 (an empty message). The AAD says who
+sends it, and which message of that side it is, counted from 1: `pv1:sync:computer:2` holds the vault. The
+nonce is random every time, as everywhere.
+
+**What this is meant to give.** Nobody independent has checked it yet.
+
+- **The first sealed message is the proof.** Only a device with the master key can make one that opens,
+  and only as an answer to this very hello, because both hellos are in the key.
+- **Nothing old can be played again.** Both key pairs are new for every connection, so a recorded message
+  opens in no other one. That is also what keeps an old, genuine vault from being slipped in.
+- **Nothing can be sent back to its sender**, moved, or left out: who sends it and its number are in
+  the AAD, and the computer's hello always comes first in the key.
+- **A recording stays shut.** Somebody who records a sync and learns the master key later still cannot
+  open it: that also takes one of the two private keys, and they are gone.
+- **A stranger gets nothing first.** A stranger's phone sees the computer's public key and no more. A
+  stranger's computer sees the phone's public key and a sealed name.
+
+### What each side checks
+
+**Until the other side has proved itself, anything that is wrong only drops that connection.** Both go on
+without a question: the computer looks for the next phone, others before this one, and the phone waits for
+the next computer. A stranger must not be able to end your sync. A computer keeps no phone's address.
+
+**The computer**
+
+1. `phone 1` opens. If not, it is no phone with this vault. If the search ends without yours, the computer
+   says what it did meet: a phone with another vault ("after **Replace stick**, bring the vault over as a
+   file first"), or one that needs another version of Threeward.
+2. The name is what the phone says about itself, so it proves nothing. Show it without control
+   characters. An iPhone says only "iPhone": Apple tells apps no more. What tells your phone from a stolen
+   one is that yours says "Press Allow" at that moment.
+3. After **Allow** it reads the vault from the stick once more. It only sends it if it opens with the
+   master key and is not older than the one that is open here.
+
+**The phone**
+
+1. `computer 1` opens. Only then does it say "Press Allow on your computer".
+2. `computer 2` opens, it is a vault with the same `vaultId` and `epoch` as the one here, and its body
+   opens with the master key.
+3. It is not older than the newest copy this phone has opened (`IsRollback`). Otherwise the answer is
+   `older`, and both say that somebody may have put an old vault back.
+4. It has everything the copy here has. A higher revision alone does not say so (see
+   [the spare copy](#the-spare-copy-on-each-pc-and-when-it-is-put-aside)). If the copy here has an entry
+   that the new one lacks, or a later one, the phone names it and asks whether to take the new copy anyway.
+5. Then it is written whole, as every file here. Only after that its number is remembered as the newest,
+   and only then the answer is `saved`. Whatever else is wrong is `refused`, and the phone's screen says what.
+
+### Limits
+
+- **Size.** A sealed message is at most 1024 bytes until the other side has proved itself, and 16 MiB
+  after that. A length outside the limits ends the connection before any memory is set aside for it.
+- **Time.** Ten seconds to connect, and ten from the subscription until the other side has proved itself.
+  After that, two minutes without a byte in either direction. That is also how long **Allow?** waits. The
+  Sync screen keeps the phone awake: a phone that switches its screen off locks the vault.
+- **One at a time.** The phone talks to one computer, and the computer to one phone.
+- **Another version** in the first byte: the phone still answers with its own hello, so that the computer
+  can say which of the two needs an update. Then that connection is dropped, like any other that is wrong.
+
+### When the link drops
+
+There is no picking up where it stopped: the next sync starts from the beginning. Until the phone has
+the whole vault and it has passed every check, nothing has changed on either side. If the link drops
+after that, the phone has the new copy and the computer has not heard so. It says to look at the phone.
+Syncing again does no harm. The sync also ends when the vault is locked on either side, and when the
+phone's app leaves the screen.
+
+### What it does not do
+
+- **The first copy, and the first one after Replace stick, still come over as a file.** A phone without
+  the vault, or with the master key from before, can prove nothing.
+- **It does not hide that a sync is going on.** Anybody nearby can see that there is a phone with
+  Threeward and its vault open, the computer's Bluetooth address, and about how big the vault is. Android
+  13 and older also tell the phone's name to anybody who connects. They can jam it, too. Then nothing
+  changes.
+- **It cannot tell a lost phone from yours.** Somebody who can open the vault on it can sync, once you
+  press **Sync phone** near them and allow it. **Replace stick** keeps anything newer from that phone.
+  What is on it already stays there, so change those passwords after that.
+- **It never pairs. Linux does.** Once connected to an iPhone, or to some Android phones, Linux itself asks
+  the phone to pair, to read its battery. No app can stop that. The phone should ask once: press **Pair**,
+  or Linux ends the connection. Anywhere else press Cancel. (From the source of Linux's Bluetooth. Not
+  tried on a real iPhone yet.)
+
+---
+
 ## Things we deliberately do NOT build
 
 These sound protective and aren't. Each was considered and dropped on purpose:
