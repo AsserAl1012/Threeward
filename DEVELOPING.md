@@ -28,7 +28,7 @@ Windows, so nothing breaks for anyone who already uses it. Do not "tidy" any of 
 | **swtpm, tpm2-tools** | Linux, for the chip tests | see [The tests on Linux](#the-tests-on-linux) |
 | **A USB stick** | to test properly | any spare one |
 | **A Mac** | only for the iPhone app | see [ios/README.md](ios/README.md) |
-| **JDK 21** | only for the Android format code in `android/` | Temurin 21; Gradle comes with the wrapper |
+| **JDK 21, Android SDK** | only for the Android app | see [android/README.md](android/README.md) |
 
 ---
 
@@ -118,8 +118,7 @@ so a green run on Windows says nothing about Linux. Run them on both. And one, `
 as a program, is only in a Debug build — a Release one would use your own folder. GitHub tests the
 Release build, so run the tests here too.
 
-The Android app's format code (`android/format`, plain Kotlin, no Android SDK needed) has its own
-tests on the same shared files:
+The Android app has its own tests. The ones of its format code read the same shared files:
 
 ```bash
 cd android && ./gradlew test      # gradlew.bat test on Windows
@@ -740,7 +739,7 @@ src/PassVault.Tests/      more than 400 tests
 src/PassVault.Sync/       the LAN reachability probe (step 7, unfinished)
 
 ios/                      the iPhone app - built on GitHub's Macs
-android/format/           the vault format in Kotlin, for the Android app - reads only
+android/                  the Android app, and the vault format in Kotlin (format/) - reads only
 tests/                    vectors.json and two fixture vaults, shared with the Swift and Kotlin tests
 brand/                    the logo, the .ico, the installer artwork
 installer/                the Inno Setup script (Windows)

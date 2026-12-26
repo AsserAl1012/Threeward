@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A brass plate with the keyhole cut out of it (evenOdd: the keyhole outline makes a hole). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#D8A249"
+        android:fillType="evenOdd"
+        android:pathData="M45,28 h18 a6,6 0 0 1 6,6 v40 a6,6 0 0 1 -6,6 h-18 a6,6 0 0 1 -6,-6 v-40 a6,6 0 0 1 6,-6 z
+            M51.3,53.6 A6.6,6.6 0 1 1 56.7,53.6 L60,71.5 L48,71.5 Z" />
+</vector>

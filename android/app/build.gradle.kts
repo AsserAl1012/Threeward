@@ -1,0 +1,52 @@
+// The Android app, version 1: read only. Opens the vault copy with the 12 words or a fingerprint,
+// then search, show and copy. The vault format itself is the :format module.
+plugins {
+    id("com.android.application")
+    kotlin("plugin.compose")
+}
+
+android {
+    namespace = "io.github.asseral1012.threeward"
+    compileSdk = 37
+    // The one installed on the build PC. Without it the plugin wants its own default (36.0.0).
+    buildToolsVersion = "37.0.0"
+
+    defaultConfig {
+        applicationId = "io.github.asseral1012.threeward"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0"
+    }
+
+    buildTypes {
+        release {
+            // Leaves out every part of the libraries that the app does not use.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "keep-names.pro")
+            // A throwaway key, for the test download only. The first real version needs one that is kept for good.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    buildFeatures { compose = true }
+    testOptions { unitTests.all { it.useJUnitPlatform() } }
+}
+
+// The same Java as :format, which is built for Java 21.
+kotlin { jvmToolchain(21) }
+
+dependencies {
+    implementation(project(":format"))
+
+    implementation(platform("androidx.compose:compose-bom:2026.06.01"))
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.biometric:biometric:1.4.0")
+    implementation("androidx.lifecycle:lifecycle-process:2.10.0")
+
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
