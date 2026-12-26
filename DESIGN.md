@@ -347,10 +347,15 @@ The chip answers with a key of its own that nobody can read or copy out of it:
 
 - **Android:** `HMAC-SHA256(chip key, stretched)`, in the Android Keystore, in StrongBox (a separate
   security chip) when the phone has one.
-- **iPhone:** the Secure Enclave has no HMAC, only keys on the P-256 curve. So `stretched` becomes a
-  point on that curve: `x = SHA-256(stretched || n)`, with the first byte `n` = 0, 1, 2 … whose `x` is
-  on the curve, and the even one of its two `y`. Then
-  `HKDF-SHA256(ECDH(chip key, point), salt = slot salt, info = "pv1:phone-pin", 32 bytes)`.
+- **iPhone:** a key in the Secure Enclave. What comes out of it is a copy that only this Enclave can use,
+  and that lies in the slot's own file. The Enclave has no HMAC, only keys on the P-256 curve, so:
+
+  ```
+  x     = SHA-256(stretched || n)     n is one byte, the first of 0, 1, 2 ... whose x is on the curve
+  point = the one with this x and an even y
+  key   = HKDF-SHA256(ECDH(chip key, point), salt = slot salt, info = "pv1:phone-pin", 32 bytes)
+  ```
+
   The point **must** come from a hash like this. If `stretched` were a private key instead, and its
   public key the point, anyone who knows the *public* half of the chip key could work out the answer
   to every PIN without the chip.

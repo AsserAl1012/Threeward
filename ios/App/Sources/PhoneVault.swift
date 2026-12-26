@@ -2,16 +2,11 @@ import Foundation
 import PassVaultKit
 import SwiftUI
 
-/// What this phone remembers between launches. Never leaves the device.
+/// The newest copy of the vault this phone has opened. Never leaves the device.
 struct PhoneState: Codable {
-    var deviceId: String
-    var vaultId: String
-    var pinSlot: KeySlot?
-    var kdf: KdfSettings
-    var highestEpochSeen: Int
-    var highestRevisionSeen: Int64
-    var failedAttempts: Int
-    var pinDisabled: Bool
+    let vaultId: String
+    let highestEpochSeen: Int
+    let highestRevisionSeen: Int64
 }
 
 /// The phone's copy of the vault and the ways into it.
@@ -20,55 +15,48 @@ struct PhoneState: Codable {
 /// the vault file again, which skips the whole question of merging two edits.
 @MainActor
 final class PhoneVault: ObservableObject {
-    static let maxAttempts = 10
-
     @Published private(set) var entries: [Entry] = []
     @Published private(set) var isOpen = false
 
-    /// Set after the 12 words let someone in on a phone that has no Face ID key yet. It
-    /// lives here rather than in the unlock screen's own state, because that screen is
-    /// thrown away the instant the vault opens.
-    @Published var offerToRemember = false
+    // What is on this phone. look() keeps these right.
+    @Published private(set) var hasVault = false
+    @Published private(set) var hasFaceId = false
+    @Published private(set) var hasPin = false
+    @Published private(set) var biometry = Keychain.biometry()
+
+    /// Right after the 12 words opened the vault, and only then: Face ID and the PIN can be set up
+    /// or changed. Someone who gets hold of the open phone cannot add a way in of their own.
+    @Published var choosingWaysIn = false
 
     @Published var search = ""
 
-    /// Published, because what the unlock screen offers (isSetUp, canUsePin, triesLeft) comes
-    /// from it. Importing a vault changes it, and the screen must redraw for that.
-    @Published private var state: PhoneState? = nil
+    private var state: PhoneState?
     private var masterKey: Data?
 
     /// Bumped by lock(). An unlock that was already running checks it before publishing, so
     /// locking during the second Argon2 takes cannot be undone by the work finishing late.
     private var generation = 0
 
-    private let folder: URL
     private let vaultPath: URL
     private let statePath: URL
+    private let pin: PinKey
 
     init() {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        folder = support.appendingPathComponent("Threeward", isDirectory: true)
-        vaultPath = folder.appendingPathComponent("vault.pv")
-        statePath = folder.appendingPathComponent("phone.json")
-
+        var folder = support.appendingPathComponent("Threeward", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
-        // Keep all of it out of iCloud and iTunes backups. The Windows side is the backup.
-        var excluded = folder
+        // Keep all of it out of iCloud and iTunes backups. The computer's side is the backup.
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
-        try? excluded.setResourceValues(values)
+        try? folder.setResourceValues(values)
 
-        state = loadState()
+        vaultPath = folder.appendingPathComponent("vault.pv")
+        statePath = folder.appendingPathComponent("phone.json")
+        pin = PinKey(file: folder.appendingPathComponent("pin.json"))
+        state = (try? Data(contentsOf: statePath)).flatMap { try? JSONDecoder().decode(PhoneState.self, from: $0) }
+        look()
     }
-
-    // ---- what the unlock screen needs to know ----
-
-    var hasVault: Bool { FileManager.default.fileExists(atPath: vaultPath.path) }
-    var isSetUp: Bool { hasVault && state != nil }
-    var canUseFaceId: Bool { isSetUp && Keychain.hasMasterKey }
-    var canUsePin: Bool { isSetUp && state?.pinSlot != nil && state?.pinDisabled != true }
-    var triesLeft: Int { Self.maxAttempts - (state?.failedAttempts ?? 0) }
 
     var shown: [Entry] {
         entries
@@ -84,42 +72,30 @@ final class PhoneVault: ObservableObject {
         let reachable = url.startAccessingSecurityScopedResource()
         defer { if reachable { url.stopAccessingSecurityScopedResource() } }
 
+        // A video picked by mistake must not use up all the memory.
+        if let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 64 << 20 {
+            throw PhoneError("That file is far too big to be a Threeward vault.")
+        }
         let incoming = try Data(contentsOf: url)
         let header = try VaultFile.readHeader(incoming)
+        if isOld(header) { throw VaultError.olderThanWeHaveSeen }
 
-        if let state, header.vaultId == state.vaultId,
-           VaultFile.isRollback(header, highestEpochSeen: state.highestEpochSeen,
-                                highestRevisionSeen: state.highestRevisionSeen) {
-            throw VaultError.olderThanWeHaveSeen
+        // A different vault, or one re-keyed after a theft, has a new master key: Face ID and the PIN no
+        // longer fit. The copy here may be damaged - that is one reason to bring a new one - so a header
+        // that cannot be read counts as different.
+        let current = (try? Data(contentsOf: vaultPath)).flatMap { try? VaultFile.readHeader($0) }
+        if current?.vaultId != header.vaultId || current?.epoch != header.epoch {
+            Keychain.forgetMasterKey()
+            pin.forget()
         }
 
         // Atomic, or a kill mid-write leaves a half file that nothing can open and no
         // screen can replace.
         try incoming.write(to: vaultPath, options: [.atomic, .completeFileProtection])
-
-        // A different vault, or a re-keyed one, means the old way in no longer fits.
-        //
-        // Nothing here has been authenticated yet - the header is plain text, and only opening
-        // the body proves it. So how new the vault is gets recorded by finishOpening, after the
-        // body opens, never from this header: a backup whose header had been edited used to set
-        // the numbers sky-high, fail to open, and then have every genuine copy refused as older.
-        if state == nil || state?.vaultId != header.vaultId || header.epoch != state?.highestEpochSeen {
-            Keychain.forgetMasterKey()
-            state = PhoneState(
-                deviceId: UUID().uuidString,
-                vaultId: header.vaultId,
-                pinSlot: nil,
-                kdf: header.kdf,
-                highestEpochSeen: 0,
-                highestRevisionSeen: 0,
-                failedAttempts: 0,
-                pinDisabled: false
-            )
-        }
-        saveState()
+        look()
     }
 
-    // ---- the three ways in ----
+    // ---- the ways in ----
     //
     // Each stays on the main actor and pushes only its slow call off, so published state is
     // never written from a background thread. Argon2id takes about a second on a phone, and
@@ -130,101 +106,60 @@ final class PhoneVault: ObservableObject {
 
         let g = generation
         let vault = try Data(contentsOf: vaultPath)
-
         let key = try await Task.detached(priority: .userInitiated) {
             try VaultFile.unlockWithPhrase(vault, phrase: phrase)
         }.value
-
-        // The 12 words always work, and they switch the PIN back on.
-        state?.failedAttempts = 0
-        state?.pinDisabled = false
-        saveState()
-
         try finishOpening(vault: vault, key: key, generation: g)
-        if isOpen { offerToRemember = !Keychain.hasMasterKey }
+
+        look()
+        choosingWaysIn = isOpen
     }
 
     func openWithFaceId() async throws {
-        let g = generation
-
-        let key = try await Task.detached(priority: .userInitiated) {
-            try Keychain.masterKeyWithFaceId(reason: "Open Threeward")
-        }.value
-
-        try finishOpening(vault: try Data(contentsOf: vaultPath), key: key, generation: g)
-    }
-
-    func openWithPin(_ pin: String) async throws {
-        guard var current = state, let slot = current.pinSlot else { throw PhoneError.notSetUp }
-        guard !current.pinDisabled else { throw PhoneError.pinOff(Self.maxAttempts) }
-
-        // Read the secret, never create one. A restored backup brings phone.json but not
-        // the keychain, and minting a fresh secret here would turn a correct PIN into
-        // "wrong PIN" ten times over and then kill the slot for good.
-        guard let secret = Keychain.existingDeviceSecret() else {
-            throw PhoneError.keychain(
-                "This phone's own secret is gone - a restored backup does not bring it across. "
-                + "Use your 12 words, then turn the PIN back on.")
-        }
+        defer { look() }   // gone if the phone's faces or fingerprints changed
 
         let g = generation
-
-        // Count the try before checking it, so force-quitting cannot rewind the counter.
-        current.failedAttempts += 1
-        if current.failedAttempts >= Self.maxAttempts { current.pinDisabled = true }
-        state = current
-        saveState()
-
-        let vaultId = current.vaultId
-        let deviceId = current.deviceId
-        let kdf = current.kdf
-
-        let key: Data
-        do {
-            key = try await Task.detached(priority: .userInitiated) {
-                try KeyWrap.unwrapWithPin(
-                    slot: slot, deviceSecret: secret, pin: pin,
-                    vaultId: vaultId, deviceId: deviceId, kdf: kdf
-                )
-            }.value
-        } catch VaultError.wrongKey {
-            // Only a genuine mismatch counts as a wrong PIN. A locked keychain or Argon2
-            // running out of memory must not be reported as one.
-            throw PhoneError.wrongPin(Self.maxAttempts - current.failedAttempts)
-        }
-
-        state?.failedAttempts = 0
-        state?.pinDisabled = false
-        saveState()
-
-        try finishOpening(vault: try Data(contentsOf: vaultPath), key: key, generation: g)
+        guard let key = try await Task.detached(priority: .userInitiated, operation: { try Keychain.loadMasterKey() }).value
+        else { return }
+        try finishOpening(vault: Data(contentsOf: vaultPath), key: key, generation: g)
     }
 
-    /// Turn on Face ID and a PIN, once the vault is already open.
-    func rememberOnThisPhone(pin: String) async throws {
-        guard let key = masterKey, var current = state else { throw PhoneError.notSetUp }
+    func openWithPin(_ typed: String) async throws {
+        defer { look() }   // gone after the tenth wrong one
 
-        // The one and only place a device secret is created.
-        let secret = try Keychain.deviceSecret()
-        let vaultId = current.vaultId
-        let deviceId = current.deviceId
-        let kdf = current.kdf
-
-        let slot = try await Task.detached(priority: .userInitiated) {
-            try KeyWrap.wrapWithPin(
-                masterKey: key, deviceSecret: secret, pin: pin,
-                vaultId: vaultId, deviceId: deviceId, kdf: kdf
-            )
+        let g = generation
+        let vault = try Data(contentsOf: vaultPath)
+        let vaultId = try VaultFile.readHeader(vault).vaultId
+        let key = try await Task.detached(priority: .userInitiated) { [pin] in
+            try pin.load(typed, vaultId: vaultId)
         }.value
+        try finishOpening(vault: vault, key: key, generation: g)
+    }
 
-        try Keychain.saveMasterKey(key)
+    func turnOnFaceId() throws {
+        defer { look() }
+        try Keychain.saveMasterKey(openKey())
+    }
 
-        current.pinSlot = slot
-        current.failedAttempts = 0
-        current.pinDisabled = false
-        state = current
-        saveState()
-        offerToRemember = false
+    func turnOnPin(_ chosen: String) async throws {
+        if let problem = PinKey.problem(with: chosen) { throw PhoneError(problem) }
+        defer { look() }
+
+        let key = try openKey()
+        let vaultId = try VaultFile.readHeader(Data(contentsOf: vaultPath)).vaultId
+        try await Task.detached(priority: .userInitiated) { [pin] in
+            try pin.save(chosen, masterKey: key, vaultId: vaultId)
+        }.value
+    }
+
+    func turnOffFaceId() {
+        Keychain.forgetMasterKey()
+        look()
+    }
+
+    func turnOffPin() {
+        pin.forget()
+        look()
     }
 
     func lock() {
@@ -238,20 +173,40 @@ final class PhoneVault: ObservableObject {
         entries = []
         search = ""
         isOpen = false
-        offerToRemember = false
+        choosingWaysIn = false
     }
 
-    /// Wipe everything this app holds. The Windows side and your 12 words are untouched.
+    /// Wipe everything this app holds. The computer's side and your 12 words are untouched.
     func forgetEverything() {
         lock()
         Keychain.forgetMasterKey()
-        Keychain.forgetDeviceSecret()
+        pin.forget()
         try? FileManager.default.removeItem(at: vaultPath)
         try? FileManager.default.removeItem(at: statePath)
         state = nil
+        look()
     }
 
     // ---- plumbing ----
+
+    /// Look again at what is on this phone.
+    private func look() {
+        hasVault = FileManager.default.fileExists(atPath: vaultPath.path)
+        hasFaceId = hasVault && Keychain.hasMasterKey
+        hasPin = hasVault && pin.isSetUp
+        biometry = Keychain.biometry()
+    }
+
+    private func openKey() throws -> Data {
+        guard let masterKey else { throw PhoneError("Open the vault with your 12 words first.") }
+        return masterKey
+    }
+
+    /// True for an older copy of the vault this phone has opened.
+    private func isOld(_ header: VaultHeader) -> Bool {
+        guard let state, state.vaultId == header.vaultId else { return false }
+        return VaultFile.isRollback(header, highestEpochSeen: state.highestEpochSeen, highestRevisionSeen: state.highestRevisionSeen)
+    }
 
     private func finishOpening(vault: Data, key: Data, generation g: Int) throws {
         // Locked while this was working - throw the result away rather than quietly
@@ -265,26 +220,12 @@ final class PhoneVault: ObservableObject {
         entries = loaded
         isOpen = true
 
-        if var current = state {
-            let newer = header.epoch > current.highestEpochSeen
-                || (header.epoch == current.highestEpochSeen && header.revision > current.highestRevisionSeen)
-            if newer {
-                current.highestEpochSeen = header.epoch
-                current.highestRevisionSeen = header.revision
-                state = current
-                saveState()
-            }
+        // How new it is gets recorded only now. The header is plain text, and only the body opening
+        // proves it: a backup with an edited header used to set the numbers sky-high, fail to open,
+        // and then have every genuine copy refused as older.
+        if !isOld(header) {
+            state = PhoneState(vaultId: header.vaultId, highestEpochSeen: header.epoch, highestRevisionSeen: header.revision)
+            try? JSONEncoder().encode(state).write(to: statePath, options: [.atomic, .completeFileProtection])
         }
-    }
-
-    private func loadState() -> PhoneState? {
-        guard let data = try? Data(contentsOf: statePath) else { return nil }
-        return try? JSONDecoder().decode(PhoneState.self, from: data)
-    }
-
-    private func saveState() {
-        guard let state, let data = try? JSONEncoder().encode(state) else { return }
-        // phone.json is rewritten on every PIN attempt, so a torn write here is not rare.
-        try? data.write(to: statePath, options: [.atomic, .completeFileProtection])
     }
 }
