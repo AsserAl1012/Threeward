@@ -46,13 +46,19 @@ Simulator and taps through it the way a person would, with the shared test vault
 25. says yes, is back at the first screen, and brings the vault over again
 26. goes to the home screen and looks for the app's icon
 
-At each step it saves a screenshot, then checks the screen shows what it should. If one does
+A second, shorter one runs at the same time in the tightest fit there is: an **iPhone SE**, with its
+small screen, home button and Touch ID, and the **largest text** iOS has. It brings the vault over,
+turns on Touch ID and a PIN, opens a credential, locks, and opens the vault again with the PIN and with
+a finger. Every button must be within reach, also while the keyboard or the keypad covers half of the
+screen.
+
+At each step both save a screenshot, then check the screen shows what it should. If one does
 not, the test fails, and so does the build. The screenshots are saved either way.
 
 **Where to see them:** on GitHub, open the run under **Actions**, scroll down to
-**Artifacts** and download **iphone-playtest** (kept 30 days). It is a zip of pictures named
-`01-first-screen.png`, `02-unlock-screen.png` and so on, in the order they were taken. For a step
-that failed there is a text file too, with everything that was on the screen.
+**Artifacts** and download **iphone-playtest** and **iphone-se-playtest** (kept 30 days). Each is a zip
+of pictures named `01-first-screen.png`, `02-unlock-screen.png` and so on, in the order they were
+taken. For a step that failed there is a text file too, with everything that was on the screen.
 
 **How the vault gets in:** the test does not drive the iOS file picker. It is Apple's screen,
 not ours, and flaky to drive. Instead the test starts the app with `-importVault <path>`, and
@@ -67,8 +73,9 @@ it. And its Keychain hands the key over without asking, also after the faces on 
 changed, where a real one has destroyed it. The list in [INSTALL.md](INSTALL.md) goes through these.
 
 On a Mac, after `xcodegen generate`: pick an iPhone Simulator with Face ID in Xcode, tick Features >
-Face ID > Enrolled in the Simulator, and press Cmd+U. The screenshots are in the test report (the
-Report navigator).
+Face ID > Enrolled in the Simulator, and run `testMainPath` with the diamond next to it. For
+`testSmallIPhone` pick an iPhone SE and tick Touch ID > Enrolled. The screenshots are in the test
+report (the Report navigator).
 
 ## What it does
 
@@ -97,6 +104,9 @@ back would quietly undo a password change. If that record is ever damaged, it sa
 nothing in until you press **Forget this phone** and bring your vault over again.
 
 The app takes only Apple's own keyboard. Others can send what you type to whoever made them.
+
+The app switcher shows an empty card instead of your vault. Screenshots are another matter: an iPhone
+app cannot forbid them, as the Android app does. So a password only shows while you ask for it.
 
 ## The stick is not a key here
 
@@ -203,3 +213,10 @@ Building and the Simulator are free on GitHub. A real iPhone is where money star
 - **Rent a Mac by the hour** — Scaleway M1 is roughly €0.10/hour — for anything that needs
   Xcode in front of you.
 - **A used Mac mini M1** — around $300–400 if you will keep updating the app for years.
+
+## Before the first real version
+
+- [ ] Try it on a real iPhone, with the list in [INSTALL.md](INSTALL.md)
+- [ ] The names and licences of what is inside it (libsodium and the word list), in `NOTICES.txt` and in
+  the app
+- [ ] A paid Apple developer account, then TestFlight and the App Store

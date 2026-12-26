@@ -37,6 +37,9 @@ struct VaultView: View {
             }
             .background(Color("Void"))
             .searchable(text: $vault.search, prompt: "Search your credentials")
+            // Names of sites are not words: "hsbc" must not become "has".
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
             .navigationTitle("Threeward")
             .toolbar {
                 // .topBarTrailing is iOS 17 only.

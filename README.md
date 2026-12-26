@@ -110,7 +110,9 @@ dotnet test
 - [x] **Step 3** — the machine file: TPM device secret, PIN setup and unlock, attempt limit
 - [x] **Step 4** — the app window: list, search, add and edit credentials
 - [x] **Step 5** — re-key after a theft, backup export, rollback refusal
-- [~] **Step 6** — iPhone app: written and reviewed. GitHub's Macs test the format code, and build the app and start it in the iPhone Simulator. Not yet on a real iPhone. See [ios/README.md](ios/README.md)
+- [~] **Step 6** — iPhone app: a test version runs in the iPhone Simulator: bring the vault over, open it
+  with the 12 words, Face ID or a PIN, search, show, copy. Not yet on a real iPhone. See
+  [ios/README.md](ios/README.md)
 - [~] **Android app** — a test version runs in the emulator: bring the vault over, open it with the 12
   words, a fingerprint or a PIN, search, show, copy. See [android/README.md](android/README.md)
 - [ ] **Step 7** — sync server (LAN version designed and reviewed; blocked on network, see notes)
