@@ -21,12 +21,18 @@ Simulator and taps through it the way a person would, with the shared test vault
 1. the first screen, with nothing on the phone yet
 2. brings the test vault in, which shows the unlock screen
 3. types the 12 words
-4. opens the vault; the app offers Face ID and a PIN, the test says "Not now"
-5. the list: github.com and bank.example, and not the deleted entry
-6. searches for "bank"
-7. opens bank.example: email and notes show, the password is dots
-8. shows the password
-9. locks, which goes back to the unlock screen
+4. opens the vault; the app asks what else may open it
+5. chooses the PIN 123456, which is refused
+6. chooses a better one, and the PIN is on
+7. the list: github.com and bank.example, and not the deleted entry
+8. searches for "bank"
+9. opens bank.example: email and notes show, the password is dots
+10. shows the password
+11. locks, which goes back to the unlock screen
+12. types a wrong PIN, which is counted
+13. types the right one, which opens the vault
+14. locks and presses "Forget this phone", which asks first
+15. says yes, and is back at the first screen
 
 At each step it saves a screenshot, then checks the screen shows what it should. If one does
 not, the test fails, and so does the build. The screenshots are saved either way.
@@ -42,8 +48,9 @@ not ours, and flaky to drive. Instead the test starts the app with `-importVault
 through the same import code and checks as a picked one. This is in Debug builds only
 (`#if DEBUG` in `UnlockView.swift`); a Release build does not have it at all.
 
-**Not tested yet:** Face ID and the PIN. The Simulator cannot be relied on to answer Face ID,
-and turning the PIN on saves a Face ID key as well.
+**Not tested yet:** Face ID, which the Simulator cannot be relied on to answer, and the security
+chip itself. The Simulator has none, so an ordinary key stands in for it there. The rest of the PIN
+is the same code as on a phone.
 
 On a Mac, after `xcodegen generate`: pick an iPhone Simulator in Xcode and press Cmd+U. The
 screenshots are in the test report (the Report navigator).
@@ -55,11 +62,19 @@ changes on the computer and bring the vault file over again. That skips the enti
 question of what happens when the same entry is edited in two places, which is the thing
 that goes wrong in sync.
 
-Three ways in, in the order you will use them:
+Three ways in, the same as in the [Android app](../android/README.md):
 
-1. **Face ID** — the master key sits in the Keychain behind `.biometryCurrentSet`.
-2. **A 4-digit PIN** — for when Face ID says no.
-3. **Your 12 words** — always works, and switches the PIN back on if it locked out.
+1. **Face ID**, or Touch ID on an iPhone with a home button — the master key sits in the Keychain
+   behind `.biometryCurrentSet`. If a face or finger is added to the phone, it is gone and the app asks
+   for the 12 words.
+2. **A PIN of its own**, 6 to 12 digits — tied to the phone's security chip (the Secure Enclave), so it
+   can only be guessed on this phone. The tenth wrong PIN in a row deletes it.
+3. **Your 12 words** — always work. Right after they open the vault, and only then, the app asks
+   whether Face ID or a PIN may open it too. So nobody can add one to a vault you left open.
+
+The phone's own passcode never opens the vault. People see you type that.
+
+The app takes only Apple's own keyboard. Others can send what you type to whoever made them.
 
 ## The stick is not a key here
 
@@ -70,15 +85,15 @@ phone. An iPhone 15 or newer (USB-C) reads it as it is, an older one needs Apple
 adapter. Then **Choose your vault file** opens it.
 
 The stick's secret never touches the phone. That is deliberate: the phone is a second, weaker
-door into the same vault, so it gets its own protections (Secure Enclave-backed Keychain,
-Face ID, device passcode) instead of a copy of the Windows ones.
+door into the same vault, so it gets its own protections (the Secure Enclave, Face ID, a PIN of its
+own) instead of a copy of the Windows ones.
 
 ## Names
 
 - On the phone it is **Threeward**: the app name, the screen titles, the Face ID prompt.
 - App id (bundle id): **`io.github.asseral1012.threeward`**. It cannot change after the
   first upload to Apple, so check it before then.
-- The Keychain items use the same id as their service name, and the files live in
+- The Keychain item uses the same id as its service name, and the files live in
   `Application Support/Threeward`. No phone has the old PassVault names, so nothing moves.
 - The format package keeps the folder and module name `PassVaultKit`. Nobody sees it.
 
@@ -90,7 +105,8 @@ PassVaultKit/            a Swift package - the format, and nothing to do with sc
     Aead.swift           AES-256-GCM via CryptoKit
     Kdf.swift            Argon2id via libsodium
     Mnemonic.swift       the 12-word phrase
-    KeyWrap.swift        unlocking the master key
+    KeyWrap.swift        unlocking the master key with the 12 words
+    PinKey.swift         unlocking it with the phone's PIN, and the count of wrong PINs
     VaultFile.swift      reading vault.pv
     Entry.swift          one credential
   Tests/                 reads the SAME vectors.json and fixture vaults the C# tests read
@@ -98,9 +114,9 @@ PassVaultKit/            a Swift package - the format, and nothing to do with sc
 App/                     the SwiftUI app
   Sources/
     ThreewardApp.swift   locks itself the moment the app goes to the background
-    Keychain.swift       the master key behind Face ID, plus this phone's own secret
+    Keychain.swift       the master key behind Face ID
     PhoneVault.swift     importing a vault, the three ways in, the rollback check
-    UnlockView.swift     first run, Face ID, PIN, 12 words
+    UnlockView.swift     first run, the ways in, "Forget this phone"
     VaultView.swift      search, list, one credential
   UITests/
     ThreewardUITests.swift   the play-test

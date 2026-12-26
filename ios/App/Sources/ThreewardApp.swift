@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct ThreewardApp: App {
+    @UIApplicationDelegateAdaptor private var delegate: AppDelegate
     @StateObject private var vault = PhoneVault()
     @Environment(\.scenePhase) private var scenePhase
     @State private var covered = false
@@ -9,7 +10,7 @@ struct ThreewardApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if vault.isOpen && !vault.offerToRemember {
+                if vault.isOpen && !vault.choosingWaysIn {
                     VaultView()
                 } else {
                     UnlockView()
@@ -27,5 +28,15 @@ struct ThreewardApp: App {
             covered = phase != .active
             if phase == .background { vault.lock() }
         }
+    }
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    /// Only Apple's own keyboard in this app. Others can send what is typed to whoever made them, and
+    /// here that would be the 12 words.
+    func application(
+        _ application: UIApplication, shouldAllowExtensionPointIdentifier point: UIApplication.ExtensionPointIdentifier
+    ) -> Bool {
+        point != .keyboard
     }
 }
