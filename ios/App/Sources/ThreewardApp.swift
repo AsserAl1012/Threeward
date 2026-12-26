@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit.UIGestureRecognizerSubclass
 
 @main
 struct ThreewardApp: App {
@@ -23,10 +24,41 @@ struct ThreewardApp: App {
             // credential list before SwiftUI has swapped screens. Cover it rather than lock
             // early - locking at .inactive would fight the Face ID sheet and the file picker.
             .overlay { if covered { Color.black.ignoresSafeArea() } }
+            .background(TouchWatcher { vault.touched() })
+            // Starts when the vault opens, and is cancelled when it closes.
+            .task(id: vault.isOpen) { if vault.isOpen { try? await vault.lockWhenLeftAlone() } }
         }
         .onChange(of: scenePhase) { phase in
             covered = phase != .active
             if phase == .background { vault.lock() }
+        }
+    }
+}
+
+/// Sees every touch in the app's window and takes none of them. The view is empty: it only finds the window.
+struct TouchWatcher: UIViewRepresentable {
+    let onTouch: @MainActor () -> Void
+
+    func makeUIView(context: Context) -> Finder {
+        let finder = Finder()
+        finder.watcher.onTouch = onTouch
+        return finder
+    }
+
+    func updateUIView(_ finder: Finder, context: Context) {}
+
+    final class Finder: UIView {
+        let watcher = Watcher()
+
+        override func didMoveToWindow() { window?.addGestureRecognizer(watcher) }
+    }
+
+    final class Watcher: UIGestureRecognizer {
+        var onTouch: @MainActor () -> Void = {}
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            onTouch()
+            state = .failed
         }
     }
 }

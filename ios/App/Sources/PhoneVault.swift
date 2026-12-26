@@ -2,13 +2,6 @@ import Foundation
 import PassVaultKit
 import SwiftUI
 
-/// The newest copy of the vault this phone has opened. Never leaves the device.
-struct PhoneState: Codable {
-    let vaultId: String
-    let highestEpochSeen: Int
-    let highestRevisionSeen: Int64
-}
-
 /// The phone's copy of the vault and the ways into it.
 ///
 /// Version 1 only reads. Changes are made on the computer and brought over by importing
@@ -30,15 +23,15 @@ final class PhoneVault: ObservableObject {
 
     @Published var search = ""
 
-    private var state: PhoneState?
     private var masterKey: Data?
 
     /// Bumped by lock(). An unlock that was already running checks it before publishing, so
     /// locking during the second Argon2 takes cannot be undone by the work finishing late.
     private var generation = 0
 
+    private let folder: URL
     private let vaultPath: URL
-    private let statePath: URL
+    private let records: Records
     private let pin: PinKey
 
     init() {
@@ -51,10 +44,10 @@ final class PhoneVault: ObservableObject {
         values.isExcludedFromBackup = true
         try? folder.setResourceValues(values)
 
+        self.folder = folder
         vaultPath = folder.appendingPathComponent("vault.pv")
-        statePath = folder.appendingPathComponent("phone.json")
+        records = Records(file: folder.appendingPathComponent("seen.json"))
         pin = PinKey(file: folder.appendingPathComponent("pin.json"))
-        state = (try? Data(contentsOf: statePath)).flatMap { try? JSONDecoder().decode(PhoneState.self, from: $0) }
         look()
     }
 
@@ -78,7 +71,7 @@ final class PhoneVault: ObservableObject {
         }
         let incoming = try Data(contentsOf: url)
         let header = try VaultFile.readHeader(incoming)
-        if isOld(header) { throw VaultError.olderThanWeHaveSeen }
+        if try records.isOlder(header) { throw VaultError.olderThanWeHaveSeen }
 
         // A different vault, or one re-keyed after a theft, has a new master key: Face ID and the PIN no
         // longer fit. The copy here may be damaged - that is one reason to bring a new one - so a header
@@ -107,7 +100,11 @@ final class PhoneVault: ObservableObject {
         let g = generation
         let vault = try Data(contentsOf: vaultPath)
         let key = try await Task.detached(priority: .userInitiated) {
-            try VaultFile.unlockWithPhrase(vault, phrase: phrase)
+            do {
+                return try VaultFile.unlockWithPhrase(vault, phrase: phrase)
+            } catch VaultError.wrongKey {
+                throw PhoneError("Those 12 words are a valid phrase, but they do not open this vault.")
+            }
         }.value
         try finishOpening(vault: vault, key: key, generation: g)
 
@@ -177,14 +174,38 @@ final class PhoneVault: ObservableObject {
     }
 
     /// Wipe everything this app holds. The computer's side and your 12 words are untouched.
-    func forgetEverything() {
+    func forgetEverything() throws {
         lock()
         Keychain.forgetMasterKey()
-        pin.forget()
-        try? FileManager.default.removeItem(at: vaultPath)
-        try? FileManager.default.removeItem(at: statePath)
-        state = nil
-        look()
+        defer { look() }
+        for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) {
+            try FileManager.default.removeItem(at: file)
+        }
+    }
+
+    // ---- five minutes without a touch ----
+
+    private var lastTouch = ContinuousClock.now
+
+    private static let timeAlone: Duration = {
+        #if DEBUG
+        // Debug builds only: the play-test in UITests cannot wait that long, so it starts the app with
+        // -lockAfter <seconds>. Release builds do not contain this.
+        let sooner = UserDefaults.standard.integer(forKey: "lockAfter")
+        if sooner > 0 { return .seconds(sooner) }
+        #endif
+        return .seconds(5 * 60)
+    }()
+
+    func touched() { lastTouch = .now }
+
+    /// Runs while the vault is open, and locks it once nobody has touched the app for that long.
+    func lockWhenLeftAlone() async throws {
+        touched()
+        while ContinuousClock.now < lastTouch + Self.timeAlone {
+            try await Task.sleep(until: lastTouch + Self.timeAlone, clock: .continuous)
+        }
+        lock()
     }
 
     // ---- plumbing ----
@@ -202,30 +223,17 @@ final class PhoneVault: ObservableObject {
         return masterKey
     }
 
-    /// True for an older copy of the vault this phone has opened.
-    private func isOld(_ header: VaultHeader) -> Bool {
-        guard let state, state.vaultId == header.vaultId else { return false }
-        return VaultFile.isRollback(header, highestEpochSeen: state.highestEpochSeen, highestRevisionSeen: state.highestRevisionSeen)
-    }
-
     private func finishOpening(vault: Data, key: Data, generation g: Int) throws {
         // Locked while this was working - throw the result away rather than quietly
         // unlocking an app that is sitting in the background.
         guard g == generation else { return }
 
         let loaded = try VaultFile.readEntries(vault, masterKey: key)
-        let header = try VaultFile.readHeader(vault)
+        // Only now, with the body open, is the header proven genuine - so only now is it recorded.
+        try records.opened(VaultFile.readHeader(vault))
 
         masterKey = key
         entries = loaded
         isOpen = true
-
-        // How new it is gets recorded only now. The header is plain text, and only the body opening
-        // proves it: a backup with an edited header used to set the numbers sky-high, fail to open,
-        // and then have every genuine copy refused as older.
-        if !isOld(header) {
-            state = PhoneState(vaultId: header.vaultId, highestEpochSeen: header.epoch, highestRevisionSeen: header.revision)
-            try? JSONEncoder().encode(state).write(to: statePath, options: [.atomic, .completeFileProtection])
-        }
     }
 }

@@ -20,7 +20,7 @@ Simulator and taps through it the way a person would, with the shared test vault
 
 1. the first screen, with nothing on the phone yet
 2. brings the test vault in, which shows the unlock screen
-3. types the 12 words
+3. types a word, leaves the app and comes back: the box is empty again. Types the 12 words
 4. opens the vault; the app asks what else may open it
 5. chooses the PIN 123456, which is refused
 6. chooses a better one, and the PIN is on
@@ -31,8 +31,14 @@ Simulator and taps through it the way a person would, with the shared test vault
 11. locks, which goes back to the unlock screen
 12. types a wrong PIN, which is counted
 13. types the right one, which opens the vault
-14. locks and presses "Forget this phone", which asks first
-15. says yes, and is back at the first screen
+14. goes to the home screen and back, which has locked the vault
+15. starts the app again, with 45 seconds instead of five minutes until it locks itself, opens the
+    vault with the PIN and keeps touching the screen: it stays open
+16. lets go, and it locks itself
+17. brings over a vault older than the newest one the phone has seen, which is refused
+18. damages the phone's own record of what it has seen: then no vault is let in
+19. presses "Forget this phone", which asks first
+20. says yes, is back at the first screen, and brings the vault over again
 
 At each step it saves a screenshot, then checks the screen shows what it should. If one does
 not, the test fails, and so does the build. The screenshots are saved either way.
@@ -45,8 +51,9 @@ the test fails, Xcode also keeps its own pictures from around the failure.
 **How the vault gets in:** the test does not drive the iOS file picker. It is Apple's screen,
 not ours, and flaky to drive. Instead the test starts the app with `-importVault <path>`, and
 "Choose your vault file" takes that file instead of opening the picker. The file still goes
-through the same import code and checks as a picked one. This is in Debug builds only
-(`#if DEBUG` in `UnlockView.swift`); a Release build does not have it at all.
+through the same import code and checks as a picked one. `-lockAfter <seconds>` makes it lock sooner
+than after five minutes. Both are in Debug builds only (`#if DEBUG`); a Release build does not have
+them at all.
 
 **Not tested yet:** Face ID, which the Simulator cannot be relied on to answer, and the security
 chip itself. The Simulator has none, so an ordinary key stands in for it there. The rest of the PIN
@@ -73,6 +80,13 @@ Three ways in, the same as in the [Android app](../android/README.md):
    whether Face ID or a PIN may open it too. So nobody can add one to a vault you left open.
 
 The phone's own passcode never opens the vault. People see you type that.
+
+It locks when it leaves the screen, and after five minutes without a touch. What was typed but not
+used yet, like half of your 12 words, is gone then too.
+
+It remembers the newest copy of each vault it has opened, and refuses an older one: an old copy put
+back would quietly undo a password change. If that record is ever damaged, it says so and lets
+nothing in until you press **Forget this phone** and bring your vault over again.
 
 The app takes only Apple's own keyboard. Others can send what you type to whoever made them.
 
@@ -108,14 +122,15 @@ PassVaultKit/            a Swift package - the format, and nothing to do with sc
     KeyWrap.swift        unlocking the master key with the 12 words
     PinKey.swift         unlocking it with the phone's PIN, and the count of wrong PINs
     VaultFile.swift      reading vault.pv
+    Records.swift        the newest copy this phone has opened: older ones are refused
     Entry.swift          one credential
   Tests/                 reads the SAME vectors.json and fixture vaults the C# tests read
 
 App/                     the SwiftUI app
   Sources/
-    ThreewardApp.swift   locks itself the moment the app goes to the background
+    ThreewardApp.swift   locks when the app leaves the screen, or nobody touches it for five minutes
     Keychain.swift       the master key behind Face ID
-    PhoneVault.swift     importing a vault, the three ways in, the rollback check
+    PhoneVault.swift     importing a vault, the three ways in, the lock
     UnlockView.swift     first run, the ways in, "Forget this phone"
     VaultView.swift      search, list, one credential
   UITests/
