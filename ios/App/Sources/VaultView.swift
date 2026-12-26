@@ -49,6 +49,8 @@ struct VaultView: View {
                     Text(toast)
                         .font(.footnote)
                         .foregroundStyle(.green)
+                        .box()
+                        .padding(.horizontal)
                         .padding(.bottom, 6)
                 }
             }

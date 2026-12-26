@@ -231,9 +231,17 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-  # The iPhone app itself (ios/App), built for the iPhone Simulator. The play-test (ios/App/UITests) taps
-  # through it there and checks every screen; its screenshots are the iphone-playtest download on the run's page.
+  # The iPhone app itself (ios/App), built for the iPhone Simulator. Two play-tests (ios/App/UITests) tap through
+  # it there and check every screen, one on a small iPhone with the largest text. Their screenshots are the
+  # iphone-playtest and iphone-se-playtest downloads on the run's page.
   ios-app:
+    name: ios-app (${{ matrix.phone }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { phone: iPhone 16 Pro, text: large, test: testMainPath, pictures: iphone-playtest }
+          - { phone: iPhone SE (3rd generation), text: accessibility-extra-extra-extra-large, test: testSmallIPhone, pictures: iphone-se-playtest }
     runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
@@ -242,6 +250,8 @@ jobs:
           persist-credentials: false
       - name: Build the app, and start a Simulator meanwhile
         working-directory: ios/App
+        env:
+          PHONE: ${{ matrix.phone }}
         run: |
           set -euo pipefail
           # XcodeGen's own release, pinned and checked. Homebrew only has ready-made XcodeGen for
@@ -250,10 +260,9 @@ jobs:
           echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
-          # An iOS 18 iPhone, to match Xcode 16's iOS 18 SDK. Without the filter the pick could
-          # change from run to run, as the runner also has iOS 26.
-          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-18")) | .value[] | select(.name | startswith("iPhone"))][0].udid // empty')
-          [ -n "$udid" ] || { echo "No iOS 18 iPhone Simulator on this runner"; exit 1; }
+          # One with iOS 18, to match Xcode 16's iOS 18 SDK. The runner also has iOS 26.
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-18")) | .value[] | select(.name == env.PHONE)][0].udid // empty')
+          [ -n "$udid" ] || { echo "No $PHONE with iOS 18 on this runner"; exit 1; }
           echo "SIM=$udid" >> "$GITHUB_ENV"   # the play-test below uses the same one
           xcrun simctl bootstatus "$udid" -b &   # takes minutes the first time
           # Xcode signs it by itself, for this Mac only. Unsigned, the Keychain would turn the app away.
@@ -264,15 +273,20 @@ jobs:
       # fails the test, and so this step and the job.
       - name: Play-test it in the Simulator
         working-directory: ios/App
+        env:
+          TEXT: ${{ matrix.text }}
+          TEST: ${{ matrix.test }}
         run: |
           set -euo pipefail
           # A fresh Simulator can show a one-time "slide to type" tip over the keyboard the first
           # time it opens, which gets in the way of typing. Mark it as already seen.
           xcrun simctl spawn "$SIM" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
-          # What Features > Face ID > Enrolled does in the Simulator's own menu.
+          xcrun simctl ui "$SIM" content_size "$TEXT"
+          # What Features > Face ID (or Touch ID) > Enrolled does in the Simulator's own menu.
           xcrun simctl spawn "$SIM" notifyutil -s com.apple.BiometricKit.enrollmentChanged 1 -p com.apple.BiometricKit.enrollmentChanged
           xcodebuild -quiet -project Threeward.xcodeproj -scheme Threeward -destination "platform=iOS Simulator,id=$SIM" \
-            -derivedDataPath build -resultBundlePath playtest.xcresult test-without-building
+            -derivedDataPath build -resultBundlePath playtest.xcresult "-only-testing:ThreewardUITests/ThreewardUITests/$TEST" \
+            test-without-building
       - name: If the app crashed, say where
         if: failure()
         run: head -n 300 ~/Library/Logs/DiagnosticReports/Threeward*.ips
@@ -294,7 +308,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: iphone-playtest
+          name: ${{ matrix.pictures }}
           path: ios/App/playtest/
           retention-days: 30
           if-no-files-found: warn

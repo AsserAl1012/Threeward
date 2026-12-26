@@ -17,20 +17,7 @@ final class ThreewardUITests: XCTestCase {
 
     @MainActor
     func testMainPath() throws {
-        continueAfterFailure = false
-
-        let fixture = try XCTUnwrap(
-            Bundle(for: ThreewardUITests.self).path(forResource: "fixture-vault", ofType: "pv"),
-            "tests/fixture-vault.pv is not in the test bundle")
-
-        let app = XCUIApplication()
-        // Debug builds only: "Choose your vault file" takes this file instead of opening the
-        // system file picker, then imports it the same way. See UnlockView.chooseFile.
-        app.launchArguments = ["-importVault", fixture]
-        app.launch()
-
-        // A Simulator still holding the vault from an earlier run: wipe it with the app's own button.
-        if app.buttons["Forget this phone"].exists { forgetThisPhone(app) }
+        let app = try start()
 
         // 1. Nothing on the phone yet.
         step("01-first-screen", shows: app.buttons["Choose your vault file"])
@@ -68,7 +55,7 @@ final class ThreewardUITests: XCTestCase {
         tap(iOS.buttons["Allow"])
 
         // 8.
-        showFace(known: true, until: text(in: app, "Face ID is on"))
+        show("pearl.match", until: text(in: app, "Face ID is on"))
         step("08-face-id-is-on", shows: text(in: app, "Face ID is on"))
         tap(app.buttons["Done"])
 
@@ -124,14 +111,14 @@ final class ThreewardUITests: XCTestCase {
 
         // 18. A face the phone does not know opens nothing, and Cancel leads back to the other ways in.
         tap(app.buttons["Unlock with Face ID"])
-        showFace(known: false, until: iOS.buttons["Cancel"])
+        show("pearl.nomatch", until: iOS.buttons["Cancel"])
         step("18-unknown-face", shows: iOS.buttons["Cancel"])
         tap(iOS.buttons["Cancel"])
         XCTAssertTrue(app.buttons["Unlock with PIN"].waitForExistence(timeout: 10))
 
         // 19. The right one opens it.
         tap(app.buttons["Unlock with Face ID"])
-        showFace(known: true, until: text(in: app, "github.com"))
+        show("pearl.match", until: text(in: app, "github.com"))
         step("19-opened-with-face-id", shows: text(in: app, "github.com"))
 
         // 20. Start it again, now locking after 45 seconds instead of five minutes. (Not sooner: the slow Mac can
@@ -182,12 +169,93 @@ final class ThreewardUITests: XCTestCase {
         step("26-icon", shows: icon)
     }
 
+    /// The tightest fit there is: an iPhone SE, with its small screen, home button and Touch ID, and the largest
+    /// text. Everything must be within reach, also while the keyboard or the keypad covers half of the screen.
+    @MainActor
+    func testSmallIPhone() throws {
+        let app = try start()
+
+        // 1. to 3. The button is under the box, and the keyboard is open.
+        step("01-first-screen", shows: app.buttons["Choose your vault file"])
+        tap(app.buttons["Choose your vault file"])
+        type(phrase, into: app.textViews.firstMatch)
+        step("02-twelve-words-typed", shows: app.keyboards.firstMatch)
+        tap(app.buttons["Open my vault"])
+        step("03-ways-in", shows: app.buttons["Use Touch ID"], timeout: 60)
+
+        // 4.
+        tap(app.buttons["Use Touch ID"])
+        show("fingerTouch.match", until: text(in: app, "Touch ID is on"))
+        step("04-touch-id-is-on", shows: text(in: app, "Touch ID is on"))
+
+        // 5. and 6. Both boxes and the button, with the keypad open.
+        type("482913", into: app.secureTextFields["New PIN, 6 to 12 digits"])
+        step("05-keypad-open", shows: app.keyboards.firstMatch)
+        type("482913", into: app.secureTextFields["New PIN again"])
+        tap(app.buttons["Use this PIN"])
+        step("06-pin-is-on", shows: text(in: app, "A PIN is on"), timeout: 60)
+        tap(app.buttons["Done"])
+
+        // 7. to 10. One credential, down to its last line.
+        step("07-vault-list", shows: text(in: app, "bank.example"))
+        tap(text(in: app, "bank.example"))
+        step("08-entry", shows: text(in: app, "fixture@example.com"))
+        tap(app.buttons["Show password"])
+        step("09-password-shown", shows: text(in: app, "fixture-pass-2"))
+        for _ in 1...5 where !text(in: app, "Read only on the phone").isHittable { scrollDown(app) }
+        step("10-last-line", shows: text(in: app, "Read only on the phone"))
+
+        // 11. The app switcher, which on this iPhone is the home button pressed twice.
+        XCUIDevice.shared.press(.home)
+        XCUIDevice.shared.press(.home)
+        step("11-app-switcher", shows: iOS)
+        leaveAndComeBack(app)
+
+        // 12. A finger the phone does not know.
+        step("12-locked", shows: app.buttons["Unlock with Touch ID"])
+        tap(app.buttons["Unlock with Touch ID"])
+        show("fingerTouch.nomatch", until: text(in: iOS, "Again"))
+        step("13-unknown-finger", shows: iOS.buttons["Cancel"])
+        tap(iOS.buttons["Cancel"])
+
+        // 14. and 15. The PIN, with the keypad open.
+        type("482913", into: app.secureTextFields["Your PIN"])
+        step("14-pin-typed", shows: app.keyboards.firstMatch)
+        tap(app.buttons["Unlock with PIN"])
+        step("15-opened-with-pin", shows: text(in: app, "bank.example"), timeout: 60)
+
+        // 16. The right finger.
+        tap(app.buttons["Lock"])
+        tap(app.buttons["Unlock with Touch ID"])
+        show("fingerTouch.match", until: text(in: app, "bank.example"))
+        step("16-opened-with-touch-id", shows: text(in: app, "bank.example"))
+    }
+
     // ---- plumbing ----
 
     @MainActor
+    private func start() throws -> XCUIApplication {
+        continueAfterFailure = false
+
+        let fixture = try XCTUnwrap(
+            Bundle(for: ThreewardUITests.self).path(forResource: "fixture-vault", ofType: "pv"),
+            "tests/fixture-vault.pv is not in the test bundle")
+
+        let app = XCUIApplication()
+        // Debug builds only: "Choose your vault file" takes this file instead of opening the
+        // system file picker, then imports it the same way. See UnlockView.chooseFile.
+        app.launchArguments = ["-importVault", fixture]
+        app.launch()
+
+        // A Simulator still holding the vault from an earlier run: wipe it with the app's own button.
+        if app.buttons["Forget this phone"].exists { forgetThisPhone(app) }
+        return app
+    }
+
+    @MainActor
     private func choosePin(_ pin: String, in app: XCUIApplication) {
-        type(pin, into: app.secureTextFields["A new PIN, 6 to 12 digits"])
-        type(pin, into: app.secureTextFields["The same PIN again"])
+        type(pin, into: app.secureTextFields["New PIN, 6 to 12 digits"])
+        type(pin, into: app.secureTextFields["New PIN again"])
         tap(app.buttons["Use this PIN"])
     }
 
@@ -197,13 +265,13 @@ final class ThreewardUITests: XCTestCase {
         tap(app.buttons["Unlock with PIN"])
     }
 
-    /// Holds a face in front of the Simulator until it has had its effect: iOS only looks once its own
-    /// prompt is up, and nothing says when that is.
+    /// Holds a face ("pearl", as Apple calls it) or a finger to the Simulator until that has had its effect:
+    /// iOS only looks once its own prompt is up, and nothing says when that is.
     @MainActor
-    private func showFace(known: Bool, until effect: XCUIElement) {
-        let face = CFNotificationName("com.apple.BiometricKit_Sim.pearl.\(known ? "match" : "nomatch")" as CFString)
+    private func show(_ faceOrFinger: String, until effect: XCUIElement) {
+        let name = CFNotificationName("com.apple.BiometricKit_Sim.\(faceOrFinger)" as CFString)
         for _ in 1...20 where !effect.exists {
-            CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), face, nil, nil, true)
+            CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), name, nil, nil, true)
             Thread.sleep(forTimeInterval: 2)
         }
     }
@@ -268,6 +336,7 @@ final class ThreewardUITests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+        audit(name)
         if !shown {
             let list = XCTAttachment(string: XCUIApplication().debugDescription + iOS.debugDescription)
             list.name = name
@@ -281,7 +350,33 @@ final class ThreewardUITests: XCTestCase {
     @MainActor
     private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "never showed \(element)", file: file, line: line)
+        // Below the edge, or under the keyboard: scroll to it, as a person would.
+        for _ in 1...5 where !element.isHittable { scrollDown(XCUIApplication()) }
         element.tap()
+    }
+
+    /// Drags in the margin, where that moves the page and not the text inside a box.
+    @MainActor
+    private func scrollDown(_ app: XCUIApplication) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5))
+            .press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.2)))
+    }
+
+    /// A trial: what Apple's own check finds hard to use.
+    @MainActor
+    private func audit(_ name: String) {
+        guard #available(iOS 17.0, *) else { return }
+        var found = ""
+        do {
+            try XCUIApplication().performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped, .contrast, .trait]) { issue in
+                found += "\(issue.compactDescription) | \(issue.element?.description ?? "-") | \(issue.element?.frame ?? .zero)\n"
+                return true
+            }
+        } catch { found += "\(error)\n" }
+        let list = XCTAttachment(string: found)
+        list.name = "audit-" + name
+        list.lifetime = .keepAlways
+        add(list)
     }
 
     @MainActor
