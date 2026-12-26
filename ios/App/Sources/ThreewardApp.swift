@@ -18,12 +18,10 @@ struct ThreewardApp: App {
                 }
             }
             .environmentObject(vault)
-            .preferredColorScheme(.dark)
-            .tint(Color(red: 0.30, green: 0.55, blue: 1.0))
             // iOS takes the app-switcher snapshot around .inactive, which can catch the
             // credential list before SwiftUI has swapped screens. Cover it rather than lock
             // early - locking at .inactive would fight the Face ID sheet and the file picker.
-            .overlay { if covered { Color.black.ignoresSafeArea() } }
+            .overlay { if covered { Color("Void").ignoresSafeArea() } }
             .background(TouchWatcher { vault.touched() })
             // Starts when the vault opens, and is cancelled when it closes.
             .task(id: vault.isOpen) { if vault.isOpen { try? await vault.lockWhenLeftAlone() } }

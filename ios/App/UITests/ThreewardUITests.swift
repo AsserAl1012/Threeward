@@ -143,6 +143,14 @@ final class ThreewardUITests: XCTestCase {
         step("20-forgotten", shows: app.buttons["Choose your vault file"])
         tap(app.buttons["Choose your vault file"])
         XCTAssertTrue(app.buttons["Open my vault"].waitForExistence(timeout: 10))
+
+        // 21. The icon among the other apps. They fill the first page, so it is on the second.
+        XCUIDevice.shared.press(.home)
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let icon = home.icons["Threeward"].firstMatch
+        XCTAssertTrue(icon.waitForExistence(timeout: 30))
+        if !icon.isHittable { home.swipeLeft() }
+        step("21-icon", shows: icon)
     }
 
     // ---- plumbing ----
@@ -213,6 +221,8 @@ final class ThreewardUITests: XCTestCase {
     private func step(_ name: String, shows element: XCUIElement, timeout: TimeInterval = 10,
                       file: StaticString = #filePath, line: UInt = #line) {
         let shown = element.waitForExistence(timeout: timeout)
+        // What is drawn can be a moment behind on the slow Mac.
+        Thread.sleep(forTimeInterval: 1)
 
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
