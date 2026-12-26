@@ -7,10 +7,13 @@ import XCTest
 /// It uses the shared test vault, tests/fixture-vault.pv, and its public 12 words from
 /// tests/fixture.json. Made-up data, nothing real.
 ///
-/// Face ID is left out: the Simulator cannot be relied on to answer it. The PIN is tried with an
-/// ordinary key, as the Simulator has no security chip (see PinKey.swift).
+/// Face ID must be set up in the Simulator first: Features > Face ID > Enrolled. The GitHub build does that.
 final class ThreewardUITests: XCTestCase {
     private let phrase = "robot update wood buffalo behind later dismiss loyal brass trust eye shadow"
+
+    /// iOS itself: the home screen, and what it puts over the app.
+    @MainActor
+    private var iOS: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
 
     @MainActor
     func testMainPath() throws {
@@ -58,53 +61,80 @@ final class ThreewardUITests: XCTestCase {
         // 6.
         choosePin("482913", in: app)
         step("06-pin-is-on", shows: text(in: app, "A PIN is on"), timeout: 60)
+
+        // 7. Face ID as well. The first time, iOS asks whether the app may use it at all.
+        tap(app.buttons["Use Face ID"])
+        step("07-may-use-face-id", shows: iOS.buttons["Allow"])
+        tap(iOS.buttons["Allow"])
+
+        // 8.
+        showFace(known: true, until: text(in: app, "Face ID is on"))
+        step("08-face-id-is-on", shows: text(in: app, "Face ID is on"))
         tap(app.buttons["Done"])
 
-        // 7. The list: both live entries with who they are for, and not the deleted one.
-        step("07-vault-list", shows: text(in: app, "github.com"))
+        // 9. The list: both live entries with who they are for, and not the deleted one.
+        step("09-vault-list", shows: text(in: app, "github.com"))
         XCTAssertTrue(text(in: app, "fixture-user").exists)
         XCTAssertTrue(text(in: app, "bank.example").exists)
         XCTAssertTrue(text(in: app, "fixture@example.com").exists)
         XCTAssertFalse(text(in: app, "deleted.example").exists, "a deleted entry must not be listed")
 
-        // 8. Search.
+        // 10. Search.
         type("bank", into: app.searchFields.firstMatch)
         waitUntilGone(text(in: app, "github.com"))
-        step("08-search", shows: text(in: app, "bank.example"))
+        step("10-search", shows: text(in: app, "bank.example"))
 
-        // 9. Open it. The password starts hidden.
+        // 11. Open it. The password starts hidden.
         tap(text(in: app, "bank.example"))
-        step("09-entry", shows: app.buttons["Show password"])
+        step("11-entry", shows: app.buttons["Show password"])
         XCTAssertTrue(text(in: app, "fixture@example.com").exists)
         XCTAssertTrue(text(in: app, "second line").exists, "the notes should show")
         XCTAssertTrue(text(in: app, "\u{2022}\u{2022}\u{2022}").exists, "the password should show as dots")
         XCTAssertFalse(text(in: app, "fixture-pass-2").exists, "the password should start hidden")
 
-        // 10. Show the password.
+        // 12. Show the password.
         tap(app.buttons["Show password"])
-        step("10-password-shown", shows: text(in: app, "fixture-pass-2"))
+        step("12-password-shown", shows: text(in: app, "fixture-pass-2"))
 
-        // 11. Back to the list, close the search if it is still open (it hides the Lock button), lock.
+        // 13. Back to the list, close the search if it is still open (it hides the Lock button), lock.
         tap(app.navigationBars.buttons.element(boundBy: 0))
         let cancel = app.buttons["Cancel"]
         if cancel.waitForExistence(timeout: 3) { cancel.tap() }
         tap(app.buttons["Lock"])
-        step("11-locked", shows: app.buttons["Unlock with PIN"])
+        step("13-locked", shows: app.buttons["Unlock with PIN"])
         XCTAssertFalse(text(in: app, "github.com").exists, "nothing from the vault should show once locked")
 
-        // 12. A wrong PIN is counted.
+        // 14. A wrong PIN is counted.
         unlockWithPin("582914", in: app)
-        step("12-wrong-pin", shows: text(in: app, "After 9 more wrong tries"), timeout: 60)
+        step("14-wrong-pin", shows: text(in: app, "After 9 more wrong tries"), timeout: 60)
 
-        // 13. The right one opens it.
+        // 15. The right one opens it.
         unlockWithPin("482913", in: app)
-        step("13-opened-with-pin", shows: text(in: app, "github.com"), timeout: 60)
+        step("15-opened-with-pin", shows: text(in: app, "github.com"), timeout: 60)
 
-        // 14. Leaving the app locks it.
+        // 16. The app switcher shows nothing of the vault. For a person to check in the picture.
+        let bottom = iOS.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.999))
+        let middle = iOS.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        bottom.press(forDuration: 0, thenDragTo: middle, withVelocity: .slow, thenHoldForDuration: 2)
+        step("16-app-switcher", shows: iOS)
+
+        // 17. Leaving the app locks it.
         leaveAndComeBack(app)
-        step("14-locked-after-leaving", shows: app.buttons["Unlock with PIN"])
+        step("17-locked-after-leaving", shows: app.buttons["Unlock with PIN"])
 
-        // 15. Start it again, now locking after 45 seconds instead of five minutes. (Not sooner: the slow Mac can
+        // 18. A face the phone does not know opens nothing, and Cancel leads back to the other ways in.
+        tap(app.buttons["Unlock with Face ID"])
+        showFace(known: false, until: iOS.buttons["Cancel"])
+        step("18-unknown-face", shows: iOS.buttons["Cancel"])
+        tap(iOS.buttons["Cancel"])
+        XCTAssertTrue(app.buttons["Unlock with PIN"].waitForExistence(timeout: 10))
+
+        // 19. The right one opens it.
+        tap(app.buttons["Unlock with Face ID"])
+        showFace(known: true, until: text(in: app, "github.com"))
+        step("19-opened-with-face-id", shows: text(in: app, "github.com"))
+
+        // 20. Start it again, now locking after 45 seconds instead of five minutes. (Not sooner: the slow Mac can
         // take that long between two touches.) The vault and its PIN are still there. While somebody touches the
         // app, it stays open.
         app.launchArguments += ["-lockAfter", "45"]
@@ -113,12 +143,12 @@ final class ThreewardUITests: XCTestCase {
         XCTAssertTrue(text(in: app, "github.com").waitForExistence(timeout: 60))
         let longEnough = Date().addingTimeInterval(60)
         while Date() < longEnough { app.swipeUp() }
-        step("15-open-while-touched", shows: text(in: app, "github.com"))
+        step("20-open-while-touched", shows: text(in: app, "github.com"))
 
-        // 16. Left alone, it locks itself.
-        step("16-locked-by-itself", shows: app.buttons["Unlock with PIN"], timeout: 120)
+        // 21. Left alone, it locks itself.
+        step("21-locked-by-itself", shows: app.buttons["Unlock with PIN"], timeout: 120)
 
-        // 17. An older copy of the vault is not let in. There is only one copy here, so the phone's record of what
+        // 22. An older copy of the vault is not let in. There is only one copy here, so the phone's record of what
         // it has seen is made newer instead.
         let record = try recordOfWhatWasSeen()
         let written = try String(contentsOf: record, encoding: .utf8)
@@ -126,31 +156,30 @@ final class ThreewardUITests: XCTestCase {
         XCTAssertNotEqual(written, newer)
         try Data(newer.utf8).write(to: record)
         tap(app.buttons["Bring over a newer vault file"])
-        step("17-older-copy-refused", shows: text(in: app, "older than the one this phone last saw"))
+        step("22-older-copy-refused", shows: text(in: app, "older than the one this phone last saw"))
 
-        // 18. With that record damaged there is no telling what is old, so nothing is let in.
+        // 23. With that record damaged there is no telling what is old, so nothing is let in.
         try Data("damaged".utf8).write(to: record)
         tap(app.buttons["Bring over a newer vault file"])
-        step("18-damaged-record", shows: text(in: app, "record of your vault is damaged"))
+        step("23-damaged-record", shows: text(in: app, "record of your vault is damaged"))
 
-        // 19. Forget this phone asks first.
+        // 24. Forget this phone asks first.
         tap(app.buttons["Forget this phone"])
-        step("19-forget-asks-first", shows: app.alerts.buttons["Forget"])
+        step("24-forget-asks-first", shows: app.alerts.buttons["Forget"])
         tap(app.alerts.buttons["Cancel"])
         forgetThisPhone(app)
 
-        // 20. After that there is nothing on it, and the vault can be brought over again.
-        step("20-forgotten", shows: app.buttons["Choose your vault file"])
+        // 25. After that there is nothing on it, and the vault can be brought over again.
+        step("25-forgotten", shows: app.buttons["Choose your vault file"])
         tap(app.buttons["Choose your vault file"])
         XCTAssertTrue(app.buttons["Open my vault"].waitForExistence(timeout: 10))
 
-        // 21. The icon among the other apps. They fill the first page, so it is on the second.
+        // 26. The icon among the other apps. They fill the first page, so it is on the second.
         XCUIDevice.shared.press(.home)
-        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let icon = home.icons["Threeward"].firstMatch
+        let icon = iOS.icons["Threeward"].firstMatch
         XCTAssertTrue(icon.waitForExistence(timeout: 30))
-        if !icon.isHittable { home.swipeLeft() }
-        step("21-icon", shows: icon)
+        if !icon.isHittable { iOS.swipeLeft() }
+        step("26-icon", shows: icon)
     }
 
     // ---- plumbing ----
@@ -166,6 +195,17 @@ final class ThreewardUITests: XCTestCase {
     private func unlockWithPin(_ pin: String, in app: XCUIApplication) {
         type(pin, into: app.secureTextFields["Your PIN"])
         tap(app.buttons["Unlock with PIN"])
+    }
+
+    /// Holds a face in front of the Simulator until it has had its effect: iOS only looks once its own
+    /// prompt is up, and nothing says when that is.
+    @MainActor
+    private func showFace(known: Bool, until effect: XCUIElement) {
+        let face = CFNotificationName("com.apple.BiometricKit_Sim.pearl.\(known ? "match" : "nomatch")" as CFString)
+        for _ in 1...20 where !effect.exists {
+            CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), face, nil, nil, true)
+            Thread.sleep(forTimeInterval: 2)
+        }
     }
 
     /// To the home screen, and back once the app has really left the screen.
@@ -216,7 +256,7 @@ final class ThreewardUITests: XCTestCase {
     }
 
     /// Waits for what this step should show, saves a screenshot either way, then checks. So a
-    /// step that goes wrong still leaves a picture of what was on screen instead.
+    /// step that goes wrong still leaves a picture of what was on screen instead, and a list of it.
     @MainActor
     private func step(_ name: String, shows element: XCUIElement, timeout: TimeInterval = 10,
                       file: StaticString = #filePath, line: UInt = #line) {
@@ -228,6 +268,12 @@ final class ThreewardUITests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+        if !shown {
+            let list = XCTAttachment(string: XCUIApplication().debugDescription + iOS.debugDescription)
+            list.name = name
+            list.lifetime = .keepAlways
+            add(list)
+        }
 
         XCTAssertTrue(shown, "\(name): never showed \(element)", file: file, line: line)
     }

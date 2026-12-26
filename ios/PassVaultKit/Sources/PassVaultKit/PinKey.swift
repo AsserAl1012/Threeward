@@ -17,9 +17,9 @@ public protocol PinChip: Sendable {
     func answer(_ key: Data, _ point: P256.KeyAgreement.PublicKey) throws -> SharedSecret
 }
 
-#if targetEnvironment(simulator) || os(macOS)
-/// An ordinary key stands in for the chip in the Simulator and in the tests. Never on a real iPhone:
-/// the app for one is built with the other PhoneChip below.
+#if os(macOS)
+/// Not every Mac has such a chip, so an ordinary key stands in for it when the tests run on one. The app
+/// never does this: it is built with the other PhoneChip below.
 public struct PhoneChip: PinChip {
     public init() {}
 

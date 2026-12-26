@@ -195,7 +195,7 @@ struct UnlockView: View {
             if vault.hasFaceId {
                 isOn("\(vault.biometry.name) is on", turnOff: { vault.turnOffFaceId() })
             } else if vault.biometry.isReady {
-                Button("Use \(vault.biometry.name)") { run { try vault.turnOnFaceId() } }
+                Button("Use \(vault.biometry.name)") { run { try await vault.turnOnFaceId() } }
                     .buttonStyle(MainButton())
             }
 
