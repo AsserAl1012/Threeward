@@ -232,7 +232,9 @@ jobs:
           if-no-files-found: error
 
   # The iPhone app itself (ios/App), built for the iPhone Simulator and started there. Its first screen is
-  # saved as the iphone-screenshot download on the run's page. No signing: the Simulator does not need it.
+  # saved as the iphone-screenshot download on the run's page. Then the play-test (ios/App/UITests) taps
+  # through it and checks every screen; its screenshots are the iphone-playtest download. No signing: the
+  # Simulator does not need it.
   ios-app:
     runs-on: macos-15-intel
     timeout-minutes: 30
@@ -260,6 +262,7 @@ jobs:
           # change from run to run, as the runner also has iOS 26.
           udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-18")) | .value[] | select(.name | startswith("iPhone"))][0].udid // empty')
           [ -n "$udid" ] || { echo "No iOS 18 iPhone Simulator on this runner"; exit 1; }
+          echo "SIM=$udid" >> "$GITHUB_ENV"   # the play-test below uses the same one
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/Threeward.app
           xcrun simctl launch "$udid" io.github.asseral1012.threeward
@@ -277,6 +280,39 @@ jobs:
           name: iphone-screenshot
           path: ios/App/iphone.png
           retention-days: 7
+          if-no-files-found: warn
+      # The test is ios/App/UITests/ThreewardUITests.swift. A screen that does not show what it should
+      # fails the test, and so this step and the job.
+      - name: Play-test it in the Simulator
+        working-directory: ios/App
+        run: |
+          set -euo pipefail
+          # A fresh Simulator can show a one-time "slide to type" tip over the keyboard the first
+          # time it opens, which gets in the way of typing. Mark it as already seen.
+          xcrun simctl spawn "$SIM" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          xcodebuild -quiet -project Threeward.xcodeproj -scheme Threeward -destination "platform=iOS Simulator,id=$SIM" \
+            -derivedDataPath build -resultBundlePath playtest.xcresult CODE_SIGNING_ALLOWED=NO test
+      # These two run even when the play-test failed: its screenshots show where it went wrong.
+      - name: Take the play-test screenshots out of the test results
+        if: always()
+        working-directory: ios/App
+        run: |
+          set -euo pipefail
+          [ -d playtest.xcresult ] || { echo "No test results: the play-test did not run."; exit 0; }
+          mkdir -p playtest
+          xcrun xcresulttool export attachments --path playtest.xcresult --output-path playtest
+          # They come out with made-up file names. manifest.json has the names the test gave them, with
+          # "_0_<id>" added on the end: put those names back, so the files sort in the order taken.
+          cd playtest
+          jq -r '.[].attachments[]? | [.exportedFileName, (.suggestedHumanReadableName | sub("_[0-9]+_[0-9A-Fa-f-]{36}"; ""))] | @tsv' manifest.json |
+            while IFS=$'\t' read -r file name; do [ -e "$name" ] || mv "$file" "$name"; done
+          ls -l
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: iphone-playtest
+          path: ios/App/playtest/
+          retention-days: 30
           if-no-files-found: warn
 
   # The Android app's format code (android/format), in Kotlin on the plain JVM - no phone needed. Its

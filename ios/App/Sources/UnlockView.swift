@@ -50,7 +50,7 @@ struct UnlockView: View {
             // no way out at all if the stored one ever ends up unreadable.
             if !busy && vault.hasVault && !vault.offerToRemember {
                 VStack(spacing: 6) {
-                    Button("Bring over a newer vault file") { importing = true }
+                    Button("Bring over a newer vault file") { chooseFile() }
                     Button("Forget this phone", role: .destructive) {
                         vault.forgetEverything()
                         message = ""
@@ -60,32 +60,47 @@ struct UnlockView: View {
             }
         }
         .padding()
-        .fileImporter(isPresented: $importing, allowedContentTypes: [UTType.data]) { result in
-            switch result {
-            case .success(let url):
-                do {
-                    try vault.importVault(from: url)
-                    message = ""
-                } catch {
-                    message = error.localizedDescription
-                }
-            case .failure(let error):
-                message = error.localizedDescription
-            }
-        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [UTType.data]) { bringIn($0) }
     }
 
     // ---- first run ----
 
     private var importFirst: some View {
         VStack(spacing: 16) {
-            Text("Bring your vault over from the Windows app. Use the Back up button there, then AirDrop or save the file to this phone.")
+            Text("Bring your vault over from your computer. Press Back up in Threeward there and save the file on a USB stick, then plug the stick into this phone.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
 
-            Button("Choose your vault file") { importing = true }
+            Button("Choose your vault file") { chooseFile() }
                 .buttonStyle(.borderedProminent)
+        }
+    }
+
+    // ---- bringing a vault file in ----
+
+    private func chooseFile() {
+        #if DEBUG
+        // Debug builds only, for the play-test in UITests. Apple's file picker is not our screen
+        // and is flaky to drive, so the test starts the app with  -importVault <path>  and this
+        // takes that file instead of opening the picker. It then goes through bringIn, the same
+        // as a picked file. Release builds do not contain this.
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-importVault"), i + 1 < args.count {
+            bringIn(.success(URL(fileURLWithPath: args[i + 1])))
+            return
+        }
+        #endif
+        importing = true
+    }
+
+    /// Where the file picker's answer goes.
+    private func bringIn(_ picked: Result<URL, Error>) {
+        do {
+            try vault.importVault(from: picked.get())
+            message = ""
+        } catch {
+            message = error.localizedDescription
         }
     }
 

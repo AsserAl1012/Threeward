@@ -25,7 +25,10 @@ targets:
       - package: PassVaultKit
         product: PassVaultKit
     # A shared "Threeward" scheme, so xcodebuild -scheme Threeward works on a fresh checkout.
-    scheme: {}
+    # Its Test action (Cmd+U, or xcodebuild test) runs the play-test.
+    scheme:
+      testTargets:
+        - ThreewardUITests
     info:
       path: Info.plist
       properties:
@@ -59,3 +62,25 @@ targets:
         CODE_SIGN_STYLE: Automatic
         # Keeping the vault out of iCloud and iTunes backups is done in code, in
         # PhoneVault.init - see isExcludedFromBackup there.
+
+  # The play-test: a UI test that taps through the app in the Simulator and saves a screenshot
+  # at each step. See ../README.md, "The play-test".
+  ThreewardUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+      # The shared test vault, used where it is - not copied - like the PassVaultKit tests do.
+      - path: ../../tests/fixture-vault.pv
+        buildPhase: resources
+    dependencies:
+      - target: Threeward
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.asseral1012.threeward.uitests
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        # The app the test drives. XcodeGen should set this from the dependency anyway; said
+        # here so the test does not rely on that.
+        TEST_TARGET_NAME: Threeward

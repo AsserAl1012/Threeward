@@ -8,13 +8,50 @@ There is no Mac here, so GitHub's Macs do the compiling, on every push and pull 
 - **`ios-app`** builds the app for the iPhone Simulator, starts it there, and saves a picture
   of its first screen. Download it as **iphone-screenshot** from the run's page under Actions
   (kept 7 days). If the app crashes on start, the job fails and its log shows the crash report.
+  Then it play-tests the app (below).
 
 It has never run on a real iPhone yet.
+
+## The play-test
+
+`App/UITests/ThreewardUITests.swift` is a UI test. It starts the app on an iOS 18 iPhone
+Simulator and taps through it the way a person would, with the shared test vault
+(`tests/fixture-vault.pv` - made-up data, its public 12 words are in `tests/fixture.json`):
+
+1. the first screen, with nothing on the phone yet
+2. brings the test vault in, which shows the unlock screen
+3. types the 12 words
+4. opens the vault; the app offers Face ID and a PIN, the test says "Not now"
+5. the list: github.com and bank.example, and not the deleted entry
+6. searches for "bank"
+7. opens bank.example: email and notes show, the password is dots
+8. shows the password
+9. locks, which goes back to the unlock screen
+
+At each step it saves a screenshot, then checks the screen shows what it should. If one does
+not, the test fails, and so does the build. The screenshots are saved either way.
+
+**Where to see them:** on GitHub, open the run under **Actions**, scroll down to
+**Artifacts** and download **iphone-playtest** (kept 30 days). It is a zip of pictures named
+`01-first-screen.png`, `02-unlock-screen.png` and so on, in the order they were taken. When
+the test fails, Xcode also keeps its own pictures from around the failure.
+
+**How the vault gets in:** the test does not drive the iOS file picker. It is Apple's screen,
+not ours, and flaky to drive. Instead the test starts the app with `-importVault <path>`, and
+"Choose your vault file" takes that file instead of opening the picker. The file still goes
+through the same import code and checks as a picked one. This is in Debug builds only
+(`#if DEBUG` in `UnlockView.swift`); a Release build does not have it at all.
+
+**Not tested yet:** Face ID and the PIN. The Simulator cannot be relied on to answer Face ID,
+and turning the PIN on saves a Face ID key as well.
+
+On a Mac, after `xcodegen generate`: pick an iPhone Simulator in Xcode and press Cmd+U. The
+screenshots are in the test report (the Report navigator).
 
 ## What it does
 
 Version 1 **only reads.** It shows your credentials; it does not change them. You make
-changes in the Windows app and bring the vault file over again. That skips the entire
+changes on the computer and bring the vault file over again. That skips the entire
 question of what happens when the same entry is edited in two places, which is the thing
 that goes wrong in sync.
 
@@ -24,13 +61,15 @@ Three ways in, in the order you will use them:
 2. **A 4-digit PIN** — for when Face ID says no.
 3. **Your 12 words** — always works, and switches the PIN back on if it locked out.
 
-## No USB, ever
+## The stick is not a key here
 
-An iPhone can only read a USB drive at all if it is a keypad-unlock model, and even then it
-would be awkward. So the phone does not use the stick. It uses a copy of the encrypted vault
-file, which you bring over with the **Back up** button in the Windows app.
+An iPhone app cannot see a USB stick by itself. Only you can, by picking a file from it. So the
+stick is no key on the phone. It only carries a copy of the encrypted vault file over: press
+**Back up** in Threeward on the computer, save the file on a stick, and plug the stick into the
+phone. An iPhone 15 or newer (USB-C) reads it as it is, an older one needs Apple's Lightning to USB
+adapter. Then **Choose your vault file** opens it.
 
-The USB secret never touches the phone. That is deliberate: the phone is a second, weaker
+The stick's secret never touches the phone. That is deliberate: the phone is a second, weaker
 door into the same vault, so it gets its own protections (Secure Enclave-backed Keychain,
 Face ID, device passcode) instead of a copy of the Windows ones.
 
@@ -63,6 +102,8 @@ App/                     the SwiftUI app
     PhoneVault.swift     importing a vault, the three ways in, the rollback check
     UnlockView.swift     first run, Face ID, PIN, 12 words
     VaultView.swift      search, list, one credential
+  UITests/
+    ThreewardUITests.swift   the play-test
   project.yml            XcodeGen spec - there is no .xcodeproj in the repo on purpose
 ```
 
