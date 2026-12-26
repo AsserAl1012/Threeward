@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,28 +33,33 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
-/** First run, then every unlock: choose the vault file, the 12 words, the fingerprint. */
+/** First run, then every unlock: choose the vault file, the 12 words, the fingerprint, the PIN. */
 @Composable
 fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
     var phrase by remember { mutableStateOf("") }
     var showPhrase by remember { mutableStateOf(false) }
+    var pin by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
 
     fun attempt(work: suspend () -> Unit) {
+        focus.clearFocus() // closes the keyboard, which would cover the answer
         busy = true
         message = ""
         scope.launch {
@@ -83,6 +89,13 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
         }
     }
 
+    fun openWithPin() {
+        val typed = pin
+        if (typed.length !in PIN_LENGTH) return
+        pin = ""
+        attempt { vault.openWithPin(typed) }
+    }
+
     Scaffold { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -95,23 +108,22 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
             when {
                 busy -> {
                     CircularProgressIndicator()
-                    Text("Opening...")
+                    Text("One moment...")
                 }
 
-                vault.offerFingerprint -> {
-                    Text("Use fingerprint or face from now on", style = MaterialTheme.typography.titleMedium)
-                    Note("Then you only need your 12 words if the fingerprints or faces on this phone change. The phone's own PIN never opens your vault.")
-                    Button({ attempt { vault.turnOnFingerprint(activity) } }) { Text("Turn it on") }
-                    TextButton({ vault.offerFingerprint = false }) { Text("Not now") }
-                }
+                vault.choosingWaysIn -> WaysIn(vault, activity, ::attempt)
 
                 !vault.hasVault -> {
                     Note("Bring your vault over from your computer. Press Back up in Threeward there, then copy that file to this phone.")
                     Button({ pick.launch(arrayOf("*/*")) }) { Text("Choose your vault file") }
                 }
 
-                vault.hasFingerprint && !showPhrase -> {
-                    Button({ attempt { vault.openWithFingerprint(activity) } }) { Text("Unlock with fingerprint or face") }
+                (vault.hasFingerprint || vault.hasPin) && !showPhrase -> {
+                    if (vault.hasFingerprint) Button({ attempt { vault.openWithFingerprint(activity) } }) { Text("Unlock with fingerprint or face") }
+                    if (vault.hasPin) {
+                        PinField("Your PIN", pin, { pin = it }) { openWithPin() }
+                        Button({ openWithPin() }, enabled = pin.length in PIN_LENGTH) { Text("Unlock with PIN") }
+                    }
                     TextButton({ showPhrase = true }) { Text("Use my 12 words") }
                 }
 
@@ -126,14 +138,14 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
                         keyboardActions = KeyboardActions(onGo = { openWithWords() }),
                     )
                     Button({ openWithWords() }) { Text("Open my vault") }
-                    if (vault.hasFingerprint) TextButton({ showPhrase = false }) { Text("Back to fingerprint") }
+                    if (vault.hasFingerprint || vault.hasPin) TextButton({ showPhrase = false }) { Text("Back") }
                 }
             }
 
             if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
 
             // Always there once a vault is: the only way to bring a newer one, and the way out if this one will not open.
-            if (!busy && vault.hasVault && !vault.offerFingerprint) {
+            if (!busy && vault.hasVault && !vault.choosingWaysIn) {
                 Spacer(Modifier.height(24.dp))
                 TextButton({ pick.launch(arrayOf("*/*")) }) { Text("Bring over a newer vault file") }
                 TextButton({ confirmForget = true }) { Text("Forget this phone", color = MaterialTheme.colorScheme.error) }
@@ -145,7 +157,7 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
         AlertDialog(
             onDismissRequest = { confirmForget = false },
             title = { Text("Forget this phone?") },
-            text = { Text("This deletes the vault copy and fingerprint unlock from this phone. Your computer, your stick and your 12 words are not touched.") },
+            text = { Text("This deletes the vault copy, the fingerprint unlock and the PIN from this phone. Your computer, your stick and your 12 words are not touched.") },
             confirmButton = {
                 TextButton({
                     confirmForget = false
@@ -158,6 +170,57 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
         )
     }
 }
+
+/** Right after the 12 words opened the vault: what else may open it on this phone. */
+@Composable
+private fun WaysIn(vault: PhoneVault, activity: FragmentActivity, attempt: (suspend () -> Unit) -> Unit) {
+    var pin by remember { mutableStateOf("") }
+    var again by remember { mutableStateOf("") }
+
+    Text("What else may open your vault here?", style = MaterialTheme.typography.titleMedium)
+    Note("Your 12 words always do, and you can change this each time you use them. The phone's own PIN or pattern never does.")
+
+    if (vault.hasFingerprint) {
+        IsOn("Fingerprint or face is on", vault::turnOffFingerprint)
+    } else if (FingerprintKey.canUse(activity)) {
+        Button({ attempt { vault.turnOnFingerprint(activity) } }) { Text("Use fingerprint or face") }
+    }
+
+    if (vault.hasPin) {
+        IsOn("A PIN is on", vault::turnOffPin)
+    } else {
+        fun usePin() {
+            val (first, second) = pin to again
+            pin = ""
+            again = ""
+            attempt {
+                if (first != second) throw PhoneException("Those two PINs are not the same.")
+                vault.turnOnPin(first)
+            }
+        }
+        PinField("A new PIN, 6 to 12 digits", pin, { pin = it })
+        PinField("The same PIN again", again, { again = it }) { usePin() }
+        Button({ usePin() }, enabled = pin.isNotEmpty() && again.isNotEmpty()) { Text("Use this PIN") }
+    }
+
+    TextButton({ vault.choosingWaysIn = false }) { Text(if (vault.hasFingerprint || vault.hasPin) "Done" else "Not now") }
+}
+
+@Composable
+private fun IsOn(what: String, turnOff: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(what)
+    TextButton(turnOff) { Text("Turn off") }
+}
+
+/** Digits only, shown as dots. The keyboard's Go key does the same as the button below; without one it goes to the next box. */
+@Composable
+private fun PinField(label: String, pin: String, onChange: (String) -> Unit, onGo: (() -> Unit)? = null) = OutlinedTextField(
+    pin, { onChange(digits(it).take(PIN_LENGTH.last)) }, label = { Text(label) },
+    singleLine = true,
+    visualTransformation = PasswordVisualTransformation(),
+    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = if (onGo == null) ImeAction.Next else ImeAction.Go),
+    keyboardActions = KeyboardActions(onGo = { onGo?.invoke() }),
+)
 
 /** A password keyboard: most keyboards then neither suggest what is typed nor learn it. */
 val PrivateKeyboard = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Password)

@@ -11,12 +11,15 @@ Try it with a made-up vault first, not with your real one.
 Version 1 **only reads.** You bring over a copy of your vault, open it, search, show and copy. You
 make changes on the computer and bring the vault file over again.
 
-Two ways in:
+Three ways in:
 
 1. **Fingerprint or face** — the master key is locked by a key inside the phone's security chip,
    which only a strong fingerprint or face can use. If a finger or face is added to the phone, that
    key destroys itself and the app asks for the 12 words.
-2. **Your 12 words** — always work.
+2. **A PIN of its own**, 6 to 12 digits — also tied to the security chip, so it can only be guessed
+   on this phone. The tenth wrong PIN in a row deletes it.
+3. **Your 12 words** — always work. Right after they open the vault, and only then, the app asks
+   whether a fingerprint or a PIN may open it too. So nobody can add one to a vault you left open.
 
 The phone's own PIN, pattern or password never opens the vault. People see you type that.
 
@@ -41,7 +44,7 @@ it has already opened.
 - The keyboard is asked not to learn your words, and the phone's own password saver does not see them.
 
 A phone is still a **weaker second door** than the computer. There it takes the stick, that one PC and
-the PIN. On the phone, the phone itself and your finger are enough.
+the PIN. On the phone, the phone itself and your finger or your PIN are enough.
 
 ## Try it
 
@@ -62,9 +65,12 @@ format/        the vault format in plain Kotlin, no Android in it - reads the SA
 app/           the app
   MainActivity.kt      the start, the lock when it leaves the screen, the colours
   PhoneVault.kt        the vault copy, the ways in, the check for older copies
-  FingerprintKey.kt    the master key behind the phone's chip
+  Chip.kt              keys in the phone's security chip
+  FingerprintKey.kt    the master key, locked by the chip and a finger
+  PinKey.kt            the master key, locked by the chip and a PIN, and the count of wrong PINs
+                       (PinKeyTests.kt)
   Rules.kt             the app's own rules, tested on any PC (RulesTests.kt)
-  UnlockScreen.kt      first run, fingerprint, 12 words, "Forget this phone"
+  UnlockScreen.kt      first run, the ways in, "Forget this phone"
   VaultScreen.kt       search, the list, one credential, the clipboard
 ```
 
@@ -86,7 +92,6 @@ reached with a cable. Never put a real vault in that one.
 
 ## Before the first real version
 
-- [ ] A PIN of its own, tied to the chip, for phones without a fingerprint reader
 - [ ] Try it on real phones, old and new
 - [ ] A signing key that is kept for good: every update needs the same one
 - [ ] The names and licences of the libraries in it, in `NOTICES.txt`

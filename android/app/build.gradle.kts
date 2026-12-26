@@ -31,7 +31,13 @@ android {
     }
 
     buildFeatures { compose = true }
-    testOptions { unitTests.all { it.useJUnitPlatform() } }
+    testOptions {
+        unitTests.all {
+            it.useJUnitPlatform()
+            // They read tests/vectors.json where it is. Without this, a change in it would not run them again.
+            it.inputs.dir("../../tests")
+        }
+    }
 }
 
 // The same Java as :format, which is built for Java 21.
@@ -48,5 +54,6 @@ dependencies {
 
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0") // tests/vectors.json
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

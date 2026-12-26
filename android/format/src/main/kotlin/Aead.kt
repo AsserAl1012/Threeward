@@ -8,13 +8,19 @@ import javax.crypto.spec.SecretKeySpec
 /**
  * AES-256-GCM. Every sealed blob is nonce(12) || ciphertext || tag(16), and Java's GCM wants the
  * tag right after the ciphertext - so after the nonce the blob goes in as it is.
- *
- * Only opening: the phone reads a vault, it does not write one yet.
  */
 object Aead {
     const val KEY_SIZE = 32
     const val NONCE_SIZE = 12
     const val TAG_SIZE = 16
+
+    /** Encrypt, with a fresh random nonce every time. */
+    fun seal(key: ByteArray, plaintext: ByteArray, aad: ByteArray): ByteArray {
+        val gcm = Cipher.getInstance("AES/GCM/NoPadding")
+        gcm.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"))
+        gcm.updateAAD(aad)
+        return gcm.iv + gcm.doFinal(plaintext)
+    }
 
     /** Decrypt. A wrong key, or a changed blob or aad, throws AEADBadTagException (C#: CryptographicException). */
     fun open(key: ByteArray, blob: ByteArray, aad: ByteArray): ByteArray {
