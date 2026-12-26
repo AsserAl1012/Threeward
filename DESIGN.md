@@ -905,8 +905,9 @@ would already give nearly everybody another crest. `tests/vectors.json` has some
 
 ## Cross-platform notes
 
-- **iOS never touches a USB stick.** An iPhone can only read a USB drive at all if it's a
-  keypad-unlock model. On iOS the master key is held in the Keychain with access control
+- **On a phone the stick is not a key.** A phone app cannot see a stick by itself, only a file
+  you pick from it, so the stick just carries a backup file over and its secret never goes to
+  the phone. On iOS the master key is held in the Keychain with access control
   `.biometryCurrentSet` and accessibility `WhenPasscodeSetThisDeviceOnly`, sync off. The
   PIN path uses a second 32-byte device secret in its own Keychain item.
 - **The phone's PIN slot is its own thing, and that's fine.** It lives only on the phone and

@@ -79,6 +79,8 @@ struct EntryView: View {
                             Image(systemName: showingPassword ? "eye.slash" : "eye")
                         }
                         .buttonStyle(.plain)
+                        // What VoiceOver says, and what the play-test taps.
+                        .accessibilityLabel(showingPassword ? "Hide password" : "Show password")
                         Button {
                             copy(password, "Password")
                         } label: {
@@ -93,7 +95,7 @@ struct EntryView: View {
             }
 
             Section {
-                Text("Read only on the phone. Change credentials in the Windows app, then bring the vault file over again.")
+                Text("Read only on the phone. Change credentials on your computer, then bring the vault file over again.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

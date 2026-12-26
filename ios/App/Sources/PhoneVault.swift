@@ -16,7 +16,7 @@ struct PhoneState: Codable {
 
 /// The phone's copy of the vault and the ways into it.
 ///
-/// Version 1 only reads. Changes are made on the Windows app and brought over by importing
+/// Version 1 only reads. Changes are made on the computer and brought over by importing
 /// the vault file again, which skips the whole question of merging two edits.
 @MainActor
 final class PhoneVault: ObservableObject {
@@ -32,7 +32,9 @@ final class PhoneVault: ObservableObject {
 
     @Published var search = ""
 
-    private var state: PhoneState?
+    /// Published, because what the unlock screen offers (isSetUp, canUsePin, triesLeft) comes
+    /// from it. Importing a vault changes it, and the screen must redraw for that.
+    @Published private var state: PhoneState? = nil
     private var masterKey: Data?
 
     /// Bumped by lock(). An unlock that was already running checks it before publishing, so
@@ -74,7 +76,7 @@ final class PhoneVault: ObservableObject {
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    // ---- bringing a vault over from the Windows app ----
+    // ---- bringing a vault over from the computer ----
 
     /// Copy in a vault file the user picked. Refuses one older than we have already seen,
     /// which is what stops an old copy quietly undoing a password change.
