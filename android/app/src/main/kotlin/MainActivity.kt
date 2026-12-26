@@ -75,5 +75,5 @@ private fun Root(vault: PhoneVault, activity: FragmentActivity) {
             vault.lock()
         }
     }
-    if (vault.isOpen && !vault.offerFingerprint) VaultScreen(vault) else UnlockScreen(vault, activity)
+    if (vault.isOpen && !vault.choosingWaysIn) VaultScreen(vault) else UnlockScreen(vault, activity)
 }

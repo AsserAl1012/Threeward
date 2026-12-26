@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -108,6 +109,11 @@ class VectorTests {
         val aad = a.text("aadUtf8").toByteArray()
 
         assertEquals(a.text("plaintextUtf8"), Aead.open(key, blob, aad).decodeToString())
+
+        // What seal makes opens too, and never twice the same: every blob has its own nonce.
+        val sealed = Aead.seal(key, "hello".toByteArray(), aad)
+        assertEquals("hello", Aead.open(key, sealed, aad).decodeToString())
+        assertFalse(sealed.contentEquals(Aead.seal(key, "hello".toByteArray(), aad)))
 
         // And nothing else opens it: another key, another aad, one changed byte.
         assertThrows<AEADBadTagException> { Aead.open(key.copyOf().also { it[0]++ }, blob, aad) }

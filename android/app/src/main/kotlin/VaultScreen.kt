@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -44,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.asseral1012.threeward.format.Entry
@@ -55,17 +53,6 @@ import kotlinx.coroutines.delay
 @Composable
 fun VaultScreen(vault: PhoneVault) {
     var open by remember { mutableStateOf<Entry?>(null) }
-    var note by remember { mutableStateOf("") }
-    val context = LocalContext.current
-    val copy = { what: String, value: String ->
-        copySecret(context, value)
-        note = "$what copied - the clipboard clears within a minute"
-    }
-    LaunchedEffect(note) {
-        delay(4000)
-        note = ""
-    }
-
     val entry = open
     if (entry != null) BackHandler { open = null }
 
@@ -77,14 +64,9 @@ fun VaultScreen(vault: PhoneVault) {
                 actions = { TextButton({ vault.lock() }) { Text("Lock") } },
             )
         },
-        bottomBar = {
-            if (note.isNotEmpty()) {
-                Text(note, Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp), MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
-            }
-        },
     ) { padding ->
         Column(Modifier.padding(padding)) {
-            if (entry == null) EntryList(vault) { open = it } else EntryDetails(entry, copy)
+            if (entry == null) EntryList(vault) { open = it } else EntryDetails(entry)
         }
     }
 }
@@ -116,20 +98,21 @@ private fun EntryList(vault: PhoneVault, onOpen: (Entry) -> Unit) {
 }
 
 @Composable
-private fun EntryDetails(entry: Entry, copy: (String, String) -> Unit) {
+private fun EntryDetails(entry: Entry) {
     var showPassword by remember(entry.id) { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        entry.username?.ifEmpty { null }?.let { Field("Username", it) { TextButton({ copy("Username", it) }) { Text("Copy") } } }
-        entry.email?.ifEmpty { null }?.let { Field("Email", it) { TextButton({ copy("Email", it) }) { Text("Copy") } } }
+        entry.username?.ifEmpty { null }?.let { Field("Username", it) { CopyButton(it) } }
+        entry.email?.ifEmpty { null }?.let { Field("Email", it) { CopyButton(it) } }
         entry.password?.ifEmpty { null }?.let { password ->
             Field("Password", if (showPassword) password else "\u2022".repeat(10), monospace = true) {
                 TextButton({ showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") }
-                TextButton({ copy("Password", password) }) { Text("Copy") }
+                CopyButton(password)
             }
         }
         entry.notes?.ifEmpty { null }?.let { Field("Notes", it) {} }
         Text(
-            "Read only on the phone. Change credentials on your computer, then bring the vault file over again.",
+            "What you copy leaves the clipboard again within a minute.\n\n" +
+                "Read only on the phone. Change credentials on your computer, then bring the vault file over again.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -142,6 +125,22 @@ private fun Field(label: String, value: String, monospace: Boolean = false, butt
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(value, Modifier.weight(1f), fontFamily = if (monospace) FontFamily.Monospace else null)
             buttons()
+        }
+    }
+}
+
+@Composable
+private fun CopyButton(value: String) {
+    var copied by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    TextButton({
+        copySecret(context, value)
+        copied = true
+    }) { Text(if (copied) "Copied" else "Copy") }
+    if (copied) {
+        LaunchedEffect(Unit) {
+            delay(3000)
+            copied = false
         }
     }
 }
