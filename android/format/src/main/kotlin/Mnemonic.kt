@@ -47,7 +47,8 @@ object Mnemonic {
 
     /**
      * The exact text the key is made from: lowercase, single spaces, no space at either end, NFKD.
-     * It must give the same bytes as Mnemonic.Normalise on the C# side, or the right words do not open.
+     * The steps are written out in DESIGN.md ("The 12-word phrase"). It must give the same bytes as
+     * Mnemonic.Normalise on the C# side, or the right words do not open.
      */
     fun normalise(phrase: String): String {
         // Invisible formatting characters (zero-width space, soft hyphen, byte-order mark) that come

@@ -15,8 +15,19 @@ object Shared {
     private val folder = File("../../tests")
 
     val vectors: JsonObject = read("vectors.json")
-    val fixture: JsonObject = read("fixture.json")
-    val fixtureVault: ByteArray = File(folder, "fixture-vault.pv").readBytes()
+
+    /** The real vaults the Windows app wrote, by the name of the JSON file that says what is in each. */
+    val fixtures = listOf("fixture.json", "fixture-2.json").associateWith { Fixture(it) }
+    val fixture = fixtures.getValue("fixture.json")
+
+    class Fixture(name: String) {
+        val info = read(name)
+        val vault: ByteArray = File(folder, info.text("file")).readBytes()
+        val phrase = info.text("phrase")
+
+        /** Argon2id takes a moment, so the right words are run once per vault for all the tests. */
+        val masterKey: ByteArray by lazy { VaultFile.unlockWithPhrase(vault, phrase) }
+    }
 
     private fun read(name: String) = Json.parseToJsonElement(File(folder, name).readText()).jsonObject
 }

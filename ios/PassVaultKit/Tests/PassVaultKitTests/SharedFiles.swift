@@ -17,6 +17,7 @@ enum SharedFiles {
         .appendingPathComponent("tests")
 
     static let vectors = folder.appendingPathComponent("vectors.json")
-    static let fixtureInfo = folder.appendingPathComponent("fixture.json")
-    static let fixtureVault = folder.appendingPathComponent("fixture-vault.pv")
+
+    /// What each fixture vault should hold. Each one names its vault file in "file".
+    static let fixtures = ["fixture.json", "fixture-2.json"].map { folder.appendingPathComponent($0) }
 }

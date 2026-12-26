@@ -739,7 +739,7 @@ src/PassVault.Sync/       the LAN reachability probe (step 7, unfinished)
 
 ios/                      the iPhone app - built on GitHub's Macs
 android/format/           the vault format in Kotlin, for the Android app - reads only
-tests/                    vectors.json and a fixture vault, shared with the Swift and Kotlin tests
+tests/                    vectors.json and two fixture vaults, shared with the Swift and Kotlin tests
 brand/                    the logo, the .ico, the installer artwork
 installer/                the Inno Setup script (Windows)
 packaging/linux/          the Linux tarball: make-tarball.sh, install.sh, uninstall.sh,
@@ -799,7 +799,7 @@ window goes through `MainWindow.ShowOver`: then the countdown goes on, and what 
 use. The vault can lock while it is open, and closes it then. So look whether the vault is still open
 before you do anything with its answer.
 
-**`tests/vectors.json` and `tests/fixture-vault.pv` are read by the C#, the Swift and the Kotlin
+**`tests/vectors.json` and the fixture vaults are read by the C#, the Swift and the Kotlin
 tests, by path.** Do not copy them anywhere. That would let the two platforms drift apart
 while both test suites stayed green, which is exactly what they exist to prevent.
 

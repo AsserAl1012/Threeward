@@ -295,6 +295,20 @@ salt = 16 bytes, output = 32 bytes
 > "work" while one is a thousand times weaker. `parallelism` must be 1 and the salt
 > exactly 16 bytes, or libsodium can't reproduce the key at all.
 
+**Limits — the same in every app.** A slot is only tried when its settings are:
+
+```
+algo = argon2id, parallelism = 1, output = 32 bytes,
+iterations = 1 to 10, memory = 8 to 262144 KiB (256 MiB)
+```
+
+Anything else is a damaged file. The app refuses the slot before Argon2 runs and says the file
+is damaged — never "wrong words" or "wrong PIN", which a PIN count would hold against you. The
+header is only checked *after* a slot opens, so without the upper limits someone who edits it
+could make a phone run out of memory, or work for hours, before the key is even tried. Every
+vault so far uses 3 and 65536, well inside; the room above is for raising the cost one day.
+`tests/vectors.json` (`kdfLimits`) holds the edges.
+
 ### Recovery slot
 
 ```
@@ -325,11 +339,34 @@ Standard **BIP-39, 12 words, English**. 128 bits of entropy. The app generates i
 **the user never picks their own words**, because twelve self-chosen English words are
 weak enough to guess.
 
-The phrase is turned into a key from **the typed text**, not from the raw bits:
+The phrase is turned into a key from **the typed text**, not from the raw bits. The text is
+cleaned up in exactly these steps, in this order. Every app must give the same bytes, or the
+right words will not open the vault on another device:
 
-```
-lowercase -> trim -> collapse runs of whitespace to one space -> NFKD normalise -> UTF-8
-```
+1. **Drop invisible characters.** Go through the text one UTF-16 code unit at a time and drop
+   every one in Unicode category Cf ("format"): zero-width space U+200B, zero-width non-joiner
+   and joiner U+200C and U+200D, soft hyphen U+00AD, byte-order mark U+FEFF and the like. They
+   come along when a phrase is pasted from a web page, a PDF or a Word document. A Cf character
+   above U+FFFF is two code units, neither of them Cf, so it stays.
+2. **Blanks become spaces.** Every code unit that is a space (Zs — this includes the no-break
+   space U+00A0), a line or paragraph separator (Zl, Zp) or a control character (Cc: tab, line
+   breaks, U+0000–U+001F, U+007F–U+009F) becomes a plain space, U+0020.
+3. **Lowercase** each character on its own, with Unicode's simple one-to-one lowercase mapping
+   and nothing that looks at the letters around it: a Greek capital sigma always becomes σ,
+   never ς. One exception: the capital I with a dot, U+0130, stays as it is. This is what .NET's
+   `ToLowerInvariant` does.
+4. **Split on spaces and join the words with one space.** No space at either end.
+5. **NFKD**, last of all: `é` becomes `e` + U+0301, a full-width `ｚ` becomes `z`, and `İ`
+   (kept in step 3) becomes `I` + U+0307.
+6. **UTF-8.** These bytes are the Argon2 password.
+
+Then the checks, in this order, each with its own message: the number of words (12, 15, 18, 21
+or 24), then each word against the 2048 (the first that is not one is named, by its number),
+then the checksum. A word holding half a surrogate pair or U+FFFE cannot go through NFKD (.NET
+refuses it) and is never one of the 2048: the app names it like any other wrong word. It must
+never crash.
+
+`tests/vectors.json` holds examples of every step (`normalise`) and of every check (`phrases`).
 
 Example: `abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about`
 

@@ -73,7 +73,9 @@ public enum Mnemonic {
     /// is wrong, so a typo can be fixed instead of the vault being given up on.
     @discardableResult
     public static func parse(_ phrase: String) throws -> Data {
-        let words = normalise(phrase).split(separator: " ").map(String.init)
+        // Split on the plain space as a scalar, as C# does. Splitting on Characters would not
+        // split where a space is followed by an accent - Swift counts those two as one Character.
+        let words = normalise(phrase).unicodeScalars.split(separator: " ").map { String($0) }
 
         guard allowedWordCounts.contains(words.count) else {
             throw VaultError.badPhrase("A recovery phrase is \(defaultWordCount) words. You typed \(words.count).")
@@ -114,14 +116,51 @@ public enum Mnemonic {
         return Data(entropy)
     }
 
-    /// The exact text the key is derived from: lowercase, single spaces, no leading or
-    /// trailing space, NFKD. This must be byte-identical to Mnemonic.Normalise on the C#
-    /// side or a correct phrase will not open the vault.
+    /// The exact text the key is derived from. The steps are written out in DESIGN.md ("The
+    /// 12-word phrase"). This must be byte-identical to Mnemonic.Normalise on the C# side, or a
+    /// correct phrase will not open the vault.
+    ///
+    /// C# goes through the text one UTF-16 unit at a time; this goes one Unicode scalar at a time.
+    /// A scalar up to U+FFFF is one UTF-16 unit, so it gets the same answer. A scalar above U+FFFF
+    /// is two units in C#, both halves of a surrogate pair, which are never dropped or made a
+    /// space - so here it is only lowercased. A Swift string cannot hold half a pair.
+    ///
+    /// It works on scalars, never on Swift's Characters: a space followed by an accent is one
+    /// Character, and C# still splits there.
     public static func normalise(_ phrase: String) -> String {
-        phrase
-            .lowercased()
-            .split(whereSeparator: { $0.isWhitespace })
+        var cleaned = String.UnicodeScalarView()
+
+        for scalar in phrase.unicodeScalars {
+            if scalar.value <= 0xFFFF {
+                switch scalar.properties.generalCategory {
+                case .format:
+                    // Invisible characters a paste brings along: zero-width space, soft hyphen,
+                    // byte-order mark. Left in, they glue onto a word and it is not found.
+                    continue
+                case .spaceSeparator, .lineSeparator, .paragraphSeparator, .control:
+                    // The no-break space, tabs, line breaks and the like.
+                    cleaned.append(" ")
+                    continue
+                default:
+                    break
+                }
+            }
+
+            // .NET's ToLowerInvariant: each scalar on its own, so a capital sigma at the end of a
+            // word still becomes the plain small sigma, and the capital I with a dot (U+0130)
+            // stays as it is. For every other scalar its own lowercase mapping is one scalar, the
+            // same simple mapping .NET uses. (String.lowercased() would turn U+0130 into i + dot.)
+            if scalar.value == 0x130 {
+                cleaned.append(scalar)
+            } else {
+                cleaned.append(contentsOf: scalar.properties.lowercaseMapping.unicodeScalars)
+            }
+        }
+
+        // NFKD last, one word at a time like C#.
+        return cleaned
+            .split(separator: " ")
+            .map { String($0).decomposedStringWithCompatibilityMapping }
             .joined(separator: " ")
-            .decomposedStringWithCompatibilityMapping
     }
 }

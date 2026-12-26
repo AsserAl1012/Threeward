@@ -1,6 +1,10 @@
 package io.github.asseral1012.threeward.format
 
+import java.util.Base64
 import javax.crypto.AEADBadTagException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -49,6 +53,43 @@ class VectorTests {
         assertTrue(cases.isNotEmpty())
         for (case in cases.map { it.jsonObject })
             assertEquals(case.text("output"), Mnemonic.normalise(case.text("input")))
+    }
+
+    @Test
+    fun `Phrases open or are refused with the same words everywhere`() {
+        val cases = v.getValue("phrases").jsonArray
+        assertTrue(cases.isNotEmpty())
+
+        for (case in cases.map { it.jsonObject }) {
+            val phrase = case.text("phrase")
+            if ("entropyHex" in case) assertArrayEquals(hex(case.text("entropyHex")), Mnemonic.parse(phrase))
+            else assertEquals(case.text("error"), assertThrows<PhraseException> { Mnemonic.parse(phrase) }.message)
+        }
+    }
+
+    @Test
+    fun `Argon2 settings outside the limits are a damaged file`() {
+        val limits = v.getValue("kdfLimits").jsonObject
+        assertEquals(KdfSettings.MAX_ITERATIONS, limits.getValue("maxIterations").jsonPrimitive.int)
+        assertEquals(KdfSettings.MAX_MEMORY_KIB, limits.getValue("maxMemoryKiB").jsonPrimitive.int)
+
+        val base64 = Base64.getEncoder()
+        val slot = KeySlot(
+            KeyWrap.RECOVERY_SLOT,
+            base64.encodeToString(ByteArray(KdfSettings.SALT_SIZE)),
+            base64.encodeToString(ByteArray(Aead.NONCE_SIZE + Aead.KEY_SIZE + Aead.TAG_SIZE)),
+        )
+
+        for (case in limits.getValue("cases").jsonArray.map { it.jsonObject }) {
+            val kdf = Json.decodeFromJsonElement<KdfSettings>(case.getValue("kdf"))
+            val canTry = case.getValue("canTry").jsonPrimitive.boolean
+
+            assertEquals(canTry, KeyWrap.canTry(slot, KeyWrap.RECOVERY_SLOT, kdf), kdf.toString())
+
+            // Refused where the slot is tried, as a damaged file, before Argon2 runs.
+            if (!canTry) assertEquals(KeyWrap.DAMAGED_VAULT,
+                assertThrows<VaultFileException> { KeyWrap.unwrapWithPhrase(slot, "any words", "vault", kdf) }.message)
+        }
     }
 
     @Test

@@ -63,6 +63,58 @@ public class VectorTests
     }
 
     [Fact]
+    public void Phrases_open_or_are_refused_with_the_same_words_everywhere()
+    {
+        foreach (var v in V.GetProperty("phrases").EnumerateArray())
+        {
+            var ok = Mnemonic.TryParse(v.GetProperty("phrase").GetString()!, out var entropy, out var error);
+
+            if (v.TryGetProperty("entropyHex", out var hex))
+            {
+                Assert.True(ok, error);
+                Assert.Equal(Hex(hex.GetString()!), entropy);
+            }
+            else
+            {
+                Assert.False(ok);
+                Assert.Equal(v.GetProperty("error").GetString(), error);
+            }
+        }
+    }
+
+    [Fact]
+    public void Argon2_settings_outside_the_limits_are_a_damaged_file()
+    {
+        var limits = V.GetProperty("kdfLimits");
+        Assert.Equal(KdfSettings.MaxIterations, limits.GetProperty("maxIterations").GetInt32());
+        Assert.Equal(KdfSettings.MaxMemoryKiB, limits.GetProperty("maxMemoryKiB").GetInt32());
+
+        var slot = new KeySlot
+        {
+            Name = KeyWrap.RecoverySlot,
+            Salt = Convert.ToBase64String(new byte[KdfSettings.SaltSize]),
+            Blob = Convert.ToBase64String(new byte[Aead.NonceSize + Aead.KeySize + Aead.TagSize]),
+        };
+
+        foreach (var v in limits.GetProperty("cases").EnumerateArray())
+        {
+            var k = v.GetProperty("kdf");
+            var kdf = new KdfSettings(
+                k.GetProperty("algo").GetString()!,
+                k.GetProperty("iterations").GetInt32(),
+                k.GetProperty("memoryKiB").GetInt32(),
+                k.GetProperty("parallelism").GetInt32(),
+                k.GetProperty("outputBytes").GetInt32());
+
+            Assert.Equal(v.GetProperty("canTry").GetBoolean(), KeyWrap.CanTry(slot, KeyWrap.RecoverySlot, kdf));
+
+            // Refused where the slot is tried, as a damaged file, before Argon2 runs.
+            if (!v.GetProperty("canTry").GetBoolean())
+                Assert.Throws<InvalidDataException>(() => KeyWrap.UnwrapWithPhrase(slot, Mnemonic.Generate(), "vault", kdf));
+        }
+    }
+
+    [Fact]
     public void Argon2id_gives_the_same_key_as_the_frozen_vector()
     {
         var a = V.GetProperty("argon2id");

@@ -20,6 +20,14 @@ data class KdfSettings(
     companion object {
         const val SALT_SIZE = 16
 
+        /**
+         * The most a slot may ask for, the same in every app (DESIGN.md, "Key derivation"). Without a
+         * limit, an edited header could make the phone run out of memory, or work for hours, before the
+         * key is even checked. Every vault so far uses 3 and 65536; the room above is for raising the cost.
+         */
+        const val MAX_ITERATIONS = 10
+        const val MAX_MEMORY_KIB = 262144
+
         /** 64 MiB, 3 passes, one lane. Parallelism must stay 1 for libsodium on the iPhone. */
         val Default = KdfSettings("argon2id", 3, 65536, 1, 32)
     }

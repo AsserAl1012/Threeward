@@ -1,0 +1,31 @@
+{
+  "note": "A second real vault file every app must open. Its header JSON holds \\u002B - System.Text.Json writes '+' that way, here in the recovery slot's salt - and its credentials hold accents, an emoji and characters .NET escapes (+ < > & ' \" \\). It proves the phone apps read .NET's escaped JSON the same way. Made-up data, public phrase. Do not put anything real in it.",
+  "made": "Written once, on 2026-12-19, by the Windows app's own format code (PassVault.Core): VaultFile.Create(), repeated until the recovery slot's salt held a '+', then VaultFile.Save() with the entries below, which made revision 2. Do not make it again - a new file would have a new phrase, vault id and keys.",
+  "file": "fixture-vault-2.pv",
+  "phrase": "maid wood cloud physical soft author voyage silk tube delay defy road",
+  "vaultId": "dKmsUPzwVNavO6Lg9T4Rlg==",
+  "epoch": 1,
+  "revision": 2,
+  "entries": [
+    {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "name": "café.example",
+      "username": "zoë",
+      "email": null,
+      "password": "p+ss <w&rd> 'one' \"two\" \\three",
+      "notes": "Zürich office\nkey \uD83D\uDD10",
+      "updatedAt": 1766102400000,
+      "deleted": false
+    },
+    {
+      "id": "55555555-5555-4555-8555-555555555555",
+      "name": "Zürich Bank",
+      "username": null,
+      "email": "jürgen@example.com",
+      "password": "\uD83D\uDD10émoji-pässword",
+      "notes": "naïve — façade ✓ 東京",
+      "updatedAt": 1766102401000,
+      "deleted": false
+    }
+  ]
+}

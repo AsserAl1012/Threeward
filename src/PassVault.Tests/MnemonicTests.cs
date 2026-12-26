@@ -52,6 +52,24 @@ public class MnemonicTests
         Assert.Contains("don't add up", error);
     }
 
+    /// <summary>
+    /// .NET's NFKD throws for these, which once crashed the unlock screen. Half a surrogate pair
+    /// cannot go in tests/vectors.json (.NET will not read it from JSON), so it is checked here;
+    /// U+FFFE is in the shared vectors too.
+    /// </summary>
+    [Theory]
+    [InlineData(0xD800)]   // first half of a surrogate pair, alone
+    [InlineData(0xDC00)]   // second half, alone
+    [InlineData(0xFFFE)]
+    public void Text_NFKD_cannot_take_is_named_as_a_wrong_word_not_a_crash(int unit)
+    {
+        var words = Mnemonic.FromEntropy(new byte[16]).Split(' ');
+        words[11] = "ab" + (char)unit + "out";
+
+        Assert.False(Mnemonic.TryParse(string.Join(' ', words), out _, out var error));
+        Assert.Equal($"Word 12 (\"{words[11]}\") is not one of the 2048 words.", error);
+    }
+
     [Fact]
     public void Wrong_number_of_words_says_so()
     {
