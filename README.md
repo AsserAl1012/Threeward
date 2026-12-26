@@ -1,6 +1,6 @@
 # Threeward
 
-A password, username and email manager for Windows and Linux, with an iPhone app later.
+A password, username and email manager for Windows and Linux, with iPhone and Android apps later.
 
 The name means **three guards**. To open your passwords you need all three at once: **your USB
 stick**, **your PC's security chip** (the TPM in the PC you set up), and **your PIN**. If you
@@ -85,6 +85,7 @@ src/PassVault.Linux/         threeward-gui, the Linux window app (Avalonia, Wayl
 src/PassVault.Cli/           threeward, the terminal app - commands, and full screen (Tui.cs)
 src/PassVault.Tests/         the tests
 ios/                         the iPhone app - see ios/README.md (built on GitHub's Macs)
+android/                     the Android app - see android/README.md
 brand/                       the logo, the .ico, installer artwork (regenerate with tools/IconMaker)
 installer/PassVault.iss      the Windows installer (Inno Setup)
 packaging/linux/             the Linux tarball: install.sh, uninstall.sh, make-tarball.sh
@@ -110,6 +111,8 @@ dotnet test
 - [x] **Step 4** — the app window: list, search, add and edit credentials
 - [x] **Step 5** — re-key after a theft, backup export, rollback refusal
 - [~] **Step 6** — iPhone app: written and reviewed. GitHub's Macs test the format code, and build the app and start it in the iPhone Simulator. Not yet on a real iPhone. See [ios/README.md](ios/README.md)
+- [~] **Android app** — a test version runs in the emulator: bring the vault over, open it with the 12
+  words or a fingerprint, search, show, copy. See [android/README.md](android/README.md)
 - [ ] **Step 7** — sync server (LAN version designed and reviewed; blocked on network, see notes)
 - [x] **Brand, installer and licensing** — see LICENCE.md and installer/
 - [x] **Linux** — the terminal app and the window app, settings, Linux's own protections, a

@@ -1,8 +1,8 @@
 // The vault format from DESIGN.md: read vault.pv, open it with the 12 words, read the entries.
 // Plain Kotlin with no Android in it, so the Android app can use it as it is.
 plugins {
-    kotlin("jvm") version "2.5.0"
-    kotlin("plugin.serialization") version "2.5.0"
+    kotlin("jvm")
+    kotlin("plugin.serialization")
 }
 
 kotlin { jvmToolchain(21) }

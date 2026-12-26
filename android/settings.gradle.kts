@@ -1,9 +1,19 @@
-// The Android side of Threeward. For now only the vault format: pure Kotlin on the JVM, so it
-// builds and tests on any PC with no Android SDK. The app itself will be a second module here.
+// The Android side of Threeward: the vault format (pure Kotlin, tested on any PC) and the app.
 rootProject.name = "threeward-android"
 
-include("format")
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+include("format", "app")
 
 dependencyResolutionManagement {
-    repositories { mavenCentral() }
+    repositories {
+        google()
+        mavenCentral()
+    }
 }
