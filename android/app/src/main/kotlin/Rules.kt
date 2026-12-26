@@ -73,6 +73,22 @@ class LockTimer(private val now: () -> Long, private val timeoutMs: Long = 5 * 6
     fun isUp() = msLeft() == 0L
 }
 
+val PIN_LENGTH = 6..12
+
+/** The digits in what was typed, as 0 to 9. An Arabic keypad types other characters for them, and they mean the same. */
+fun digits(typed: String) = typed.map { Character.digit(it, 10) }.filter { it >= 0 }.joinToString("")
+
+/** Why a new PIN will not do, or null if it will. A thief has ten tries, so the PINs tried first are not taken. */
+fun pinProblem(pin: String): String? {
+    val steps = pin.zipWithNext { a, b -> b - a }.toSet()
+    return when {
+        pin.length !in PIN_LENGTH -> "A PIN is ${PIN_LENGTH.first} to ${PIN_LENGTH.last} digits."
+        pin.toSet().size < 4 || steps == setOf(1) || steps == setOf(-1) ->
+            "Too easy to guess. Use at least 4 different digits, and not a run like 123456."
+        else -> null
+    }
+}
+
 /** Who a login is for, for the list on screen. */
 val Entry.who get() = username ?: email ?: ""
 

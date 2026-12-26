@@ -331,6 +331,45 @@ every PIN slot made before longer PINs, and `tests/vectors.json`, are unchanged.
 Plain concatenation of fixed-length parts, **not** Argon2's "secret" parameter —
 libsodium on iOS doesn't have that parameter, so it isn't portable.
 
+### The phone's own PIN slot
+
+A phone has no stick, so its PIN works differently. The slot lives only on that phone and never goes
+into `vault.pv`.
+
+```
+stretched = Argon2id(password = pin as 6 to 12 ASCII digits, salt = 16 random bytes,
+                     iterations = 3, memory = 65536 KiB, parallelism = 1)
+key       = the answer of the phone's security chip to stretched
+blob      = Seal(key, masterKey, aad = "pv1:slot:phone-pin:<vaultId>")
+```
+
+The chip answers with a key of its own that nobody can read or copy out of it:
+
+- **Android:** `HMAC-SHA256(chip key, stretched)`, in the Android Keystore, in StrongBox (a separate
+  security chip) when the phone has one.
+- **iPhone:** the Secure Enclave has no HMAC, only keys on the P-256 curve. So `stretched` becomes a
+  point on that curve: `x = SHA-256(stretched || n)`, with the first byte `n` = 0, 1, 2 … whose `x` is
+  on the curve, and the even one of its two `y`. Then
+  `HKDF-SHA256(ECDH(chip key, point), salt = slot salt, info = "pv1:phone-pin", 32 bytes)`.
+  The point **must** come from a hash like this. If `stretched` were a private key instead, and its
+  public key the point, anyone who knows the *public* half of the chip key could work out the answer
+  to every PIN without the chip.
+
+The rules around it, the same on both phones:
+
+- **Every guess needs that phone's chip.** Without it, the app's files copied to a PC would give up a
+  6-digit PIN within a day.
+- **The app counts the wrong tries.** Phone chips do not do that for apps. A try is written down
+  *before* it is made, so closing the app in the middle wins nothing back. The tenth wrong one in a
+  row deletes the slot and the chip key. After that it takes the 12 words, and a new PIN.
+- **Only the 12 words let you set up or change a way in.** The screen for it comes right after they
+  open the vault, and nowhere else. So someone who gets hold of your open phone cannot add a PIN or a
+  finger of their own.
+- **A PIN needs at least 4 different digits and must not be a run** like 123456 or 987654. Thieves try
+  those first, and they have ten tries. `tests/vectors.json` (`phonePins`) holds examples.
+- **Digits are digits.** An Arabic or Persian keypad types other characters for 0 to 9. They count as
+  the same digits.
+
 ---
 
 ## The 12-word phrase
@@ -898,7 +937,12 @@ would already give nearly everybody another crest. `tests/vectors.json` has some
 7. **On Wayland without wl-clipboard**, a copied password stays on the clipboard until your next
    click or key in Threeward. The terminal app's copies are never marked secret, so a clipboard
    history tool may keep them.
-8. **Nobody has audited Threeward yet.** It is open source (GPL-3.0) from 1.1.0, so anyone can
+8. **A phone is a weaker door than a PC.** A PC needs its stick too. On a phone, the phone itself and
+   your finger, or your PIN, are enough. And the app counts the wrong PINs there, not the chip, so
+   someone who can run their own code on your unlocked phone can get round that count. A lost phone
+   keeps its copy of the vault, and nothing can take that back. If you think someone can open it,
+   change the passwords that matter, and re-key from your PC, so that what they have opens no newer copy.
+9. **Nobody has audited Threeward yet.** It is open source (GPL-3.0) from 1.1.0, so anyone can
    check this file against the code — but no independent review has been done so far.
 
 ---
@@ -908,22 +952,13 @@ would already give nearly everybody another crest. `tests/vectors.json` has some
 - **On a phone the stick is not a key.** A phone app cannot see a stick by itself, only a file
   you pick from it, so the stick just carries a backup file over and its secret never goes to
   the phone. On iOS the master key is held in the Keychain with access control
-  `.biometryCurrentSet` and accessibility `WhenPasscodeSetThisDeviceOnly`, sync off. The
-  PIN path uses a second 32-byte device secret in its own Keychain item.
-- **The phone's PIN slot is its own thing, and that's fine.** It lives only on the phone and
-  never goes into the vault file, so it doesn't have to match the Windows PIN slot — and it
-  can't, because there's no USB secret on a phone. It is:
-
-  ```
-  name  = "ios-pin"
-  input = deviceSecret(32) || pin as 4 ASCII digits(4)   <- 36 bytes, plain concatenation
-  key   = Argon2id(password = input, salt = slot salt)
-  blob  = Seal(key, masterKey, aad = "pv1:slot:ios-pin:<vaultId>:<deviceId>")
-  ```
-
-  Only the **recovery slot** travels inside `vault.pv`, so both platforms agree on the one
-  thing that has to be shared and nothing more.
-- **iOS ships read-only in v1.** It shows credentials; it doesn't edit them. That skips
+  `.biometryCurrentSet` and accessibility `WhenPasscodeSetThisDeviceOnly`, sync off. On Android a
+  chip key that only a strong fingerprint or face can use locks it. Either way, adding a face or a
+  finger to the phone ends it, and the phone's own passcode never opens the vault.
+- **The phone's PIN slot is its own thing** (see [The phone's own PIN slot](#the-phones-own-pin-slot)).
+  Only the **recovery slot** travels inside `vault.pv`, so all apps agree on the one thing that has to
+  be shared and nothing more.
+- **Both phone apps only read in version 1.** They show credentials; they don't edit them. That skips
   the whole merge problem until real sync is built.
 - Every entry carries a UUID, a last-changed time in milliseconds, and deletions are kept
   as tombstones rather than removed — so sync can be added later without a format change.

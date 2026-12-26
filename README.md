@@ -112,7 +112,7 @@ dotnet test
 - [x] **Step 5** — re-key after a theft, backup export, rollback refusal
 - [~] **Step 6** — iPhone app: written and reviewed. GitHub's Macs test the format code, and build the app and start it in the iPhone Simulator. Not yet on a real iPhone. See [ios/README.md](ios/README.md)
 - [~] **Android app** — a test version runs in the emulator: bring the vault over, open it with the 12
-  words or a fingerprint, search, show, copy. See [android/README.md](android/README.md)
+  words, a fingerprint or a PIN, search, show, copy. See [android/README.md](android/README.md)
 - [ ] **Step 7** — sync server (LAN version designed and reviewed; blocked on network, see notes)
 - [x] **Brand, installer and licensing** — see LICENCE.md and installer/
 - [x] **Linux** — the terminal app and the window app, settings, Linux's own protections, a

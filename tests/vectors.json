@@ -153,5 +153,26 @@
       { "vaultId": "NNDkFdNeFj7+eoeNKaJHSQ==", "words": "a silver fish on green and pink, with a wedge", "metal": "#F1F3F6", "field": "#1D6B2F", "other": "#B83280", "parting": "M3,0H37L20,46Z", "figure": "M11.5,22.5C14.1,17.4 20.2,16.9 23.7,20.9L28.5,17.4V27.6L23.7,24.1C20.2,28.1 14.1,27.6 11.5,22.5ZM14.5,21.5A1,1 0 1 0 16.5,21.5A1,1 0 1 0 14.5,21.5Z" },
       { "vaultId": "not an id at all", "words": "a silver tower on teal and black, with bars", "metal": "#F1F3F6", "field": "#0F7285", "other": "#1E2126", "parting": "M0,9H40V16H0ZM0,23H40V30H0ZM0,37H40V44H0Z", "figure": "M13.6,14.8H16.5V16.9H18.6V14.8H21.4V16.9H23.5V14.8H26.4V20.4H24.8V30.5H22.1V26.5A2.1,2.1 0 0 0 17.9,26.5V30.5H15.2V20.4H13.6Z" }
     ]
+  },
+  "phonePins": {
+    "comment": "Which PINs a phone takes (DESIGN.md, The phone's own PIN slot), and the digits each typed text comes down to. The \\u ones are Arabic and Persian digits.",
+    "cases": [
+      {"typed": "482913", "digits": "482913", "ok": true},
+      {"typed": "482913482913", "digits": "482913482913", "ok": true},
+      {"typed": "123457", "digits": "123457", "ok": true},
+      {"typed": "48 29-13", "digits": "482913", "ok": true},
+      {"typed": "\u0664\u0668\u0662\u0669\u0661\u0663", "digits": "482913", "ok": true},
+      {"typed": "\u06f4\u06f8\u06f2\u06f9\u06f1\u06f3", "digits": "482913", "ok": true},
+      {"typed": "", "digits": "", "ok": false},
+      {"typed": "48291", "digits": "48291", "ok": false},
+      {"typed": "4829134829134", "digits": "4829134829134", "ok": false},
+      {"typed": "000000", "digits": "000000", "ok": false},
+      {"typed": "121212", "digits": "121212", "ok": false},
+      {"typed": "112233", "digits": "112233", "ok": false},
+      {"typed": "123123", "digits": "123123", "ok": false},
+      {"typed": "123456", "digits": "123456", "ok": false},
+      {"typed": "0123456789", "digits": "0123456789", "ok": false},
+      {"typed": "987654", "digits": "987654", "ok": false}
+    ]
   }
 }

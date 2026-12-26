@@ -5,17 +5,13 @@ import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
-import android.security.keystore.StrongBoxUnavailableException
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
 import java.io.File
 import java.nio.file.Files
-import java.security.KeyStore
 import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -31,7 +27,7 @@ class FingerprintKey(private val file: File) {
 
     /** Ask for a fingerprint, then lock the master key away. False if the person turned the prompt down. */
     suspend fun save(activity: FragmentActivity, masterKey: ByteArray): Boolean {
-        val cipher = Cipher.getInstance(AES_GCM).apply { init(Cipher.ENCRYPT_MODE, newChipKey()) }
+        val cipher = Cipher.getInstance(AES_GCM).apply { init(Cipher.ENCRYPT_MODE, newKey()) }
         if (!authenticate(activity, cipher, "Turn on fingerprint unlock")) return false
         writeAtomically(file, cipher.iv + cipher.doFinal(masterKey))
         return true
@@ -40,7 +36,7 @@ class FingerprintKey(private val file: File) {
     /** Ask for a fingerprint, then unlock the master key. Null if the person turned the prompt down. */
     suspend fun load(activity: FragmentActivity): ByteArray? {
         val saved = file.readBytes()
-        val key = keyStore().getKey(ALIAS, null) as SecretKey? ?: run {
+        val key = chipKey(NAME) ?: run {
             forget()
             throw PhoneException("Fingerprint unlock is no longer set up on this phone. Use your 12 words, then turn it back on.")
         }
@@ -61,7 +57,7 @@ class FingerprintKey(private val file: File) {
 
     fun forget() {
         Files.deleteIfExists(file.toPath())
-        keyStore().run { if (containsAlias(ALIAS)) deleteEntry(ALIAS) }
+        forgetChipKey(NAME)
     }
 
     /** Shows Android's fingerprint prompt. True once it accepts a fingerprint or face, which unlocks [cipher] for one use. */
@@ -96,45 +92,26 @@ class FingerprintKey(private val file: File) {
             done.invokeOnCancellation { prompt.cancelAuthentication() }
         }
 
-    /** A new AES key in the chip, replacing any old one. StrongBox (a separate security chip) when the phone has one. */
-    private fun newChipKey(): SecretKey {
-        fun make(strongBox: Boolean): SecretKey {
-            val spec = KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                // A strong fingerprint or face for every single use - never the phone's PIN, pattern or password.
-                .setUserAuthenticationRequired(true)
-                .apply { if (Build.VERSION.SDK_INT >= 30) setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG) }
-                // Someone who adds their own finger to your unlocked phone does not get your vault.
-                .setInvalidatedByBiometricEnrollment(true)
-                .apply { if (strongBox && Build.VERSION.SDK_INT >= 28) setIsStrongBoxBacked(true) }
-                .build()
-            return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE).run {
-                init(spec)
-                generateKey()
-            }
-        }
-        if (Build.VERSION.SDK_INT >= 28) {
-            try {
-                return make(strongBox = true)
-            } catch (e: StrongBoxUnavailableException) {
-                // No StrongBox on this phone: the main chip's secure part holds it instead.
-            }
-        }
-        return make(strongBox = false)
-    }
+    private fun newKey() = newChipKey(
+        KeyProperties.KEY_ALGORITHM_AES,
+        KeyGenParameterSpec.Builder(NAME, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            // A strong fingerprint or face for every single use - never the phone's PIN, pattern or password.
+            .setUserAuthenticationRequired(true)
+            .apply { if (Build.VERSION.SDK_INT >= 30) setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG) }
+            // Someone who adds their own finger to your unlocked phone does not get your vault.
+            .setInvalidatedByBiometricEnrollment(true),
+    )
 
     companion object {
-        private const val ALIAS = "threeward-master-key"
-        private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+        private const val NAME = "threeward-master-key"
         private const val AES_GCM = "AES/GCM/NoPadding"
         private const val IV_SIZE = 12
 
         /** True if this phone has a strong fingerprint or face reader with at least one set up. */
         fun canUse(context: Context) =
             BiometricManager.from(context).canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
-
-        private fun keyStore() = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
     }
 }

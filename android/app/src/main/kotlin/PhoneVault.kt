@@ -32,15 +32,20 @@ class PhoneVault(private val app: Context) {
     private val vaultFile = File(folder, "vault.pv")
     private val recordsFile = File(folder, "seen.txt")
     private val fingerprint = FingerprintKey(File(folder, "master-key.bin"))
+    private val pin = PinKey(File(folder, "pin.txt"), PinChipKey)
 
     var entries by mutableStateOf(emptyList<Entry>()); private set
     var isOpen by mutableStateOf(false); private set
     var hasVault by mutableStateOf(vaultFile.exists()); private set
     var hasFingerprint by mutableStateOf(fingerprint.isSetUp); private set
+    var hasPin by mutableStateOf(pin.isSetUp); private set
     var search by mutableStateOf("")
 
-    /** Set after the 12 words open the vault on a phone that could use a fingerprint but does not yet. */
-    var offerFingerprint by mutableStateOf(false)
+    /**
+     * Right after the 12 words opened the vault, and only then: fingerprint and PIN can be set up or changed.
+     * Someone who gets hold of the open phone cannot add a way in of their own.
+     */
+    var choosingWaysIn by mutableStateOf(false)
 
     val timer = LockTimer(SystemClock::elapsedRealtime)
 
@@ -61,19 +66,22 @@ class PhoneVault(private val app: Context) {
                     "undo password changes, so it was not brought in. Make a new backup on your computer and use that one.",
             )
 
-            // A different vault, or one re-keyed after a theft, has a new master key: the fingerprint key no longer fits.
+            // A different vault, or one re-keyed after a theft, has a new master key: fingerprint and PIN no longer fit.
             // The copy here may be damaged - that is one reason to bring a new one - so a header it cannot read counts as different.
             val current = if (vaultFile.exists()) runCatching { VaultFile.readHeader(vaultFile.readBytes()) }.getOrNull() else null
-            if (current == null || current.vaultId != header.vaultId || current.epoch != header.epoch) fingerprint.forget()
+            if (current == null || current.vaultId != header.vaultId || current.epoch != header.epoch) {
+                fingerprint.forget()
+                pin.forget()
+            }
 
             folder.mkdirs()
             writeAtomically(vaultFile, incoming)
         }
         hasVault = true
-        hasFingerprint = fingerprint.isSetUp
+        look()
     }
 
-    // ---- the two ways in ----
+    // ---- the ways in ----
 
     suspend fun openWithPhrase(phrase: String) {
         Mnemonic.parse(phrase) // names a typo at once, before the slow part
@@ -87,7 +95,7 @@ class PhoneVault(private val app: Context) {
             }
         }
         finishOpening(file, key, g)
-        if (isOpen) offerFingerprint = !hasFingerprint && FingerprintKey.canUse(app)
+        if (isOpen) choosingWaysIn = true
     }
 
     suspend fun openWithFingerprint(activity: FragmentActivity) {
@@ -95,21 +103,58 @@ class PhoneVault(private val app: Context) {
         val key = try {
             fingerprint.load(activity) ?: return
         } finally {
-            hasFingerprint = fingerprint.isSetUp // gone if the phone's fingerprints changed
+            look() // gone if the phone's fingerprints changed
         }
         finishOpening(withContext(Dispatchers.IO) { vaultFile.readBytes() }, key, g)
     }
 
-    /** "Use fingerprint or face from now on", once the 12 words have opened the vault. */
-    suspend fun turnOnFingerprint(activity: FragmentActivity) {
-        // A copy: lock() wipes masterKey in place, and that must not turn what is saved into zeros.
+    suspend fun openWithPin(typed: String) {
+        val g = generation
+        val (file, key) = try {
+            withContext(Dispatchers.Default) {
+                val file = vaultFile.readBytes()
+                file to pin.load(typed, VaultFile.readHeader(file).vaultId)
+            }
+        } finally {
+            look() // gone after the tenth wrong one
+        }
+        finishOpening(file, key, g)
+    }
+
+    suspend fun turnOnFingerprint(activity: FragmentActivity) = withMasterKey { fingerprint.save(activity, it) }
+
+    suspend fun turnOnPin(chosen: String) {
+        pinProblem(chosen)?.let { throw PhoneException(it) }
+        withMasterKey { key ->
+            withContext(Dispatchers.Default) { pin.save(chosen, key, VaultFile.readHeader(vaultFile.readBytes()).vaultId) }
+        }
+    }
+
+    fun turnOffFingerprint() {
+        fingerprint.forget()
+        look()
+    }
+
+    fun turnOffPin() {
+        pin.forget()
+        look()
+    }
+
+    /** Works on a copy: lock() wipes masterKey in place, and that must not turn what is being saved into zeros. */
+    private suspend fun withMasterKey(save: suspend (ByteArray) -> Unit) {
         val key = masterKey?.copyOf() ?: throw PhoneException("Open the vault with your 12 words first.")
         try {
-            if (fingerprint.save(activity, key)) offerFingerprint = false
+            save(key)
         } finally {
             key.fill(0)
-            hasFingerprint = fingerprint.isSetUp
+            look()
         }
+    }
+
+    /** Look again at which ways in there are. */
+    private fun look() {
+        hasFingerprint = fingerprint.isSetUp
+        hasPin = pin.isSetUp
     }
 
     fun lock() {
@@ -119,16 +164,17 @@ class PhoneVault(private val app: Context) {
         entries = emptyList()
         search = ""
         isOpen = false
-        offerFingerprint = false
+        choosingWaysIn = false
     }
 
     /** Delete everything this app keeps. The computer, the stick and the 12 words are not touched. */
     fun forgetThisPhone() {
         lock()
         fingerprint.forget()
+        pin.forget()
         val gone = folder.deleteRecursively()
         hasVault = vaultFile.exists()
-        hasFingerprint = fingerprint.isSetUp
+        look()
         if (!gone) throw PhoneException("Not everything could be deleted. Uninstall Threeward to remove the rest.")
     }
 
