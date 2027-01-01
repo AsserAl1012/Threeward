@@ -1,6 +1,7 @@
 package io.github.asseral1012.threeward
 
 import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt.GATT_SUCCESS
 import android.bluetooth.BluetoothGattCharacteristic
@@ -13,7 +14,10 @@ import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.le.AdvertiseCallback
 import android.bluetooth.le.AdvertiseData
 import android.bluetooth.le.AdvertiseSettings
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.ParcelUuid
 import io.github.asseral1012.threeward.sync.Link
@@ -29,7 +33,7 @@ import java.util.concurrent.TimeUnit.SECONDS
  * bytes to and from one at a time. Whose computer it is gets decided on top of it: DESIGN.md, "Sync".
  */
 @SuppressLint("MissingPermission") // the Sync screen asks for it before it opens this
-class BluetoothServer(context: Context) : AutoCloseable {
+class BluetoothServer(private val context: Context) : AutoCloseable {
     private val arrivals = LinkedBlockingQueue<Result<Link>>()
     private val linkSizes = ConcurrentHashMap<BluetoothDevice, Int>()
     private val serviceReady = CompletableFuture<Int>()
@@ -85,6 +89,15 @@ class BluetoothServer(context: Context) : AutoCloseable {
         }
     }
 
+    /** Nothing above hears of it when Bluetooth is switched off: the phone went on waiting, and nobody could see it. */
+    private val switchedOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (manager.adapter.isEnabled) return
+            arrivals.put(Result.failure(IOException("Bluetooth was switched off on this phone.")))
+            computer?.gone()
+        }
+    }
+
     private val manager = context.getSystemService(BluetoothManager::class.java)
     private val advertiser = manager.adapter?.bluetoothLeAdvertiser ?: throw IOException("This phone's Bluetooth is off, or cannot do this.")
     private val server = manager.openGattServer(context, callback) ?: throw IOException("This phone's Bluetooth is off, or cannot do this.")
@@ -94,6 +107,7 @@ class BluetoothServer(context: Context) : AutoCloseable {
         service.addCharacteristic(toPhone)
         service.addCharacteristic(fromPhone)
         server.addService(service)
+        context.registerReceiver(switchedOff, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
     }
 
     private fun answer(device: BluetoothDevice, requestId: Int, needed: Boolean, yes: Boolean) {
@@ -120,6 +134,7 @@ class BluetoothServer(context: Context) : AutoCloseable {
     }
 
     override fun close() {
+        context.unregisterReceiver(switchedOff)
         computer?.close()
         server.close()
     }
