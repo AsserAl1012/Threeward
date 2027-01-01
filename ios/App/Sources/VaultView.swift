@@ -19,20 +19,26 @@ struct VaultView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    List(vault.shown) { entry in
-                        NavigationLink {
-                            EntryView(entry: entry, toast: $toast)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(entry.name).fontWeight(.medium)
-                                if !entry.who.isEmpty {
-                                    Text(entry.who).font(.caption).foregroundStyle(.secondary)
+                    ScrollViewReader { list in
+                        List(vault.shown) { entry in
+                            NavigationLink {
+                                EntryView(entry: entry, toast: $toast)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(entry.name).fontWeight(.medium)
+                                    if !entry.who.isEmpty {
+                                        Text(entry.who).font(.caption).foregroundStyle(.secondary)
+                                    }
                                 }
                             }
+                            .listRowBackground(Color("Raised"))
                         }
-                        .listRowBackground(Color("Raised"))
+                        .onVoid()
+                        // A new search starts at the top.
+                        .onChange(of: vault.search) { _ in
+                            if let first = vault.shown.first { list.scrollTo(first.id) }
+                        }
                     }
-                    .onVoid()
                 }
             }
             .background(Color("Void"))
@@ -105,7 +111,10 @@ struct EntryView: View {
                 if let notes = entry.notes, !notes.isEmpty {
                     Section("Notes") {
                         // Long codes only: other words may have their hyphen.
-                        Text(notes.replacing(#/\S{16,}/#) { breakable($0.output) }).accessibilityLabel(notes)
+                        Text(notes.replacing(#/\S{16,}/#) { breakable($0.output) })
+                            .accessibilityLabel(notes)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .environment(\.layoutDirection, startsRightToLeft(notes) ? .rightToLeft : .leftToRight)
                     }
                 }
 
@@ -135,9 +144,18 @@ struct EntryView: View {
     }
 
     /// iOS puts a hyphen into a long word where a line ends, and in a password that reads like a part of it. It
-    /// does not if every letter is followed by U+200B: no width, but a line may end there.
+    /// does not if every letter is followed by U+200B: no width, but a line may end there. From Hebrew and Arabic
+    /// on, letters are left as they are: they get no hyphens, and Arabic ones would come apart.
     private func breakable(_ word: some StringProtocol) -> String {
-        word.map { String($0) }.joined(separator: "\u{200B}")
+        word.map { $0 < "\u{590}" ? "\($0)\u{200B}" : "\($0)" }.joined()
+    }
+
+    /// Arabic with an English name in it is only readable from right to left. The first letter decides, as in the
+    /// Android app.
+    private func startsRightToLeft(_ text: String) -> Bool {
+        guard let first = text.unicodeScalars.first(where: \.properties.isAlphabetic) else { return false }
+        // Hebrew, Arabic and their neighbours, and the older forms of the same letters.
+        return (0x590...0x8FF).contains(first.value) || (0xFB1D...0xFEFC).contains(first.value)
     }
 
     private func copyButton(_ label: String, _ value: String) -> some View {

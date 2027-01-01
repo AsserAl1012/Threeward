@@ -43,6 +43,17 @@ final class RecordsTests: XCTestCase {
         XCTAssertTrue(try records.isOlder(header(2, 9)))
     }
 
+    /// A phone with no space left must still open its vault.
+    func testNothingIsWrittenUnlessTheCopyIsNewer() throws {
+        try records.opened(header(2, 10))
+        let marked = try Data(contentsOf: file) + Data(" ".utf8)
+        try marked.write(to: file)
+        try records.opened(header(2, 10))
+        XCTAssertEqual(try Data(contentsOf: file), marked)
+        try records.opened(header(2, 11))
+        XCTAssertNotEqual(try Data(contentsOf: file), marked)
+    }
+
     func testADamagedRecordSaysSoInsteadOfLettingEverythingIn() throws {
         for damaged in ["", "nonsense", "[]", #"{"vault-a":{"epoch":2}}"#, #"{"vault-a":{"epoch":2,"revision":"ten"}}"#] {
             try Data(damaged.utf8).write(to: file)

@@ -75,8 +75,10 @@ targets:
     platform: iOS
     sources:
       - path: UITests
-      # The shared test vault, used where it is - not copied - like the PassVaultKit tests do.
+      # The shared test vaults, used where they are - not copied - like the PassVaultKit tests do.
       - path: ../../tests/fixture-vault.pv
+        buildPhase: resources
+      - path: ../../tests/fixture-vault-2.pv
         buildPhase: resources
     dependencies:
       - target: Threeward
