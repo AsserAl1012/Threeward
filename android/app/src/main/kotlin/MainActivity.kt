@@ -2,6 +2,7 @@ package io.github.asseral1012.threeward
 
 import android.app.Application
 import android.content.pm.ApplicationInfo
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -14,26 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
 import androidx.fragment.app.FragmentActivity
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.ProcessLifecycleOwner
 import kotlinx.coroutines.delay
 
-/** Holds the one PhoneVault, so turning the phone sideways does not lose it. */
+/** Holds the one PhoneVault: a file still being copied in must not lose it when the screen is closed. */
 class App : Application() {
-    lateinit var vault: PhoneVault
-        private set
-
-    override fun onCreate() {
-        super.onCreate()
-        vault = PhoneVault(this)
-        // The app left the screen - the home button, another app, the screen turning off: lock.
-        ProcessLifecycleOwner.get().lifecycle.addObserver(
-            object : DefaultLifecycleObserver {
-                override fun onStop(owner: LifecycleOwner) = vault.lock()
-            },
-        )
-    }
+    val vault by lazy { PhoneVault(this) }
 }
 
 // A FragmentActivity because Android's fingerprint prompt needs one.
@@ -47,6 +33,10 @@ class MainActivity : FragmentActivity() {
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
+        // Chat bubbles and other windows that apps lay over the screen go away here: one could be a copy of the PIN box.
+        if (Build.VERSION.SDK_INT >= 31) window.setHideOverlayWindows(true)
+        // Only real accessibility tools, like a screen reader, can read this screen. Apps that steal passwords ask for that right too.
+        if (Build.VERSION.SDK_INT >= 34) window.decorView.setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES)
         // The phone's password saver never sees the 12 words, so it cannot offer to keep them in its cloud.
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         // Light clock and battery signs, whatever the phone's own theme: the app is always dark.
@@ -56,6 +46,13 @@ class MainActivity : FragmentActivity() {
                 Root(vault, this)
             }
         }
+    }
+
+    // Off the screen - the home button, another app, the screen going dark: lock. Turning the phone does not
+    // stop the app (configChanges in the manifest).
+    override fun onStop() {
+        super.onStop()
+        vault.lock()
     }
 
     // Any touch or key press counts as use, for the five-minute lock.

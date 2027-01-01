@@ -3,8 +3,8 @@ package io.github.asseral1012.threeward
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.security.keystore.StrongBoxUnavailableException
 import java.security.KeyStore
+import java.security.ProviderException
 import javax.crypto.KeyGenerator
 import javax.crypto.Mac
 import javax.crypto.SecretKey
@@ -26,8 +26,8 @@ fun newChipKey(algorithm: String, spec: KeyGenParameterSpec.Builder): SecretKey 
         try {
             spec.setIsStrongBoxBacked(true)
             return make()
-        } catch (e: StrongBoxUnavailableException) {
-            // No StrongBox on this phone: the main chip's secure part holds it instead.
+        } catch (e: ProviderException) {
+            // No StrongBox on this phone, or a broken one: the main chip's secure part holds it instead.
             spec.setIsStrongBoxBacked(false)
         }
     }

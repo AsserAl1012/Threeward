@@ -374,6 +374,26 @@ The rules around it, the same on both phones:
   those first, and they have ten tries. `tests/vectors.json` (`phonePins`) holds examples.
 - **Digits are digits.** An Arabic or Persian keypad types other characters for 0 to 9. They count as
   the same digits.
+- **A try counts only when a PIN was judged.** The count is safe on the phone's storage before the chip
+  is asked, or a forced restart would bring the old one back. But when the chip reports a fault instead
+  of giving an answer, the try is given back.
+
+### A phone's copy of the vault
+
+You bring `vault.pv` over to the phone as a file. The rules for that, the same on both phones:
+
+- **An older copy is refused**, as on a PC. The phone writes down the newest epoch and revision only
+  after the contents have opened. Until then nothing in the header is proven.
+- **The new file has to open before the old one goes.** A file that was cut off on the way still has a
+  good header. So the app keeps the copy from before until the new one has opened. If the contents do
+  not open, it puts the old copy back and says so.
+- **One vault at a time.** A file with another `vaultId` is refused, or one wrong tap would replace your
+  vault. **Forget this phone** makes room for it. A higher `epoch` is your own vault after a re-key: it
+  is let in, and ends the PIN and the fingerprint or face, because the master key is a new one. If the
+  copy on the phone is too damaged to say whose it is, any vault may take its place.
+- **What you typed goes when the app leaves the screen**, whether the vault was open or not. Half of
+  your 12 words must not wait there for the next person, and the undo of the text box must not bring
+  them back.
 
 ---
 

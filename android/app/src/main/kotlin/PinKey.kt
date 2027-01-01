@@ -56,6 +56,11 @@ class PinKey(private val file: File, private val chip: PinChip, private val kdf:
             if (left > 0) throw PhoneException("Wrong PIN. After $left more wrong ${if (left == 1) "try" else "tries"} the PIN is deleted.")
             forget()
             throw PhoneException("That was the tenth wrong PIN in a row, so the PIN is deleted. Use your 12 words, then choose a new one.")
+        } catch (e: PhoneException) {
+            throw e
+        } catch (e: Exception) {
+            write(slot) // no answer from the chip, so no PIN was judged: this was not a try
+            throw PhoneException("This phone's security chip gave no answer, so that did not count as a try. If it keeps doing this, use your 12 words. ($e)")
         }
         write(Slot(0, slot.salt, slot.blob))
         return masterKey

@@ -4,7 +4,7 @@ Threeward for Android 8 and newer, in Kotlin, against the frozen format in
 [../DESIGN.md](../DESIGN.md). It is built and tested on an ordinary PC and on GitHub.
 
 **It is a test version.** It has only run in the Android emulator so far, never on a real phone.
-Try it with a made-up vault first, not with your real one.
+Try it with a made-up vault first, not with your real one. Press **Forget this phone** in between.
 
 ## What it does
 
@@ -31,17 +31,23 @@ encrypted, but do not send it by email or put it in a cloud: then somebody else 
 words on.
 
 To get newer passwords on the phone, do the same again. The app refuses a copy that is older than one
-it has already opened.
+it has already opened. It keeps the copy from before until the new one has opened, in case the file was
+cut off on the way. It also refuses a different vault, so that a wrong tap cannot replace yours: press
+**Forget this phone** first if you want that.
 
 ## What protects it on the phone
 
 - **No internet.** The app does not have the permission, and GitHub fails the build if a library
   brings it along.
 - **No backups.** The vault copy stays out of Google's cloud backup and does not move to a new phone.
-- **It locks** when it leaves the screen, and after five minutes without a touch.
+- **It locks** when it leaves the screen, and after five minutes without a touch. What was typed but
+  not used yet, like half of your 12 words, is gone then too.
 - **A copied password is wiped from the clipboard** within a minute, also when you have left the app.
 - **No screenshots**, and a blank card in the list of recent apps.
+- **Other apps stay out of the screen.** From Android 12 on they cannot lay a window over it, and from
+  Android 14 on only real accessibility tools, like a screen reader, can read it.
 - The keyboard is asked not to learn your words, and the phone's own password saver does not see them.
+  The keyboard itself does see what you type. Use the one that came with the phone.
 
 A phone is still a **weaker second door** than the computer. There it takes the stick, that one PC and
 the PIN. On the phone, the phone itself and your finger or your PIN are enough.
@@ -72,6 +78,8 @@ app/           the app
   Rules.kt             the app's own rules, tested on any PC (RulesTests.kt)
   UnlockScreen.kt      first run, the ways in, "Forget this phone"
   VaultScreen.kt       search, the list, one credential, the clipboard
+playtest/      a second app that taps through the first one and checks every screen (PlayTest.kt)
+playtest.sh    runs it on a test phone and fetches the pictures
 ```
 
 ## Build it
@@ -90,9 +98,30 @@ pretend finger with `adb emu finger touch 1`.
 `assembleDebug` makes a version for working on the app: screenshots work in it, and its files can be
 reached with a cable. Never put a real vault in that one.
 
+## The play-test
+
+It does what a person would do: bring a vault over, type the 12 words, choose a PIN, search, make the
+mistakes people make, try ten wrong PINs, and forget the phone. It checks what every screen says and
+takes a picture of each step. The vault in it is the made-up one from `../tests`.
+
+Start an emulator, then:
+
+```bash
+./gradlew :app:assembleDebug :playtest:assembleDebug
+./playtest.sh app/build/outputs/apk/debug/app-debug.apk pictures
+```
+
+It wipes Threeward on that emulator first. It never touches a phone on a cable.
+
+GitHub runs it for every change on five test phones, from Android 8 to the newest, one of them very
+small and one with the biggest text. The pictures are in the downloads **android-playtest-…** of each
+**Build** run.
+
 ## Before the first real version
 
-- [ ] Try it on real phones, old and new
+- [ ] Try it on real phones, old and new: the security chip, the fingerprint, and a forced restart in the
+      middle of wrong PINs are not the same in an emulator
+- [ ] On a Samsung phone: does its own clipboard history keep a copied password?
 - [ ] A signing key that is kept for good: every update needs the same one
 - [ ] The names and licences of the libraries in it, in `NOTICES.txt`
 - [ ] F-Droid and a download on GitHub

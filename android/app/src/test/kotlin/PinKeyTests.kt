@@ -2,6 +2,7 @@ package io.github.asseral1012.threeward
 
 import io.github.asseral1012.threeward.format.KdfSettings
 import java.io.File
+import java.security.ProviderException
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlin.random.Random
@@ -117,6 +118,16 @@ class PinKeyTests {
         chip.key = null
         assertTrue("no longer works" in start().refuses("482913"))
         assertFalse(start().isSetUp)
+    }
+
+    @Test
+    fun `a chip that gives no answer judged no PIN, so it costs no try`() {
+        setUp()
+        chip.onAnswer = { throw ProviderException("busy") }
+        repeat(12) { assertTrue("did not count" in start().refuses("482913")) }
+        chip.onAnswer = {}
+        assertTrue("After 9 more" in start().refuses("000000"))
+        assertArrayEquals(masterKey, start().load("482913", "vault-a"))
     }
 
     @Test

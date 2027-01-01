@@ -44,10 +44,10 @@ class FingerprintKey(private val file: File) {
         try {
             cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, saved, 0, IV_SIZE))
         } catch (e: KeyPermanentlyInvalidatedException) {
-            // Android destroys the chip's key when a fingerprint or face is added, or the screen lock is removed.
+            // Android destroys the chip's key when a fingerprint or face is added, the last one is removed, or the screen lock is.
             forget()
             throw PhoneException(
-                "A fingerprint or face was added to this phone, or its screen lock was changed, so fingerprint unlock " +
+                "The fingerprints or faces on this phone have changed, or its screen lock was removed, so fingerprint unlock " +
                     "was switched off to keep your vault safe. Use your 12 words, then turn it back on.",
             )
         }
