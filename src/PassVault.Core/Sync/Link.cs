@@ -20,17 +20,17 @@ public abstract class Link : IAsyncDisposable
     protected void Gone() => _pieces.Writer.TryComplete(new IOException("The other device is gone."));
 
     /// <summary>
-    /// The next bytes, this many. Throws TimeoutException when nothing at all comes in for this long, and
-    /// IOException when the other device goes before it has sent them.
+    /// The next bytes, this many. Waits for them until stop. Throws IOException when the other device goes
+    /// before it has sent them.
     /// </summary>
-    public async Task<byte[]> Read(int count, TimeSpan silence, CancellationToken stop)
+    public async Task<byte[]> Read(int count, CancellationToken stop)
     {
         var bytes = new byte[count];
         for (int have = 0; have < count;)
         {
             if (_used == _piece.Length)
             {
-                await _pieces.Reader.WaitToReadAsync(stop).AsTask().WaitAsync(silence, stop);
+                await _pieces.Reader.WaitToReadAsync(stop);
                 _pieces.Reader.TryRead(out var next);
                 (_piece, _used) = (next!, 0);
             }

@@ -461,53 +461,62 @@ device drop those, and one lost piece spoils all that comes after it.
 
 **Start and end.** An iPhone app is never told that a computer has connected, and no phone app can end a
 connection the computer made. So both go by the subscription. The computer subscribes to what the phone
-says, waits for the answer, and then writes its hello. It is over when the computer unsubscribes, which it
+says, waits for the answer, and then writes its first message. It is over when the computer unsubscribes, which it
 always does before it goes, or when the link drops. A phone that is done with a computer, or busy with
 another one, answers what it writes with the error 0x0E.
 
 ### The messages
 
-Each side makes a key pair for this one connection, on the curve P-256, and forgets it when that ends.
+How the two prove themselves and seal what they say is not our own invention. It is a published handshake
+for two devices that hold the same secret key: **`Noise_NNpsk0_25519_AESGCM_SHA256`**, from
+[noiseprotocol.org](https://noiseprotocol.org/noise.html), revision 34. People who do this for a living have
+examined it, [message by message](https://noiseexplorer.com/patterns/NNpsk0/), and there are public test
+values. The computer is the one who starts.
+
+- The key they both hold (the `psk`) is not the master key itself but one made from it:
+  `HKDF-SHA256(masterKey, no salt, info = "pv1:sync", 32 bytes)`.
+- The `prologue`, which both must have the same: `"pv1:sync" || 0x01`. The 0x01 is the version.
+- Each side makes a new key pair for every connection and forgets it when that ends.
 
 ```
-hello   = 0x01 || X(32) || Y(32)                    the version, then the public key: 65 bytes
-
-computer -> phone    the computer's hello
-phone -> computer    the phone's hello
-
-shared  = ECDH(own private key, the other's public key)            the X of the point, always 32 bytes
-key     = HKDF-SHA256(ikm = masterKey || shared, no salt,
-                      info = "pv1:sync" || the computer's hello || the phone's hello, 32 bytes)
-
-phone -> computer    phone 1       the phone's name, UTF-8, at most 100 bytes, cut at a whole character
-computer -> phone    computer 1    empty: "I am real, and I am asking now"
-computer -> phone    computer 2    vault.pv, byte for byte as it is on the stick
-phone -> computer    phone 2       "saved", "older" or "refused"
+computer -> phone    0x01 || the first message of the handshake, with nothing in it             49 bytes
+phone -> computer    0x01 || the second one, with the phone's name in it                       113 bytes
+computer -> phone    "I am real, and I am asking now": a message with nothing in it             16 bytes
+                     -- here the computer asks: Allow? --
+computer -> phone    how long the vault is: 4 bytes, big-endian                                 20 bytes
+computer -> phone    vault.pv, byte for byte as on the stick, in messages of 4096 bytes       4112 bytes each
+                     and a last one with what is left
+phone -> computer    1 byte: 1 saved, 2 older, 3 refused                                         17 bytes
 ```
 
-X, Y and `shared` are big-endian, with the zeros in front kept. A point that is not on the curve is wrong,
-like anything else that does not fit these rules. From `phone 1` on, a message goes over as
+The name is 64 bytes: UTF-8, cut at a whole character, with zeros after it. **Both sides always know how
+many bytes come next**, so no length goes over that somebody could lie about. The vault's own length comes
+sealed, from a computer that has proved itself, and the phone refuses more than 16 MiB before it sets memory
+aside.
 
-```
-length(4, little-endian) || Seal(key, message, aad = "pv1:sync:phone:1")
-```
+The first byte is for the two cases in which there is nothing to prove:
 
-The length counts the sealed bytes, has no sign, and is at least 28 (an empty message). The AAD says who
-sends it, and which message of that side it is, counted from 1: `pv1:sync:computer:2` holds the vault. The
-nonce is random every time, as everywhere.
+- **Another version.** The computer's first message stays 49 bytes in every version. A phone that does not
+  know the version in front answers with its own and nothing else. So the computer can say which of the two
+  needs an update.
+- **Another vault.** If the computer's first message does not open, the phone answers 0x00 and nothing else.
 
-**What this is meant to give.** Nobody independent has checked it yet.
+**What this gives:**
 
-- **The first sealed message is the proof.** Only a device with the master key can make one that opens,
-  and only as an answer to this very hello, because both hellos are in the key.
-- **Nothing old can be played again.** Both key pairs are new for every connection, so a recorded message
-  opens in no other one. That is also what keeps an old, genuine vault from being slipped in.
-- **Nothing can be sent back to its sender**, moved, or left out: who sends it and its number are in
-  the AAD, and the computer's hello always comes first in the key.
-- **A recording stays shut.** Somebody who records a sync and learns the master key later still cannot
-  open it: that also takes one of the two private keys, and they are gone.
-- **A stranger gets nothing first.** A stranger's phone sees the computer's public key and no more. A
-  stranger's computer sees the phone's public key and a sealed name.
+- **Only a device with the master key gets any further.** The phone's message opens only if the phone holds
+  the key and is answering this very computer, now. For the phone it is the computer's third message that
+  says so: the first one could be an old recording.
+- **Nothing can be changed, repeated, left out, moved, or sent back to its sender.** Every message has a
+  number and a direction, and the keys are new for every connection. That is also what keeps an old, genuine
+  vault from being slipped in.
+- **A recording stays shut.** Somebody who records a sync and learns the master key later still cannot open
+  the name or the vault in it: that also takes one of the two private keys, and they are gone.
+- **A stranger gets nothing first.** A stranger's phone or computer sees a public key, a version, and that
+  its own key is the wrong one.
+
+The code is tested against the public values, and against one whole sync worked out by somebody else's Noise
+library: both are in `tests/sync-vectors.json`, and C#, Kotlin and Swift all read it. Nobody outside has
+checked yet how it is used here.
 
 ### What each side checks
 
@@ -517,9 +526,10 @@ the next computer. A stranger must not be able to end your sync. A computer keep
 
 **The computer**
 
-1. `phone 1` opens. If not, it is no phone with this vault. If the search ends without yours, the computer
+1. The phone's message opens. If not, it is no phone with this vault. While it goes on looking, the computer
    says what it did meet: a phone with another vault ("after **Replace stick**, bring the vault over as a
-   file first"), or one that needs another version of Threeward.
+   file first"), or one that needs another version of Threeward. Anybody could have sent those, so they
+   change nothing else.
 2. The name is what the phone says about itself, so it proves nothing. Show it without control
    characters. An iPhone says only "iPhone": Apple tells apps no more. What tells your phone from a stolen
    one is that yours says "Press Allow" at that moment.
@@ -528,8 +538,9 @@ the next computer. A stranger must not be able to end your sync. A computer keep
 
 **The phone**
 
-1. `computer 1` opens. Only then does it say "Press Allow on your computer".
-2. `computer 2` opens, it is a vault with the same `vaultId` and `epoch` as the one here, and its body
+1. The computer's third message, the empty one, opens. Only then does the phone say "Press Allow on your
+   computer".
+2. The vault is whole, it is one with the same `vaultId` and `epoch` as the one here, and its body
    opens with the master key.
 3. It is not older than the newest copy this phone has opened (`IsRollback`). Otherwise the answer is
    `older`, and both say that somebody may have put an old vault back.
@@ -541,14 +552,11 @@ the next computer. A stranger must not be able to end your sync. A computer keep
 
 ### Limits
 
-- **Size.** A sealed message is at most 1024 bytes until the other side has proved itself, and 16 MiB
-  after that. A length outside the limits ends the connection before any memory is set aside for it.
-- **Time.** Ten seconds to connect, and ten from the subscription until the other side has proved itself.
-  After that, two minutes without a byte in either direction. That is also how long **Allow?** waits. The
+- **Size.** A vault of at most 16 MiB. Everything else has a fixed size.
+- **Time.** The computer looks for two minutes. Ten seconds to connect, and ten more until the other side has
+  proved itself. After that, two minutes for each message, and that is also how long **Allow?** waits. The
   Sync screen keeps the phone awake: a phone that switches its screen off locks the vault.
 - **One at a time.** The phone talks to one computer, and the computer to one phone.
-- **Another version** in the first byte: the phone still answers with its own hello, so that the computer
-  can say which of the two needs an update. Then that connection is dropped, like any other that is wrong.
 
 ### When the link drops
 
