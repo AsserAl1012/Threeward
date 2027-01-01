@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="26" height="44" viewBox="0 0 26 44">
+  <!-- The brass plate with the keyhole cut out of it, the same shapes as in tools/IconMaker. -->
+  <path fill="#D8A249" fill-rule="evenodd" d="M7,0 h12 a7,7 0 0 1 7,7 v30 a7,7 0 0 1 -7,7 h-12 a7,7 0 0 1 -7,-7 v-30 a7,7 0 0 1 7,-7 z M10.956,20.535 A5.9,5.9 0 1 1 15.044,20.535 L17.5,36.5 L8.5,36.5 Z"/>
+</svg>

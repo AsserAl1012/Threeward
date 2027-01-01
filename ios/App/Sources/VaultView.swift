@@ -30,9 +30,12 @@ struct VaultView: View {
                                 }
                             }
                         }
+                        .listRowBackground(Color("Raised"))
                     }
+                    .onVoid()
                 }
             }
+            .background(Color("Void"))
             .searchable(text: $vault.search, prompt: "Search your credentials")
             .navigationTitle("Threeward")
             .toolbar {
@@ -61,45 +64,44 @@ struct EntryView: View {
 
     var body: some View {
         List {
-            if let username = entry.username, !username.isEmpty {
-                field("Username", username)
-            }
-            if let email = entry.email, !email.isEmpty {
-                field("Email", email)
-            }
-            if let password = entry.password, !password.isEmpty {
-                Section("Password") {
-                    HStack {
-                        Text(showingPassword ? password : String(repeating: "\u{2022}", count: 10))
-                            .font(.system(.body, design: .monospaced))
-                        Spacer()
-                        Button {
-                            showingPassword.toggle()
-                        } label: {
-                            Image(systemName: showingPassword ? "eye.slash" : "eye")
+            Group {
+                if let username = entry.username, !username.isEmpty {
+                    field("Username", username)
+                }
+                if let email = entry.email, !email.isEmpty {
+                    field("Email", email)
+                }
+                if let password = entry.password, !password.isEmpty {
+                    Section("Password") {
+                        HStack {
+                            Text(showingPassword ? password : String(repeating: "\u{2022}", count: 10))
+                                .font(.system(.body, design: .monospaced))
+                            Spacer()
+                            Button {
+                                showingPassword.toggle()
+                            } label: {
+                                Image(systemName: showingPassword ? "eye.slash" : "eye")
+                            }
+                            // What VoiceOver says, and what the play-test taps.
+                            .accessibilityLabel(showingPassword ? "Hide password" : "Show password")
+                            copyButton("Password", password)
                         }
-                        .buttonStyle(.plain)
-                        // What VoiceOver says, and what the play-test taps.
-                        .accessibilityLabel(showingPassword ? "Hide password" : "Show password")
-                        Button {
-                            copy(password, "Password")
-                        } label: {
-                            Image(systemName: "doc.on.doc")
-                        }
-                        .buttonStyle(.plain)
                     }
                 }
-            }
-            if let notes = entry.notes, !notes.isEmpty {
-                Section("Notes") { Text(notes) }
-            }
+                if let notes = entry.notes, !notes.isEmpty {
+                    Section("Notes") { Text(notes) }
+                }
 
-            Section {
-                Text("Read only on the phone. Change credentials on your computer, then bring the vault file over again.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Section {
+                    Text("Read only on the phone. Change credentials on your computer, then bring the vault file over again.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
+            .listRowBackground(Color("Raised"))
         }
+        .onVoid()
+        .buttonStyle(QuietButton())
         .navigationTitle(entry.name)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -109,14 +111,18 @@ struct EntryView: View {
             HStack {
                 Text(value)
                 Spacer()
-                Button {
-                    copy(value, label)
-                } label: {
-                    Image(systemName: "doc.on.doc")
-                }
-                .buttonStyle(.plain)
+                copyButton(label, value)
             }
         }
+    }
+
+    private func copyButton(_ label: String, _ value: String) -> some View {
+        Button {
+            copy(value, label)
+        } label: {
+            Image(systemName: "doc.on.doc")
+        }
+        .accessibilityLabel("Copy \(label.lowercased())")
     }
 
     /// iOS can expire a clipboard item by itself, which is better than us trying to wipe it
@@ -130,6 +136,8 @@ struct EntryView: View {
             options: [.expirationDate: Date().addingTimeInterval(20), .localOnly: true]
         )
         toast = "\(what) copied - the clipboard clears in 20 seconds"
+        // VoiceOver does not read out what appears elsewhere on the screen by itself.
+        UIAccessibility.post(notification: .announcement, argument: toast)
 
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 4_000_000_000)

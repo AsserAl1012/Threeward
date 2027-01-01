@@ -133,6 +133,9 @@ App/                     the SwiftUI app
     PhoneVault.swift     importing a vault, the three ways in, the lock
     UnlockView.swift     first run, the ways in, "Forget this phone"
     VaultView.swift      search, list, one credential
+    Look.swift           the buttons and boxes, brass on near-black
+  Assets.xcassets/       the colours, the logo, and the app icon: the same shapes as tools/IconMaker
+                         draws, but square, because iOS rounds the corners itself
   UITests/
     ThreewardUITests.swift   the play-test
   project.yml            XcodeGen spec - there is no .xcodeproj in the repo on purpose
