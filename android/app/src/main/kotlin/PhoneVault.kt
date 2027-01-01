@@ -45,6 +45,9 @@ class PhoneVault(private val app: Context) {
     var hasPin by mutableStateOf(pin.isSetUp); private set
     var search by mutableStateOf("")
 
+    /** What went wrong, for the unlock screen. It is here because it can quote a word that was typed, and lock() clears that too. */
+    var message by mutableStateOf("")
+
     /**
      * Right after the 12 words opened the vault, and only then: fingerprint and PIN can be set up or changed.
      * Someone who gets hold of the open phone cannot add a way in of their own.
@@ -177,6 +180,7 @@ class PhoneVault(private val app: Context) {
         masterKey = null
         entries = emptyList()
         search = ""
+        message = ""
         isOpen = false
         choosingWaysIn = false
     }

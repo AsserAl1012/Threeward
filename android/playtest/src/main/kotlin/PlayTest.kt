@@ -9,20 +9,18 @@ import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.File
-import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /**
  * Walks through the whole app and checks that every screen shows what it should. A picture of each
  * step ends up in Download/playtest on the phone (black in the release build, which forbids them).
  *
- * Only for a test phone with nothing in Threeward yet. The vault is tests/fixture-vault.pv with its
- * public 12 words from tests/fixture.json: made-up data, nothing real.
+ * playtest.sh starts it, on a test phone with nothing in Threeward yet, and puts the files it brings
+ * over into Downloads. The vault is tests/fixture-vault.pv with its public 12 words from
+ * tests/fixture.json: made-up data, nothing real.
  */
 class PlayTest {
-    private val test = InstrumentationRegistry.getInstrumentation()
-    private val phone = UiDevice.getInstance(test)
+    private val phone = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private val words = "robot update wood buffalo behind later dismiss loyal brass trust eye shadow"
     private var steps = 0
 
@@ -30,16 +28,13 @@ class PlayTest {
     fun wholeApp() {
         shell("rm -rf $PICTURES")
         shell("mkdir -p $PICTURES")
-        val vault = asset("fixture-vault.pv")
-        toDownloads("vectors.json", asset("vectors.json"))
-        toDownloads("vault.pv", vault)
-        toDownloads("another-vault.pv", asset("fixture-vault-2.pv"))
-        toDownloads("cut-off.pv", vault.copyOf(vault.size - 50))
-        toDownloads("older.pv", vault.toString(Charsets.ISO_8859_1).replace("\"revision\":2", "\"revision\":1").toByteArray(Charsets.ISO_8859_1))
 
         // ---- bringing the vault over ----
         openApp()
         step("first-screen", "Choose your vault file")
+        tap("About Threeward")
+        step("about", "Version 1.0", "GNU General Public License")
+        phone.pressBack()
         choose("vectors.json", FIRST_TIME)
         step("not-a-vault", "That is not a Threeward file")
         choose("vault.pv", FIRST_TIME)
@@ -187,7 +182,8 @@ class PlayTest {
     private fun find(what: BySelector): UiObject2 {
         repeat(6) {
             phone.wait(Until.findObject(what), 5000)?.let { return it }
-            phone.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 0.8f)
+            // The tallest one: the file picker also has a row of buttons that scrolls sideways.
+            phone.findObjects(By.scrollable(true)).maxByOrNull { it.visibleBounds.height() }?.scroll(Direction.DOWN, 0.8f)
         }
         throw AssertionError("Never came on the screen: $what")
     }
@@ -203,14 +199,6 @@ class PlayTest {
     }
 
     // ---- the phone ----
-
-    private fun asset(name: String) = test.context.assets.open(name).use { it.readBytes() }
-
-    private fun toDownloads(name: String, bytes: ByteArray) {
-        val copy = File(test.context.externalCacheDir, name).apply { writeBytes(bytes) }
-        shell("cp $copy /sdcard/Download/$name")
-        assertFalse(name, shell("ls /sdcard/Download/$name").isBlank())
-    }
 
     private fun shell(command: String): String = phone.executeShellCommand(command)
 

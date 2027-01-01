@@ -366,8 +366,8 @@ jobs:
           - { android: '26', model: Nexus S, text: 1.0 }  # Android 8 on a very small old phone
           - { android: '30', model: pixel_4, text: 1.0 }
           - { android: '33', model: pixel_6, text: 2.0 }  # the biggest text
-          - { android: '35', model: pixel_8, text: 1.0 }
-          - { android: '37.0', model: pixel_9, text: 1.0 }
+          - { android: '35', model: pixel_7, text: 1.0 }
+          - { android: '37.0', model: pixel_7, text: 1.0 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -381,15 +381,20 @@ jobs:
           IMAGE: system-images;android-${{ matrix.android }};default;x86_64
           MODEL: ${{ matrix.model }}
           TEXT: ${{ matrix.text }}
+          ANDROID_AVD_HOME: ${{ runner.temp }}   # avdmanager and the emulator look in different places by themselves
         run: |
           set -euo pipefail
           sudo chmod 666 /dev/kvm   # without the processor's own help a phone takes far too long to start
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"   # adb, for the steps after this one
+          PATH="$ANDROID_HOME/platform-tools:$PATH"
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           "$sdk/sdkmanager" --install emulator "$IMAGE" > /dev/null
           echo no | "$sdk/avdmanager" create avd -n phone -k "$IMAGE" -d "$MODEL"
           "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
             -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.txt" 2>&1 &
-          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          timeout 300 adb wait-for-device shell \
+            'while [ "$(getprop sys.boot_completed)" != 1 ] || [ ! -d /sdcard/Download ]; do sleep 2; done' ||
+            { cat "$RUNNER_TEMP/emulator.txt"; exit 1; }
           adb shell settings put system font_scale "$TEXT"
       - name: Play-test it, with pictures
         run: android/playtest.sh android/app/build/outputs/apk/debug/app-debug.apk pictures

@@ -17,9 +17,6 @@ android {
 
     targetProjectPath = ":app"
     experimentalProperties["android.experimental.self-instrumenting"] = true
-
-    // The made-up vault it opens.
-    sourceSets["main"].assets.srcDir("../../tests")
 }
 
 kotlin { jvmToolchain(21) }

@@ -59,9 +59,9 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
     var phrase by remember(vault.generation) { mutableStateOf("") }
     var pin by remember(vault.generation) { mutableStateOf("") }
     var showPhrase by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
+    var about by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
     val focus = LocalFocusManager.current
@@ -70,13 +70,13 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
         if (busy) return // a second tap on the same button
         focus.clearFocus() // closes the keyboard, which would cover the answer
         busy = true
-        message = ""
+        vault.message = ""
         scope.launch {
             try {
                 work()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                message = e.message ?: e.toString()
+                vault.message = e.message ?: e.toString()
                 scroll.scrollTo(0) // to where the message is
             } finally {
                 busy = false
@@ -116,6 +116,11 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
     // The phone's own Back does what the button on the page does. Without this it closes the app, and that locks the vault.
     BackHandler(vault.choosingWaysIn || showPhrase) { if (vault.choosingWaysIn) vault.choosingWaysIn = false else backToPin() }
 
+    if (about) {
+        AboutScreen { about = false }
+        return
+    }
+
     Scaffold { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(scroll).padding(24.dp),
@@ -126,6 +131,7 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
             Text("Threeward", style = MaterialTheme.typography.headlineLarge)
 
             // Up here, where it is in view on a small phone too. A screen reader speaks a pane title when it appears.
+            val message = vault.message
             if (message.isNotEmpty())
                 Text(message, Modifier.semantics { paneTitle = message }, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
 
@@ -168,11 +174,14 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
                 }
             } }
 
-            // Always there once a vault is: the only way to bring a newer one, and the way out if this one will not open.
-            if (!busy && vault.hasVault && !vault.choosingWaysIn) {
+            if (!busy && !vault.choosingWaysIn) {
                 Spacer(Modifier.height(24.dp))
-                TextButton({ pick.launch(arrayOf("*/*")) }) { Text("Bring over a newer vault file") }
-                TextButton({ confirmForget = true }) { Text("Forget this phone", color = MaterialTheme.colorScheme.error) }
+                // Always there once a vault is: the only way to bring a newer one, and the way out if this one will not open.
+                if (vault.hasVault) {
+                    TextButton({ pick.launch(arrayOf("*/*")) }) { Text("Bring over a newer vault file") }
+                    TextButton({ confirmForget = true }) { Text("Forget this phone", color = MaterialTheme.colorScheme.error) }
+                }
+                TextButton({ about = true }) { Text("About Threeward") }
             }
         }
     }
