@@ -467,9 +467,10 @@ version tag, on GitHub's own Windows, Linux and Mac machines:
   tarball.
 - **The iPhone app, on Macs:** `ios` builds the format code in `ios/PassVaultKit` and runs its
   tests, which read the same `tests/vectors.json` and fixture vault the C# tests read. `ios-app`
-  builds the app for the iPhone Simulator. A UI test then plays through the app there with
-  the fixture vault, checking each screen, and saves a picture of each step (the
-  `iphone-playtest` download, kept 30 days). See [ios/README.md](ios/README.md).
+  builds the app for the iPhone Simulator. Two UI tests then play through the app there with
+  the fixture vault, one of them on a small iPhone with the largest text. They check each screen
+  and save a picture of each step (the `iphone-playtest` and `iphone-se-playtest` downloads, kept
+  30 days). See [ios/README.md](ios/README.md).
 - **The website:** builds it the way GitHub Pages does, so a page that would not build shows up
   here first.
 - **A version tag** (`v1.3.0`) also drafts the GitHub release: the installer, the tarball and

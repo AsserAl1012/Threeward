@@ -55,7 +55,7 @@ final class ThreewardUITests: XCTestCase {
         tap(iOS.buttons["Allow"])
 
         // 8.
-        show("pearl.match", until: text(in: app, "Face ID is on"))
+        press(app.buttons["Use Face ID"], showing: "pearl.match", until: text(in: app, "Face ID is on"))
         step("08-face-id-is-on", shows: text(in: app, "Face ID is on"))
         tap(app.buttons["Done"])
 
@@ -76,7 +76,7 @@ final class ThreewardUITests: XCTestCase {
         step("11-entry", shows: app.buttons["Show password"])
         XCTAssertTrue(text(in: app, "fixture@example.com").exists)
         XCTAssertTrue(text(in: app, "second line").exists, "the notes should show")
-        XCTAssertTrue(text(in: app, "\u{2022}\u{2022}\u{2022}").exists, "the password should show as dots")
+        XCTAssertTrue(text(in: app, "hidden").exists, "VoiceOver should say that the password is hidden")
         XCTAssertFalse(text(in: app, "fixture-pass-2").exists, "the password should start hidden")
 
         // 12. Show the password.
@@ -110,15 +110,13 @@ final class ThreewardUITests: XCTestCase {
         step("17-locked-after-leaving", shows: app.buttons["Unlock with PIN"])
 
         // 18. A face the phone does not know opens nothing, and Cancel leads back to the other ways in.
-        tap(app.buttons["Unlock with Face ID"])
-        show("pearl.nomatch", until: iOS.buttons["Cancel"])
+        press(app.buttons["Unlock with Face ID"], showing: "pearl.nomatch", until: iOS.buttons["Cancel"])
         step("18-unknown-face", shows: iOS.buttons["Cancel"])
         tap(iOS.buttons["Cancel"])
         XCTAssertTrue(app.buttons["Unlock with PIN"].waitForExistence(timeout: 10))
 
         // 19. The right one opens it.
-        tap(app.buttons["Unlock with Face ID"])
-        show("pearl.match", until: text(in: app, "github.com"))
+        press(app.buttons["Unlock with Face ID"], showing: "pearl.match", until: text(in: app, "github.com"))
         step("19-opened-with-face-id", shows: text(in: app, "github.com"))
 
         // 20. Start it again, now locking after 45 seconds instead of five minutes. (Not sooner: the slow Mac can
@@ -184,8 +182,7 @@ final class ThreewardUITests: XCTestCase {
         step("03-ways-in", shows: app.buttons["Use Touch ID"], timeout: 60)
 
         // 4.
-        tap(app.buttons["Use Touch ID"])
-        show("fingerTouch.match", until: text(in: app, "Touch ID is on"))
+        press(app.buttons["Use Touch ID"], showing: "fingerTouch.match", until: text(in: app, "Touch ID is on"))
         step("04-touch-id-is-on", shows: text(in: app, "Touch ID is on"))
 
         // 5. and 6. Both boxes and the button, with the keypad open.
@@ -205,30 +202,23 @@ final class ThreewardUITests: XCTestCase {
         for _ in 1...5 where !text(in: app, "Read only on the phone").isHittable { scrollDown(app) }
         step("10-last-line", shows: text(in: app, "Read only on the phone"))
 
-        // 11. The app switcher, which on this iPhone is the home button pressed twice.
-        XCUIDevice.shared.press(.home)
-        XCUIDevice.shared.press(.home)
-        step("11-app-switcher", shows: iOS)
+        // 11. and 12. A finger the phone does not know.
         leaveAndComeBack(app)
-
-        // 12. A finger the phone does not know.
-        step("12-locked", shows: app.buttons["Unlock with Touch ID"])
-        tap(app.buttons["Unlock with Touch ID"])
-        show("fingerTouch.nomatch", until: text(in: iOS, "Again"))
-        step("13-unknown-finger", shows: iOS.buttons["Cancel"])
+        step("11-locked", shows: app.buttons["Unlock with Touch ID"])
+        press(app.buttons["Unlock with Touch ID"], showing: "fingerTouch.nomatch", until: text(in: iOS, "Again"))
+        step("12-unknown-finger", shows: iOS.buttons["Cancel"])
         tap(iOS.buttons["Cancel"])
 
-        // 14. and 15. The PIN, with the keypad open.
+        // 13. and 14. The PIN, with the keypad open.
         type("482913", into: app.secureTextFields["Your PIN"])
-        step("14-pin-typed", shows: app.keyboards.firstMatch)
+        step("13-pin-typed", shows: app.keyboards.firstMatch)
         tap(app.buttons["Unlock with PIN"])
-        step("15-opened-with-pin", shows: text(in: app, "bank.example"), timeout: 60)
+        step("14-opened-with-pin", shows: text(in: app, "bank.example"), timeout: 60)
 
-        // 16. The right finger.
+        // 15. The right finger.
         tap(app.buttons["Lock"])
-        tap(app.buttons["Unlock with Touch ID"])
-        show("fingerTouch.match", until: text(in: app, "bank.example"))
-        step("16-opened-with-touch-id", shows: text(in: app, "bank.example"))
+        press(app.buttons["Unlock with Touch ID"], showing: "fingerTouch.match", until: text(in: app, "bank.example"))
+        step("15-opened-with-touch-id", shows: text(in: app, "bank.example"))
     }
 
     // ---- plumbing ----
@@ -265,12 +255,15 @@ final class ThreewardUITests: XCTestCase {
         tap(app.buttons["Unlock with PIN"])
     }
 
-    /// Holds a face ("pearl", as Apple calls it) or a finger to the Simulator until that has had its effect:
-    /// iOS only looks once its own prompt is up, and nothing says when that is.
+    /// Presses the button, then holds a face ("pearl", as Apple calls it) or a finger to the Simulator until that
+    /// has had its effect: iOS only looks once its own window is up, and nothing says when that is. It gives that
+    /// window five seconds to come up. On a slow Mac the first one can take longer. The app then says that Face ID
+    /// did not work, and this presses again, as a person would.
     @MainActor
-    private func show(_ faceOrFinger: String, until effect: XCUIElement) {
+    private func press(_ button: XCUIElement, showing faceOrFinger: String, until effect: XCUIElement) {
         let name = CFNotificationName("com.apple.BiometricKit_Sim.\(faceOrFinger)" as CFString)
         for _ in 1...20 where !effect.exists {
+            if button.exists { tap(button) }
             CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), name, nil, nil, true)
             Thread.sleep(forTimeInterval: 2)
         }
@@ -336,7 +329,6 @@ final class ThreewardUITests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
-        audit(name)
         if !shown {
             let list = XCTAttachment(string: XCUIApplication().debugDescription + iOS.debugDescription)
             list.name = name
@@ -360,23 +352,6 @@ final class ThreewardUITests: XCTestCase {
     private func scrollDown(_ app: XCUIApplication) {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5))
             .press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.2)))
-    }
-
-    /// A trial: what Apple's own check finds hard to use.
-    @MainActor
-    private func audit(_ name: String) {
-        guard #available(iOS 17.0, *) else { return }
-        var found = ""
-        do {
-            try XCUIApplication().performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .textClipped, .contrast, .trait]) { issue in
-                found += "\(issue.compactDescription) | \(issue.element?.description ?? "-") | \(issue.element?.frame ?? .zero)\n"
-                return true
-            }
-        } catch { found += "\(error)\n" }
-        let list = XCTAttachment(string: found)
-        list.name = "audit-" + name
-        list.lifetime = .keepAlways
-        add(list)
     }
 
     @MainActor

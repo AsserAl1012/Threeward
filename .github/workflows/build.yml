@@ -242,7 +242,9 @@ jobs:
         include:
           - { phone: iPhone 16 Pro, text: large, test: testMainPath, pictures: iphone-playtest }
           - { phone: iPhone SE (3rd generation), text: accessibility-extra-extra-extra-large, test: testSmallIPhone, pictures: iphone-se-playtest }
-    runs-on: macos-15-intel
+    # An Apple-chip Mac does this in 10 minutes, an Intel one (macos-15-intel) in 25. If none is free for hours,
+    # that one will do.
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -254,8 +256,7 @@ jobs:
           PHONE: ${{ matrix.phone }}
         run: |
           set -euo pipefail
-          # XcodeGen's own release, pinned and checked. Homebrew only has ready-made XcodeGen for
-          # Apple-chip Macs, so on this Intel Mac it would compile it from source every time.
+          # XcodeGen's own release, pinned and checked. Homebrew has no ready-made one for Intel Macs.
           curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
           echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
@@ -289,7 +290,7 @@ jobs:
             test-without-building
       - name: If the app crashed, say where
         if: failure()
-        run: head -n 300 ~/Library/Logs/DiagnosticReports/Threeward*.ips
+        run: find ~/Library/Logs/DiagnosticReports -name 'Threeward*.ips' -exec head -n 300 {} +
       # These two run even when the play-test failed: its screenshots show where it went wrong.
       - name: Take the play-test screenshots out of the test results
         if: always()
