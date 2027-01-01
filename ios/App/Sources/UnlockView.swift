@@ -20,10 +20,11 @@ struct UnlockView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 22) {
-                Image(systemName: "lock.shield")
-                    .font(.system(size: 44))
-                    .foregroundStyle(.tint)
-                    .padding(.top, 40)
+                Image(decorative: "Logo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 72)
+                    .padding(.top, 32)
                 Text("Threeward").font(.largeTitle.weight(.semibold))
 
                 if busy {
@@ -40,7 +41,7 @@ struct UnlockView: View {
 
                 if !message.isEmpty {
                     Text(message)
-                        .font(.footnote)
+                        .font(.callout)
                         .foregroundStyle(.red)
                         .multilineTextAlignment(.center)
                 }
@@ -48,17 +49,19 @@ struct UnlockView: View {
                 // Always there once a vault is. Without this there is no way to bring over a newer one,
                 // and no way out at all if the stored one ever ends up unreadable.
                 if !busy && vault.hasVault && !vault.choosingWaysIn {
-                    VStack(spacing: 14) {
+                    VStack(spacing: 0) {
                         Button("Bring over a newer vault file") { chooseFile() }
                         Button("Forget this phone", role: .destructive) { confirmingForget = true }
                     }
-                    .font(.footnote)
-                    .padding(.top, 30)
+                    .font(.subheadline)
+                    .padding(.top, 20)
                 }
             }
             .frame(maxWidth: .infinity)
             .padding()
+            .buttonStyle(QuietButton())
         }
+        .background(Color("Void"))
         .scrollDismissesKeyboard(.interactively)
         // What was typed does not wait on the screen for whoever opens the app next.
         .onChange(of: scenePhase) { phase in
@@ -84,7 +87,7 @@ struct UnlockView: View {
             note("Bring your vault over from your computer. Press Back up in Threeward there and save the file on a USB stick, then plug the stick into this phone.")
 
             Button("Choose your vault file") { chooseFile() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(MainButton())
         }
     }
 
@@ -125,20 +128,19 @@ struct UnlockView: View {
                     Label("Unlock with \(vault.biometry.name)", systemImage: vault.biometry.name == "Touch ID" ? "touchid" : "faceid")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .buttonStyle(MainButton())
             }
 
             if vault.hasPin {
                 // Side by side: below the box, the keypad would cover the button on a small iPhone.
                 HStack {
-                    pinField("Your PIN", $pin)
+                    PinField(label: "Your PIN", pin: $pin)
                     Button {
                         let typed = pin
                         pin = ""
                         run { try await vault.openWithPin(typed) }
                     } label: {
-                        Image(systemName: "arrow.right.circle.fill").font(.title)
+                        Image(systemName: "arrow.right.circle.fill").font(.largeTitle)
                     }
                     .disabled(!PinKey.length.contains(pin.count))
                     .accessibilityLabel("Unlock with PIN")
@@ -159,8 +161,9 @@ struct UnlockView: View {
                 .font(.system(.body, design: .monospaced))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .scrollContentBackground(.hidden)
                 .frame(height: 96)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.4)))
+                .box()
                 .accessibilityLabel("Your 12 words")
 
             Button("Open my vault") {
@@ -171,7 +174,7 @@ struct UnlockView: View {
                     showingPhrase = false
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(MainButton())
 
             if vault.hasFaceId || vault.hasPin {
                 Button("Back") {
@@ -193,14 +196,14 @@ struct UnlockView: View {
                 isOn("\(vault.biometry.name) is on", turnOff: { vault.turnOffFaceId() })
             } else if vault.biometry.isReady {
                 Button("Use \(vault.biometry.name)") { run { try vault.turnOnFaceId() } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(MainButton())
             }
 
             if vault.hasPin {
                 isOn("A PIN is on", turnOff: { vault.turnOffPin() })
             } else {
-                pinField("A new PIN, 6 to 12 digits", $newPin)
-                pinField("The same PIN again", $newPinAgain)
+                PinField(label: "A new PIN, 6 to 12 digits", pin: $newPin)
+                PinField(label: "The same PIN again", pin: $newPinAgain)
                 Button("Use this PIN") {
                     let (first, second) = (newPin, newPinAgain)
                     newPin = ""
@@ -210,7 +213,7 @@ struct UnlockView: View {
                         try await vault.turnOnPin(first)
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(MainButton())
                 .disabled(newPin.isEmpty || newPinAgain.isEmpty)
             }
 
@@ -235,19 +238,6 @@ struct UnlockView: View {
             .multilineTextAlignment(.center)
     }
 
-    /// Digits only, shown as dots.
-    private func pinField(_ label: String, _ pin: Binding<String>) -> some View {
-        SecureField(label, text: pin)
-            .keyboardType(.numberPad)
-            // Not a password to iOS, or it may offer to keep the PIN in iCloud.
-            .textContentType(.oneTimeCode)
-            .textFieldStyle(.roundedBorder)
-            .onChange(of: pin.wrappedValue) { typed in
-                let digits = String(PinKey.digits(typed).prefix(PinKey.length.upperBound))
-                if digits != typed { pin.wrappedValue = digits }
-            }
-    }
-
     /// Stays on the main actor. The slow parts push themselves off it inside PhoneVault,
     /// so nothing here ever publishes state from a background thread.
     private func run(_ work: @escaping @MainActor () async throws -> Void) {
@@ -264,5 +254,27 @@ struct UnlockView: View {
             }
             busy = false
         }
+    }
+}
+
+/// Digits only, shown as dots.
+private struct PinField: View {
+    let label: String
+    @Binding var pin: String
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        SecureField(label, text: $pin)
+            .focused($typing)
+            .keyboardType(.numberPad)
+            // Not a password to iOS, or it may offer to keep the PIN in iCloud.
+            .textContentType(.oneTimeCode)
+            .onChange(of: pin) { typed in
+                let digits = String(PinKey.digits(typed).prefix(PinKey.length.upperBound))
+                if digits != typed { pin = digits }
+            }
+            .box()
+            // The whole box, not only the line of text in it.
+            .onTapGesture { typing = true }
     }
 }
