@@ -10,7 +10,26 @@ import org.junit.jupiter.api.assertThrows
 class Wire private constructor(private val cut: Int) : Link() {
     private lateinit var other: Wire
 
+    /** Everything this end has sent. */
+    var sent = ByteArray(0)
+
+    /** The link drops once this end has sent this many bytes. */
+    var dropsAfter = Int.MAX_VALUE
+
+    /** This byte of all that this end sends is changed on its way. */
+    var changes = -1
+
     override fun send(bytes: ByteArray) {
+        if (sent.size + bytes.size > dropsAfter) {
+            close()
+            throw IOException("The link dropped.")
+        }
+        val at = changes - sent.size
+        sent += bytes
+        deliver(if (at in bytes.indices) bytes.copyOf().also { it[at] = (it[at] + 1).toByte() } else bytes)
+    }
+
+    private fun deliver(bytes: ByteArray) {
         for (at in bytes.indices step cut) other.received(bytes.copyOfRange(at, minOf(at + cut, bytes.size)))
     }
 
@@ -40,7 +59,7 @@ class LinkTests {
             computer.send(sent.copyOf(1000))
             computer.send(sent.copyOfRange(1000, 3000))
             var got = ByteArray(0)
-            for (count in listOf(0, 1, 64, 935, 1, 1999)) got += phone.read(count, 100)
+            for (count in listOf(0, 1, 64, 935, 1, 1999)) got += phone.read(count, soon())
             assertArrayEquals(sent, got)
         }
     }
@@ -50,14 +69,16 @@ class LinkTests {
         val (computer, phone) = Wire.pair()
         computer.send(byteArrayOf(1, 2, 3))
         computer.close()
-        assertArrayEquals(byteArrayOf(1, 2), phone.read(2, 100))
-        repeat(2) { assertThrows<IOException> { phone.read(2, 100) } }
+        assertArrayEquals(byteArrayOf(1, 2), phone.read(2, soon()))
+        repeat(2) { assertThrows<IOException> { phone.read(2, soon()) } }
     }
 
     @Test
-    fun `silence ends the waiting`() {
+    fun `nobody waits for ever`() {
         val (computer, phone) = Wire.pair()
         computer.send(byteArrayOf(1))
-        assertThrows<IOException> { phone.read(2, 100) }
+        assertThrows<IOException> { phone.read(2, soon()) }
     }
+
+    private fun soon() = System.nanoTime() + 100_000_000
 }
