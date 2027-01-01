@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PassVault.Linux.SyncView">
+    <ScrollViewer>
+        <StackPanel MaxWidth="534" HorizontalAlignment="Left">
+            <TextBlock Classes="Heading" Text="Sync phone" />
+            <TextBlock Classes="Sub" Text="Over Bluetooth, straight from this PC to your phone." />
+            <!-- Takes the focus when this opens, so a screen reader starts here. Tab does not stop at it. -->
+            <TextBlock x:Name="Words" TextWrapping="Wrap" Margin="0,14,0,8" Focusable="True" IsTabStop="False" AutomationProperties.LiveSetting="Assertive" />
+            <WrapPanel>
+                <Button x:Name="AllowButton" Classes="accent" Content="Allow" IsVisible="False" Click="OnAllow" />
+                <Button x:Name="CloseButton" Content="Cancel" IsCancel="True" Click="OnClose" />
+            </WrapPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

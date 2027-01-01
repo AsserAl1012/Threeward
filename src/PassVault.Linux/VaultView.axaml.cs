@@ -126,23 +126,24 @@ public partial class VaultView : UserControl
     }
 
     /// <summary>
-    /// One of the three is up: the list with its details, the settings or the licence. Lock is there on all of them.
+    /// One of the four is up: the list with its details, the settings, the licence or a sync. Lock is there on all of them.
     /// The keyboard goes along, and back to the button it came from.
     /// </summary>
     private void Show(Control pane)
     {
         // With a frame round it for somebody who came by keyboard, and without one after a click, as everywhere else.
         bool keys = (_window?.FocusManager?.GetFocusedElement() as Control)?.Classes.Contains(":focus-visible") == true;
-        var button = SettingsPane.IsVisible ? Gear : LicenceButton;
+        var button = SettingsPane.IsVisible ? Gear : SyncPane.IsVisible ? SyncButton : LicenceButton;
 
-        foreach (var each in new Control[] { Panes, SettingsPane, LicencePane }) each.IsVisible = each == pane;
+        foreach (var each in new Control[] { Panes, SettingsPane, LicencePane, SyncPane }) each.IsVisible = each == pane;
         Tools.IsVisible = pane == Panes;
 
         // Queued behind layout: what has only just become visible does not take the keyboard yet. On the licence it
         // is not the box: in a small window that scrolls past all of the text.
         Dispatcher.UIThread.Post(() =>
         {
-            Control next = pane == SettingsPane ? SettingsPane.PickedCard : pane == LicencePane ? LicenceTitle : button;
+            Control next = pane == SettingsPane ? SettingsPane.PickedCard : pane == LicencePane ? LicenceTitle
+                         : SyncPane.Content is SyncView sync ? sync.Words : button;
             next.Focus(keys ? NavigationMethod.Tab : NavigationMethod.Unspecified);
         }, DispatcherPriority.Input);
     }
@@ -639,6 +640,22 @@ public partial class VaultView : UserControl
     }
 
     private static string Plural(int n, string one) => $"{n} {one}{(n == 1 ? "" : "s")}";
+
+    // ---- a phone ----
+
+    private void OnSync(object? sender, RoutedEventArgs e)
+    {
+        if (SaveIfEdited() is { } refused) { Say(refused); return; }   // the phone gets what is on the stick
+        Say("");
+        var sync = new SyncView(_vault);
+        sync.Closed += () =>
+        {
+            SyncPane.Content = null;
+            Show(Panes);
+        };
+        SyncPane.Content = sync;
+        Show(SyncPane);
+    }
 
     // ---- the licence ----
 
