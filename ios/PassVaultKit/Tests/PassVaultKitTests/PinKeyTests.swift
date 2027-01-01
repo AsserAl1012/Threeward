@@ -106,11 +106,13 @@ final class PinKeyTests: XCTestCase {
         XCTAssertTrue(refused(start(), "482913", vaultId: "vault-b").contains("Wrong PIN"))
     }
 
-    func testAChipThatDoesNotAnswerIsNotCalledAWrongPin() throws {
+    func testAChipThatDoesNotAnswerIsNotATry() throws {
         try setUpPin()
+        for _ in 1...9 { _ = refused(start(), "000000") }
+
         let silent = WatchedChip { throw PhoneError("no answer") }
-        XCTAssertEqual(refused(start(silent), "482913"), "no answer")
-        XCTAssertEqual(try triesWritten(), 1)
+        for _ in 1...3 { XCTAssertTrue(refused(start(silent), "000000").contains("did not count as a try")) }
+        XCTAssertEqual(try triesWritten(), 9)
         XCTAssertEqual(try start().load("482913", vaultId: "vault-a"), masterKey)
         XCTAssertEqual(try triesWritten(), 0)
     }

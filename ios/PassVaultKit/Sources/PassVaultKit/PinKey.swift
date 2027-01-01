@@ -37,11 +37,7 @@ public struct PhoneChip: PinChip {
     public func newKey() throws -> Data { try SecureEnclave.P256.KeyAgreement.PrivateKey().dataRepresentation }
 
     public func answer(_ key: Data, _ point: P256.KeyAgreement.PublicKey) throws -> SharedSecret {
-        do {
-            return try SecureEnclave.P256.KeyAgreement.PrivateKey(dataRepresentation: key).sharedSecretFromKeyAgreement(with: point)
-        } catch {
-            throw PhoneError("This iPhone's security chip did not answer, so the PIN could not be checked. Use your 12 words.")
-        }
+        try SecureEnclave.P256.KeyAgreement.PrivateKey(dataRepresentation: key).sharedSecretFromKeyAgreement(with: point)
     }
 }
 #endif
@@ -100,6 +96,12 @@ public struct PinKey: Sendable {
             if left > 0 { throw PhoneError("Wrong PIN. After \(left) more wrong \(left == 1 ? "try" : "tries") the PIN is deleted.") }
             forget()
             throw PhoneError("That was the tenth wrong PIN in a row, so the PIN is deleted. Use your 12 words, then choose a new one.")
+        } catch {
+            // No answer from the chip, so no PIN was judged: this was not a try.
+            slot.tries -= 1
+            try write(slot)
+            throw PhoneError("This phone's security chip gave no answer, so that did not count as a try. "
+                + "If it keeps doing this, use your 12 words. (\(error.localizedDescription))")
         }
         slot.tries = 0
         try write(slot)
@@ -161,6 +163,10 @@ public struct PinKey: Sendable {
 
     private func write(_ slot: Slot) throws {
         try JSONEncoder().encode(slot).write(to: file, options: [.atomic, .completeFileProtection])
+        // All the way into the storage, or a forced restart could bring back a count with fewer tries on it.
+        let written = try FileHandle(forUpdating: file)
+        defer { try? written.close() }
+        guard fcntl(written.fileDescriptor, F_FULLFSYNC) == 0 else { throw CocoaError(.fileWriteUnknown) }
     }
 
     /// Nil if this PIN is over: a damaged file, or the app was closed in the middle of the tenth try.

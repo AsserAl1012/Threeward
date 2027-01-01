@@ -23,6 +23,8 @@ struct ThreewardApp: App {
             // early - locking at .inactive would fight the Face ID sheet and the file picker.
             .overlay { if covered { Color("Void").ignoresSafeArea() } }
             .background(TouchWatcher { vault.touched() })
+            // VoiceOver's own taps and swipes do not reach the app as touches, but what it reads out does.
+            .onReceive(NotificationCenter.default.publisher(for: UIAccessibility.elementFocusedNotification)) { _ in vault.touched() }
             // Starts when the vault opens, and is cancelled when it closes.
             .task(id: vault.isOpen) { if vault.isOpen { try? await vault.lockWhenLeftAlone() } }
         }

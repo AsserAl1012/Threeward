@@ -301,9 +301,10 @@ jobs:
           mkdir -p playtest
           xcrun xcresulttool export attachments --path playtest.xcresult --output-path playtest
           # They come out with made-up file names. manifest.json has the names the test gave them, with
-          # "_0_<id>" added on the end: put those names back, so the files sort in the order taken.
+          # "_0_<id>" added on the end: put those names back, so the files sort in the order taken. Xcode's own
+          # names can hold quotes and colons, which the upload refuses.
           cd playtest
-          jq -r '.[].attachments[]? | [.exportedFileName, (.suggestedHumanReadableName | sub("_[0-9]+_[0-9A-Fa-f-]{36}"; ""))] | @tsv' manifest.json |
+          jq -r '.[].attachments[]? | [.exportedFileName, (.suggestedHumanReadableName | sub("_[0-9]+_[0-9A-Fa-f-]{36}"; "") | gsub("[^\\w .-]"; ""))] | @tsv' manifest.json |
             while IFS=$'\t' read -r file name; do [ -e "$name" ] || mv "$file" "$name"; done
           ls -l
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -19,9 +19,11 @@ Simulator and taps through it the way a person would, with the shared test vault
 (`tests/fixture-vault.pv` - made-up data, its public 12 words are in `tests/fixture.json`):
 
 1. the first screen, with nothing on the phone yet
-2. brings the test vault in, which shows the unlock screen
-3. types a word, leaves the app and comes back: the box is empty again. Types the 12 words
-4. opens the vault; the app asks what else may open it
+2. brings the test vault in; the app says so and asks for the 12 words
+3. types the 12 words with a typo in one, which the app quotes. Leaves the app and comes back: the box is
+   empty and the message gone, and shaking the phone, which offers to undo typing, does not bring the
+   words back
+4. types them right, which opens the vault; the app asks what else may open it
 5. chooses the PIN 123456, which is refused
 6. chooses a better one, and the PIN is on
 7. turns Face ID on; iOS asks whether the app may use it
@@ -40,11 +42,14 @@ Simulator and taps through it the way a person would, with the shared test vault
 20. starts the app again, with 45 seconds instead of five minutes until it locks itself, opens the
     vault with the PIN and keeps touching the screen: it stays open
 21. lets go, and it locks itself
-22. brings over a vault older than the newest one the phone has seen, which is refused
-23. damages the phone's own record of what it has seen: then no vault is let in
-24. presses "Forget this phone", which asks first
-25. says yes, is back at the first screen, and brings the vault over again
-26. goes to the home screen and looks for the app's icon
+22. brings over a vault file that was cut off on the way, which still looks like one
+23. opens it, which cannot work: the app puts the copy from before back, and that one opens
+24. brings over another vault, which is refused
+25. brings over a vault older than the newest one the phone has seen, which is refused
+26. damages the phone's own record of what it has seen: then no vault is let in
+27. presses "Forget this phone", which asks first
+28. says yes, is back at the first screen, and brings the vault over again
+29. goes to the home screen and looks for the app's icon
 
 A second, shorter one runs at the same time in the tightest fit there is: an **iPhone SE**, with its
 small screen, home button and Touch ID, and the **largest text** iOS has. It brings the vault over,
@@ -97,7 +102,12 @@ Three ways in, the same as in the [Android app](../android/README.md):
 The phone's own passcode never opens the vault. People see you type that.
 
 It locks when it leaves the screen, and after five minutes without a touch. What was typed but not
-used yet, like half of your 12 words, is gone then too.
+used yet, like half of your 12 words, is gone then too, and so is a message that quotes it.
+
+When you bring a vault file over, the copy from before stays until the new one has opened. A file that
+was cut off on the way cannot cost you your vault: the app puts the old copy back and says so. If you
+changed your 12 words in between, the old copy still opens with the old ones. Another vault than the one
+on the phone is refused until you press **Forget this phone**.
 
 It remembers the newest copy of each vault it has opened, and refuses an older one: an old copy put
 back would quietly undo a password change. If that record is ever damaged, it says so and lets
@@ -140,6 +150,7 @@ PassVaultKit/            a Swift package - the format, and nothing to do with sc
     KeyWrap.swift        unlocking the master key with the 12 words
     PinKey.swift         unlocking it with the phone's PIN, and the count of wrong PINs
     VaultFile.swift      reading vault.pv
+    VaultCopy.swift      the phone's copy of vault.pv, and the rules for bringing one over
     Records.swift        the newest copy this phone has opened: older ones are refused
     Entry.swift          one credential
   Tests/                 reads the SAME vectors.json and fixture vaults the C# tests read
