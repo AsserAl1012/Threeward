@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /** Which version this is, and whose work is inside. The licences ask for their texts to go with every copy. */
@@ -30,7 +32,7 @@ fun AboutScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = { TopAppBar(title = { Text("About Threeward") }, navigationIcon = { TextButton(onBack) { Text("Back") } }) },
     ) { padding ->
-        LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(Modifier.padding(padding).semantics { paneTitle = "About Threeward" }, contentPadding = PaddingValues(16.dp)) {
             items(lines) { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
     }

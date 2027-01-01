@@ -41,7 +41,7 @@ cut off on the way. It also refuses a different vault, so that a wrong tap canno
   brings it along.
 - **No backups.** The vault copy stays out of Google's cloud backup and does not move to a new phone.
 - **It locks** when it leaves the screen, and after five minutes without a touch. What was typed but
-  not used yet, like half of your 12 words, is gone then too.
+  not used yet, like half of your 12 words, goes when the app leaves the screen.
 - **A copied password is wiped from the clipboard** within a minute, also when you have left the app.
 - **No screenshots**, and a blank card in the list of recent apps.
 - **Other apps stay out of the screen.** From Android 12 on they cannot lay a window over it, and from

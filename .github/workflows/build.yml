@@ -391,7 +391,7 @@ jobs:
           "$sdk/sdkmanager" --install emulator "$IMAGE" > /dev/null
           echo no | "$sdk/avdmanager" create avd -n phone -k "$IMAGE" -d "$MODEL"
           "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
-            -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.txt" 2>&1 &
+            -memory 4096 -cores 4 -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.txt" 2>&1 &
           timeout 300 adb wait-for-device shell \
             'while [ "$(getprop sys.boot_completed)" != 1 ] || [ ! -d /sdcard/Download ]; do sleep 2; done' ||
             { cat "$RUNNER_TEMP/emulator.txt"; exit 1; }
@@ -401,6 +401,8 @@ jobs:
       # The one that is installed on real phones: made smaller by the build, and it forbids pictures.
       - name: Play-test the app that people install
         run: android/playtest.sh android/app/build/outputs/apk/release/app-release.apk pictures/release
+      - if: failure()
+        run: adb logcat -d > pictures/log.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

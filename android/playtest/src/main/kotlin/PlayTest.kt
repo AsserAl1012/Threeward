@@ -1,5 +1,6 @@
 package io.github.asseral1012.threeward.playtest
 
+import android.graphics.Rect
 import android.view.KeyEvent
 import android.widget.EditText
 import androidx.test.platform.app.InstrumentationRegistry
@@ -9,7 +10,10 @@ import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
 
 /**
  * Walks through the whole app and checks that every screen shows what it should. A picture of each
@@ -23,6 +27,11 @@ class PlayTest {
     private val phone = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private val words = "robot update wood buffalo behind later dismiss loyal brass trust eye shadow"
     private var steps = 0
+
+    @get:Rule
+    val stopped = object : TestWatcher() {
+        override fun failed(e: Throwable, description: Description) = picture("stopped-here")
+    }
 
     @Test
     fun wholeApp() {
@@ -41,14 +50,14 @@ class PlayTest {
         step("twelve-words", "Type the 12 words")
 
         // ---- the 12 words, then a PIN ----
-        box(0).click()
+        press { box(0) }
         until("the keyboard is open") { "mInputShown=true" in shell("dumpsys input_method") }
         step("keyboard-open", "Your 12 words")
         box(0).text = words.replace("robot", "robit")
         tap("Open my vault")
         step("typo-is-named", "Word 1 (\"robit\")")
         leaveAndComeBack()
-        box(0).click()
+        press { box(0) }
         phone.pressKeyCode(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON) // undo
         Thread.sleep(1000)
         gone("robit")
@@ -89,6 +98,7 @@ class PlayTest {
         tap("Use my 12 words")
         find("Type the 12 words")
         phone.pressBack()
+        if (!phone.wait(Until.hasObject(By.textContains("Unlock with PIN")), 2000)) phone.pressBack() // the first one only closed the keyboard
         unlock(WRONG_PIN)
         step("wrong-pin", "After 9 more wrong tries")
         shell("am force-stop $APP")
@@ -139,11 +149,9 @@ class PlayTest {
     /** The app's own button, then the phone's file picker: Downloads, and the file. */
     private fun choose(file: String, button: String) {
         tap(button)
-        find(By.desc("Show roots")).click()
-        find(By.text("Downloads")) // the menu slides in
-        Thread.sleep(1000)
-        phone.findObjects(By.text("Downloads")).last().click()
-        find(By.text(file)).click()
+        press { find(By.desc("Show roots")) }
+        press { find(By.text("Downloads")); phone.findObjects(By.text("Downloads")).last() } // the one in the menu that slides in
+        tap(file)
     }
 
     private fun newPin(first: String, second: String) {
@@ -155,7 +163,7 @@ class PlayTest {
     /** With the keyboard, the way people do it: press the box, type, press Go. */
     private fun unlock(pin: String) {
         find("Unlock with PIN")
-        box(0).click()
+        press { box(0) }
         pin.forEach { phone.pressKeyCode(KeyEvent.KEYCODE_0 + it.digitToInt()) }
         phone.pressEnter()
     }
@@ -165,14 +173,28 @@ class PlayTest {
         return phone.findObjects(By.clazz(EditText::class.java))[n]
     }
 
-    private fun tap(text: String) = find(By.text(text)).click()
+    private fun tap(text: String) = press { find(By.text(text)) }
+
+    /** Once it stands still: a menu or a keyboard that slides in moves things, and then the finger lands beside them. */
+    private fun press(what: () -> UiObject2) {
+        var at = Rect()
+        until("it stands still") {
+            val was = at
+            at = what().visibleBounds
+            at == was
+        }
+        phone.click(at.centerX(), at.centerY())
+    }
 
     // ---- looking ----
 
-    /** Waits until all of this can be read on the screen. A picture is kept either way, so a wrong step can be seen. */
-    private fun step(name: String, vararg texts: String) = try {
+    /** Waits until all of this can be read on the screen, and takes a picture of it. */
+    private fun step(name: String, vararg texts: String) {
         texts.forEach { find(it) }
-    } finally {
+        picture(name)
+    }
+
+    private fun picture(name: String) {
         shell("screencap -p $PICTURES/%02d-$name.png".format(++steps))
     }
 
@@ -191,9 +213,9 @@ class PlayTest {
     private fun gone(part: String) = until("this is gone: $part") { !phone.hasObject(By.textContains(part)) }
 
     private fun until(what: String, isSo: () -> Boolean) {
-        repeat(40) {
+        repeat(80) {
             if (isSo()) return
-            Thread.sleep(500)
+            Thread.sleep(250)
         }
         throw AssertionError("Waited 20 seconds until $what")
     }

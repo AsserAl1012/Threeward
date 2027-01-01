@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isSensitiveData
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -78,8 +79,13 @@ fun VaultScreen(vault: PhoneVault) {
             )
         },
     ) { padding ->
-        // The bottom of the list stays above the keyboard. A screen reader speaks the pane title when the page changes.
-        Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().semantics { paneTitle = entry?.name ?: "Your credentials" }) {
+        // The bottom of the list stays above the keyboard. A screen reader speaks the pane title when the page changes,
+        // and "sensitive" hides it from apps that only ask for a screen reader's rights.
+        val page = Modifier.semantics {
+            paneTitle = entry?.name ?: "Your credentials"
+            isSensitiveData = true
+        }
+        Column(page.padding(padding).consumeWindowInsets(padding).imePadding()) {
             if (entry == null) EntryList(vault, place) { open = it } else EntryDetails(entry)
         }
     }
@@ -89,7 +95,7 @@ fun VaultScreen(vault: PhoneVault) {
 private fun EntryList(vault: PhoneVault, place: LazyListState, onOpen: (Entry) -> Unit) {
     val list = shown(vault.entries, vault.search)
     OutlinedTextField(
-        vault.search, { vault.search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        vault.search, { vault.search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp).semantics { isSensitiveData = true },
         placeholder = { Text("Search your credentials") },
         singleLine = true,
         keyboardOptions = PrivateKeyboard,
@@ -156,11 +162,13 @@ private fun CopyButton(what: String, value: String) {
     TextButton({
         copySecret(context, value)
         copied = true
-    }, Modifier.semantics {
-        // For a screen reader: there are up to three of these on the page, and it has to say that it worked.
-        contentDescription = if (copied) "$what copied" else "Copy $what"
-        if (copied) liveRegion = LiveRegionMode.Polite
-    }) { Text(if (copied) "Copied" else "Copy") }
+    }) {
+        Text(if (copied) "Copied" else "Copy", Modifier.semantics {
+            // For a screen reader: there are up to three of these on the page, and it has to say that it worked.
+            contentDescription = if (copied) "$what copied" else "Copy $what"
+            if (copied) liveRegion = LiveRegionMode.Polite
+        })
+    }
     if (copied) {
         LaunchedEffect(Unit) {
             delay(3000)

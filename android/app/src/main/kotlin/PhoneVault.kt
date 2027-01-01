@@ -205,14 +205,18 @@ class PhoneVault(private val app: Context) {
             } catch (e: Exception) {
                 if (!beforeFile.exists()) throw if (e is AEADBadTagException) PhoneException(KeyWrap.DAMAGED_VAULT) else e
                 moveOver(beforeFile, vaultFile)
-                throw PhoneException("The vault file you brought over is damaged, so the copy from before is back. Open that one, and bring the file over again.")
+                throw PhoneException(
+                    "The vault file you brought over is damaged, so the copy from before is back. Bring the file over again. " +
+                        "If that file had new 12 words, the copy from before still opens with the old ones.",
+                )
             }
+            // All of it arrived, so the old copy can go. First, because the record below may need its room.
+            Files.deleteIfExists(beforeFile.toPath())
             // Only now, with the body open, is the header proven genuine - so only now is it recorded. And only
             // when it is newer: a phone with no space left must still open its vault.
             val seen = records()
             val now = seen.opened(VaultFile.readHeader(file))
             if (now !== seen) writeAtomically(recordsFile, now.toText().toByteArray())
-            Files.deleteIfExists(beforeFile.toPath())
             loaded
         }
         // Locked while that was working: throw the result away rather than open an app that has left the screen.

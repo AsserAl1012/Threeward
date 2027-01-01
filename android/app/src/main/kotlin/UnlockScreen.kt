@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -121,19 +122,31 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
         return
     }
 
+    // A screen reader says this whenever it changes: what went wrong, or else which page this is.
+    val spoken = vault.message.ifEmpty {
+        when {
+            busy -> "One moment"
+            vault.choosingWaysIn -> "What else may open your vault here?" +
+                (if (vault.hasFingerprint) " Fingerprint or face is on." else "") + (if (vault.hasPin) " A PIN is on." else "")
+            vault.hasVault -> "Locked"
+            else -> "No vault on this phone"
+        }
+    }
+
     Scaffold { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(scroll).padding(24.dp),
+            Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().imePadding().verticalScroll(scroll).padding(24.dp).semantics {
+                paneTitle = spoken
+                isSensitiveData = true // a message can quote one of the 12 words
+            },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(120.dp))
             Text("Threeward", style = MaterialTheme.typography.headlineLarge)
 
-            // Up here, where it is in view on a small phone too. A screen reader speaks a pane title when it appears.
-            val message = vault.message
-            if (message.isNotEmpty())
-                Text(message, Modifier.semantics { paneTitle = message }, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+            // Up here, where it is in view on a small phone too.
+            if (vault.message.isNotEmpty()) Text(vault.message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
 
             // A new page after every lock: a text box remembers what was typed in it, and a keyboard's Ctrl+Z brings that back.
             key(vault.generation) { when {

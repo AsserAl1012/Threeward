@@ -19,7 +19,7 @@ cp "$tests/fixture-vault.pv" "$files/vault.pv"
 cp "$tests/fixture-vault-2.pv" "$files/another-vault.pv"
 head -c -50 "$tests/fixture-vault.pv" > "$files/cut-off.pv"
 LC_ALL=C sed 's/"revision":2/"revision":1/' "$tests/fixture-vault.pv" > "$files/older.pv"
-adb -e push "$files/." //sdcard/Download/
+adb -e push "$files"/* //sdcard/Download/
 rm -r "$files"
 
 mkdir -p "$pictures"
