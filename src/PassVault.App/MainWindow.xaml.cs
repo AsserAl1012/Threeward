@@ -11,6 +11,7 @@ using PassVault.Core.Import;
 using PassVault.Core.Licensing;
 using PassVault.Core.Machine;
 using PassVault.Core.Model;
+using PassVault.Core.Sync;
 using PassVault.Core.Usb;
 using PassVault.Core.Vault;
 
@@ -844,6 +845,15 @@ public partial class MainWindow : Window
         window.PreviewMouseMove += OnUserActive;
         window.PreviewKeyDown += OnUserActive;
         return window.ShowDialog();
+    }
+
+    // ---- a phone ----
+
+    private void OnSync(object sender, RoutedEventArgs e)
+    {
+        // What is being edited is not on the stick yet, so the phone would not get it.
+        if (Settled(() => OnSync(sender, e)))
+            ShowOver(new SyncWindow(_masterKey, () => PhoneSync.FromStick(_stickRoot, _masterKey, _revision)) { Owner = this });
     }
 
     // ---- backing up ----
