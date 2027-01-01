@@ -55,9 +55,8 @@ public enum VaultFile {
 
     public static func readEntries(_ file: Data, masterKey: Data) throws -> [Entry] {
         let parts = try unpack(file)
-        let json = try Aead.open(key: masterKey, blob: parts.body, aad: parts.headerBytes)
-
         do {
+            let json = try Aead.open(key: masterKey, blob: parts.body, aad: parts.headerBytes)
             return try JSONDecoder().decode([Entry].self, from: json)
         } catch {
             throw VaultError.corrupt("the credentials inside could not be read")

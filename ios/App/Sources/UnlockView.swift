@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 @MainActor
 struct UnlockView: View {
     @EnvironmentObject private var vault: PhoneVault
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var phrase = ""
     @State private var showingPhrase = false
@@ -59,13 +60,16 @@ struct UnlockView: View {
             .padding()
         }
         .scrollDismissesKeyboard(.interactively)
+        // What was typed does not wait on the screen for whoever opens the app next.
+        .onChange(of: scenePhase) { phase in
+            if phase == .background { (phrase, pin, newPin, newPinAgain) = ("", "", "", "") }
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [UTType.data]) { bringIn($0) }
         .alert("Forget this phone?", isPresented: $confirmingForget) {
             Button("Forget", role: .destructive) {
-                vault.forgetEverything()
-                message = ""
                 phrase = ""
                 showingPhrase = false
+                run { try vault.forgetEverything() }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -92,9 +96,8 @@ struct UnlockView: View {
         // and is flaky to drive, so the test starts the app with  -importVault <path>  and this
         // takes that file instead of opening the picker. It then goes through bringIn, the same
         // as a picked file. Release builds do not contain this.
-        let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "-importVault"), i + 1 < args.count {
-            bringIn(.success(URL(fileURLWithPath: args[i + 1])))
+        if let path = UserDefaults.standard.string(forKey: "importVault") {
+            bringIn(.success(URL(fileURLWithPath: path)))
             return
         }
         #endif

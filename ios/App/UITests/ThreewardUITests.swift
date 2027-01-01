@@ -37,10 +37,13 @@ final class ThreewardUITests: XCTestCase {
         tap(app.buttons["Choose your vault file"])
         step("02-unlock-screen", shows: app.buttons["Open my vault"])
 
-        // 3. Type the 12 words.
+        // 3. Type the 12 words. What was typed before leaving the app is gone when it comes back.
         let words = app.textViews.firstMatch
-        tap(words)
-        words.typeText(phrase)
+        type("robot", into: words)
+        leaveAndComeBack(app)
+        XCTAssertTrue(words.waitForExistence(timeout: 10))
+        XCTAssertEqual(words.value as? String, "")
+        type(phrase, into: words)
         step("03-twelve-words-typed", shows: words)
         XCTAssertEqual(words.value as? String, phrase)
 
@@ -65,9 +68,7 @@ final class ThreewardUITests: XCTestCase {
         XCTAssertFalse(text(in: app, "deleted.example").exists, "a deleted entry must not be listed")
 
         // 8. Search.
-        let search = app.searchFields.firstMatch
-        tap(search)
-        search.typeText("bank")
+        type("bank", into: app.searchFields.firstMatch)
         waitUntilGone(text(in: app, "github.com"))
         step("08-search", shows: text(in: app, "bank.example"))
 
@@ -99,13 +100,49 @@ final class ThreewardUITests: XCTestCase {
         unlockWithPin("482913", in: app)
         step("13-opened-with-pin", shows: text(in: app, "github.com"), timeout: 60)
 
-        // 14. Forget this phone asks first. After that there is nothing on it.
-        tap(app.buttons["Lock"])
+        // 14. Leaving the app locks it.
+        leaveAndComeBack(app)
+        step("14-locked-after-leaving", shows: app.buttons["Unlock with PIN"])
+
+        // 15. Start it again, now locking after 45 seconds instead of five minutes. (Not sooner: the slow Mac can
+        // take that long between two touches.) The vault and its PIN are still there. While somebody touches the
+        // app, it stays open.
+        app.launchArguments += ["-lockAfter", "45"]
+        app.launch()
+        unlockWithPin("482913", in: app)
+        XCTAssertTrue(text(in: app, "github.com").waitForExistence(timeout: 60))
+        let longEnough = Date().addingTimeInterval(60)
+        while Date() < longEnough { app.swipeUp() }
+        step("15-open-while-touched", shows: text(in: app, "github.com"))
+
+        // 16. Left alone, it locks itself.
+        step("16-locked-by-itself", shows: app.buttons["Unlock with PIN"], timeout: 120)
+
+        // 17. An older copy of the vault is not let in. There is only one copy here, so the phone's record of what
+        // it has seen is made newer instead.
+        let record = try recordOfWhatWasSeen()
+        let written = try String(contentsOf: record, encoding: .utf8)
+        let newer = written.replacingOccurrences(of: "\"revision\":", with: "\"revision\":9")
+        XCTAssertNotEqual(written, newer)
+        try Data(newer.utf8).write(to: record)
+        tap(app.buttons["Bring over a newer vault file"])
+        step("17-older-copy-refused", shows: text(in: app, "older than the one this phone last saw"))
+
+        // 18. With that record damaged there is no telling what is old, so nothing is let in.
+        try Data("damaged".utf8).write(to: record)
+        tap(app.buttons["Bring over a newer vault file"])
+        step("18-damaged-record", shows: text(in: app, "record of your vault is damaged"))
+
+        // 19. Forget this phone asks first.
         tap(app.buttons["Forget this phone"])
-        step("14-forget-asks-first", shows: app.alerts.buttons["Forget"])
+        step("19-forget-asks-first", shows: app.alerts.buttons["Forget"])
         tap(app.alerts.buttons["Cancel"])
         forgetThisPhone(app)
-        step("15-forgotten", shows: app.buttons["Choose your vault file"])
+
+        // 20. After that there is nothing on it, and the vault can be brought over again.
+        step("20-forgotten", shows: app.buttons["Choose your vault file"])
+        tap(app.buttons["Choose your vault file"])
+        XCTAssertTrue(app.buttons["Open my vault"].waitForExistence(timeout: 10))
     }
 
     // ---- plumbing ----
@@ -123,16 +160,44 @@ final class ThreewardUITests: XCTestCase {
         tap(app.buttons["Unlock with PIN"])
     }
 
+    /// To the home screen, and back once the app has really left the screen.
+    @MainActor
+    private func leaveAndComeBack(_ app: XCUIApplication) {
+        XCUIDevice.shared.press(.home)
+        let left = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "state != %lu", XCUIApplication.State.runningForeground.rawValue), object: app)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 30), .completed, "the app never left the screen")
+        app.activate()
+    }
+
     @MainActor
     private func forgetThisPhone(_ app: XCUIApplication) {
         tap(app.buttons["Forget this phone"])
         tap(app.alerts.buttons["Forget"])
     }
 
+    /// The Simulator on a slow Mac can lose letters typed while the keyboard is still sliding up: "bank" once came
+    /// out as "b". So this looks at how many have arrived, and types the rest.
     @MainActor
     private func type(_ text: String, into field: XCUIElement) {
         tap(field)
-        field.typeText(text)
+        var arrived = 0
+        for _ in 1...3 where arrived < text.count {
+            field.typeText(String(text.dropFirst(arrived)))
+            let value = field.value as? String ?? ""
+            arrived = value == field.placeholderValue ? 0 : value.count
+        }
+        XCTAssertEqual(arrived, text.count, "not everything typed arrived in \(field)")
+    }
+
+    /// The file in which the app keeps the newest copy it has opened. The Simulator does not keep the files of
+    /// apps apart as a phone does, so the test can reach it.
+    private func recordOfWhatWasSeen() throws -> URL {
+        let apps = URL(fileURLWithPath: NSHomeDirectory()).deletingLastPathComponent()
+        let found = try FileManager.default.contentsOfDirectory(at: apps, includingPropertiesForKeys: nil)
+            .map { $0.appendingPathComponent("Library/Application Support/Threeward/seen.json") }
+            .first { FileManager.default.fileExists(atPath: $0.path) }
+        return try XCTUnwrap(found, "the app has written down no record of the vault it opened")
     }
 
     /// Anything on screen whose text contains this. SwiftUI sometimes folds a row's texts into
