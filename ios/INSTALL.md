@@ -43,8 +43,8 @@ only a real iPhone can show. Start with the made-up test vault, not your own: co
    [Apple's list](https://support.apple.com/guide/iphone/external-storage-devices-iph95baac91f/ios).
 2. **The PIN.** It needs the phone's security chip, which has never answered this app before. Type the
    12 words, choose a PIN and press **Use this PIN**: "A PIN is on".
-3. **Face ID.** Press **Use Face ID** on the same screen. iOS asks whether Threeward may use it, then
-   looks at you: "Face ID is on". Press **Done**.
+3. **Face ID.** Press **Use Face ID** on the same screen. If iOS asks whether Threeward may use it,
+   press **Allow** (iOS 27 may not ask). Then it looks at you: "Face ID is on". Press **Done**.
 4. **Both of them.** Press **Lock** and open the vault with the PIN, then again with Face ID. Face ID
    should look at you once, not twice.
 5. **Leaving.** With the vault open, look at the app switcher: the app's card must be empty. Go to the

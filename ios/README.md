@@ -49,7 +49,8 @@ Simulator and taps through it the way a person would, with the shared test vault
 26. damages the phone's own record of what it has seen: then no vault is let in
 27. presses "Forget this phone", which asks first
 28. says yes, is back at the first screen, and brings the vault over again
-29. goes to the home screen and looks for the app's icon
+29. looks at **About Threeward**: the version, and whose work is inside
+30. goes to the home screen and looks for the app's icon
 
 A second, shorter one runs at the same time in the tightest fit there is: an **iPhone SE**, with its
 small screen, home button and Touch ID, and the **largest text** iOS has. It brings the vault over,
@@ -162,7 +163,9 @@ App/                     the SwiftUI app
     PhoneVault.swift     importing a vault, the three ways in, the lock
     UnlockView.swift     first run, the ways in, "Forget this phone"
     VaultView.swift      search, list, one credential
+    AboutView.swift      the version, and whose work is inside
     Look.swift           the buttons and boxes, brass on near-black
+  NOTICES.txt            what AboutView shows: the names and licences of what is inside, and the app's own
   Assets.xcassets/       the colours, the logo, and the app icon: the same shapes as tools/IconMaker
                          draws, but square, because iOS rounds the corners itself
   UITests/
@@ -208,6 +211,9 @@ swift-sodium for its `Clibsodium` product (just libsodium), not its `Sodium` pro
 wrapper nothing here uses). Asking for `Sodium` would only bring `Clibsodium` in by luck, and
 Xcode would compile the unused wrapper too.
 
+`Package.swift` names one commit of it, so every build has the same one inside, and nobody can put
+another in its place. To take a newer one, change it there.
+
 ## Watch the memory units
 
 libsodium takes memory in **bytes** (67108864). The header stores **KiB** (65536), because
@@ -228,6 +234,4 @@ Building and the Simulator are free on GitHub. A real iPhone is where money star
 ## Before the first real version
 
 - [ ] Try it on a real iPhone, with the list in [INSTALL.md](INSTALL.md)
-- [ ] The names and licences of what is inside it (libsodium and the word list), in `NOTICES.txt` and in
-  the app
 - [ ] A paid Apple developer account, then TestFlight and the App Store
