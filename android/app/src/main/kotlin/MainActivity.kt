@@ -65,7 +65,7 @@ private val Void = Color(0xFF0E0F12)
 
 @Composable
 private fun Root(vault: PhoneVault, activity: FragmentActivity) {
-    if (vault.isOpen) {
+    if (vault.isOpen || vault.question != null) { // a question shows names of credentials
         // Five minutes without a touch: lock. Sleeps until the time could be up, then looks again.
         LaunchedEffect(Unit) {
             while (!vault.timer.isUp()) delay(vault.timer.msLeft())

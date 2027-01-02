@@ -243,6 +243,8 @@ class PhoneVault(private val app: Context) {
 
     private suspend fun finishOpening(file: ByteArray, key: ByteArray, g: Int): Unit = coroutineScope {
         waiting = coroutineContext.job
+        coroutineContext.job.invokeOnCompletion { if (masterKey !== key) key.fill(0) } // it did not open, or was locked meanwhile
+        timer.touch()
         val loaded = runInterruptible(Dispatchers.Default) {
             val loaded = try {
                 VaultFile.readEntries(file, key)
@@ -272,14 +274,10 @@ class PhoneVault(private val app: Context) {
             loaded
         }
         // Locked while that was working: throw the result away rather than open an app that has left the screen.
-        if (g != generation) {
-            key.fill(0)
-            return@coroutineScope
-        }
+        if (g != generation) return@coroutineScope
         masterKey = key
         entries = loaded
         isOpen = true
-        timer.touch()
     }
 
     private fun records() = Records.read(recordsFile)
