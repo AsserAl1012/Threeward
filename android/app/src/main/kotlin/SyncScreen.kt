@@ -61,6 +61,7 @@ fun SyncScreen(vault: PhoneVault, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val adapter = LocalContext.current.getSystemService(BluetoothManager::class.java)?.adapter
     val scope = rememberCoroutineScope()
+    var tries by remember { mutableIntStateOf(0) }
     var percent by remember { mutableIntStateOf(-1) } // -1 until a computer has proved that it has this vault open
     var question by remember { mutableStateOf<Question?>(null) }
     var done by remember { mutableStateOf(false) }
@@ -89,12 +90,14 @@ fun SyncScreen(vault: PhoneVault, onBack: () -> Unit) {
         else sync()
     }
 
-    fun start() {
+    // Once for each number, so two quick taps on "Try again" do not start two.
+    LaunchedEffect(tries) { askFirst.launch(if (Build.VERSION.SDK_INT >= 31) arrayOf(BLUETOOTH_ADVERTISE, BLUETOOTH_CONNECT) else emptyArray()) }
+
+    fun tryAgain() {
         problem = ""
         percent = -1
-        askFirst.launch(if (Build.VERSION.SDK_INT >= 31) arrayOf(BLUETOOTH_ADVERTISE, BLUETOOTH_CONNECT) else emptyArray())
+        tries++
     }
-    LaunchedEffect(Unit) { start() }
 
     val goingOn = !done && problem.isEmpty()
     val says = problem.ifEmpty {
@@ -125,7 +128,7 @@ fun SyncScreen(vault: PhoneVault, onBack: () -> Unit) {
             Text(says, color = colour, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             when {
                 done -> Button(onBack) { Text("Done") }
-                problem.isNotEmpty() -> Button(::start) { Text("Try again") }
+                problem.isNotEmpty() -> Button(::tryAgain) { Text("Try again") }
                 percent > 0 -> LinearProgressIndicator({ percent / 100f }, Modifier.fillMaxWidth())
                 else -> CircularProgressIndicator()
             }

@@ -116,7 +116,7 @@ class PhoneVault(private val app: Context) {
     suspend fun syncFromComputer(coming: (percent: Int) -> Unit, replace: (lost: List<Entry>) -> Boolean): Unit = coroutineScope {
         sync = coroutineContext.job
         val here = entries
-        val phone = Settings.Global.getString(app.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
+        val phone = Settings.Global.getString(app.contentResolver, Settings.Global.DEVICE_NAME).orEmpty().ifBlank { Build.MODEL }
         lateinit var taken: Taken
         withMasterKey { key ->
             runInterruptible(Dispatchers.IO) {
