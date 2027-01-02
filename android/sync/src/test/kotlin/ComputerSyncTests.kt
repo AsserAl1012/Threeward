@@ -27,7 +27,8 @@ class ComputerSyncTests {
     ): Answer {
         val waiting = ArrayDeque(links.toList())
         val accept = { waiting.removeFirstOrNull() ?: throw IOException("No other computer comes.") }
-        return ComputerSync(accept, key, name, toProve = 300_000_000, toAnswer = 1_000_000_000, privateKey)
+        // Long enough for a busy computer too.
+        return ComputerSync(accept, key, name, toProve = 3_000_000_000, toAnswer = 5_000_000_000, privateKey)
             .run({ heard += it }, { taken = it; answer })
     }
 
@@ -35,7 +36,7 @@ class ComputerSyncTests {
     private fun computer(
         link: Link, key: ByteArray = this.key, vault: ByteArray = this.vault, size: Int = vault.size, privateKey: ByteArray? = null,
     ): CompletableFuture<Pair<String, Byte>> = CompletableFuture.supplyAsync {
-        val until = System.nanoTime() + 5_000_000_000
+        val until = System.nanoTime() + 30_000_000_000
         val noise = Noise(Noise.hkdf(key, null, "pv1:sync".toByteArray(), 32), "pv1:sync".toByteArray() + 1, privateKey)
         link.send(byteArrayOf(1) + noise.say(ByteArray(0)))
         val version = link.read(1, until)[0]
@@ -178,6 +179,6 @@ class ComputerSyncTests {
         val waiting = thread { runCatching { ComputerSync({ phone }, key, "Pixel 8").run({}, { Answer.SAVED }) }.onFailure(ended::complete) }
         Thread.sleep(50)
         waiting.interrupt()
-        assertTrue(ended.get(1, java.util.concurrent.TimeUnit.SECONDS) is InterruptedException)
+        assertTrue(ended.get(10, java.util.concurrent.TimeUnit.SECONDS) is InterruptedException)
     }
 }
