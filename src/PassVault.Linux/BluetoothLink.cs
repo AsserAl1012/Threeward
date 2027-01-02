@@ -90,12 +90,21 @@ public sealed class BluetoothLink : Link
         {
             // Of every device, and sorted out below: "only from this path on" comes out of the library with a word D-Bus does not know.
             _news = await Bus.AddMatchAsync(
-                new MatchRule { Type = MessageType.Signal, Sender = "org.bluez", Member = "PropertiesChanged" },
+                new MatchRule { Type = MessageType.Signal, Sender = "org.bluez" },
                 static (message, _) =>
                 {
                     var reader = message.GetBodyReader();
-                    reader.ReadString();
-                    return (Path: message.PathAsString, Changed: reader.ReadDictionaryOfStringToVariantValue());
+                    switch (message.MemberAsString)
+                    {
+                        case "PropertiesChanged":
+                            reader.ReadString();
+                            return (Path: message.PathAsString, Changed: reader.ReadDictionaryOfStringToVariantValue());
+                        case "InterfacesRemoved":   // off the list of devices. Nothing else comes when Bluetooth is switched off.
+                            var path = reader.ReadObjectPathAsString();
+                            return reader.ReadArrayOfString().Contains(Device) ? (path, new() { ["Connected"] = false }) : default;
+                        default:
+                            return default;
+                    }
                 },
                 news =>
                 {
