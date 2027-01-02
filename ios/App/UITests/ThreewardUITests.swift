@@ -259,6 +259,13 @@ final class ThreewardUITests: XCTestCase {
         tap(app.buttons["Lock"])
         press(app.buttons["Unlock with Touch ID"], showing: "fingerTouch.match", until: text(in: app, "bank.example"))
         step("15-opened-with-touch-id", shows: text(in: app, "bank.example"))
+
+        // 16. The Sync page. The Simulator has no Bluetooth, and the page says so.
+        tap(app.buttons["Sync"])
+        step("16-sync-without-bluetooth", shows: app.buttons["Try again"])
+        XCTAssertTrue(text(in: app, "Bluetooth cannot do this").exists)
+        tap(app.navigationBars.buttons.element(boundBy: 0))
+        XCTAssertTrue(text(in: app, "bank.example").waitForExistence(timeout: 10))
     }
 
     // ---- plumbing ----
