@@ -232,6 +232,38 @@ public class PhoneSyncTests
     }
 
     [Fact]
+    public async Task An_open_vault_sends_what_is_on_its_stick_and_nothing_once_it_is_locked()
+    {
+        var stick = Directory.CreateTempSubdirectory("pv-sync-").FullName;
+        try
+        {
+            var (file, key, _) = VaultFile.Create();
+            Directory.CreateDirectory(Path.GetDirectoryName(VaultStorage.VaultPathOn(stick))!);
+            VaultStorage.WriteVault(stick, file);
+            var open = new OpenVault(stick, stick, [.. key]);
+            open.Add(new Entry { Name = "bank.com" });
+
+            var (computer, phone) = Wire.Pair();
+            var got = Phone(phone, key);
+            Assert.Contains("has the newest vault", await open.Sync(OneByOne([computer]), _said.Add, _ => Task.FromResult(true), default));
+            Assert.Equal("bank.com", Assert.Single(VaultFile.ReadEntries(await got, key)).Name);
+
+            (computer, phone) = Wire.Pair();
+            _ = Phone(phone, key);
+            await Assert.ThrowsAsync<IOException>(() => open.Sync(OneByOne([computer]), _said.Add, _ =>
+            {
+                open.Close();
+                return Task.FromResult(true);
+            }, default));
+            Assert.Equal(49 + 16, computer.Sent.Count);
+        }
+        finally
+        {
+            Directory.Delete(stick, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task Cancel_ends_it_at_once()
     {
         using var stop = new CancellationTokenSource(50);
