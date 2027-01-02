@@ -1,6 +1,7 @@
 package io.github.asseral1012.threeward.playtest
 
 import android.graphics.Rect
+import android.os.Build
 import android.view.KeyEvent
 import android.widget.EditText
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,6 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
+import java.util.regex.Pattern
 
 /**
  * Walks through the whole app and checks that every screen shows what it should. It takes a picture
@@ -78,6 +80,12 @@ class PlayTest {
         // ---- the open vault ----
         step("list", "github.com", "fixture-user", "bank.example", "fixture@example.com")
         gone("deleted.example")
+        tap("Sync")
+        if (Build.VERSION.SDK_INT >= 31) tap("Allow") // may it use Bluetooth?
+        find(By.text(Pattern.compile("Press Sync phone in Threeward.*|.*cannot do this\\."))) // the older test phones have no Bluetooth
+        picture("sync")
+        phone.pressBack()
+        find("Search your credentials")
         box(0).text = "bank"
         gone("github.com")
         step("search", "bank.example")

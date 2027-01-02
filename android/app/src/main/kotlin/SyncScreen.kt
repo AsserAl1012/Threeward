@@ -112,7 +112,10 @@ fun SyncScreen(vault: PhoneVault, onBack: () -> Unit) {
         Column(
             // Awake, because a phone that switches its screen off locks the vault, and that ends the sync.
             (if (goingOn) Modifier.keepScreenOn() else Modifier).padding(padding).fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(24.dp).semantics { paneTitle = says }, // a screen reader says it whenever it changes
+                .padding(24.dp).semantics {
+                    paneTitle = says // a screen reader says it whenever it changes
+                    isSensitiveData = true
+                },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
