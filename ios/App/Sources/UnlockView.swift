@@ -271,6 +271,8 @@ struct UnlockView: View {
         Task {
             do {
                 try await work()
+            } catch is CancellationError {
+                // It was locked while it asked something. That is no mistake.
             } catch {
                 vault.news = News(text: error.localizedDescription, isGood: false)
             }
