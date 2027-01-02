@@ -473,7 +473,7 @@ version tag, on GitHub's own Windows, Linux and Mac machines:
   30 days). See [ios/README.md](ios/README.md).
 - **The Android app:** `android` runs its tests, builds it and checks that it has no right to use the
   internet (the `threeward-android-test` download, kept 30 days). `android-phones` then plays through
-  it on five emulators, from Android 8 to the newest (the `android-playtest-...` downloads, kept 30
+  it on five emulators, from Android 8 to 16 (the `android-playtest-...` downloads, kept 30
   days). See [android/README.md](android/README.md).
 - **The website:** builds it the way GitHub Pages does, so a page that would not build shows up
   here first.

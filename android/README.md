@@ -115,8 +115,8 @@ Start an emulator, then:
 
 It wipes Threeward on that emulator first. It stops when it finds a real phone and no emulator.
 
-GitHub runs it for every change on five test phones, from Android 8 to the newest, one of them very
-small and one with the biggest text. The pictures are in the downloads **android-playtest-…** of each
+GitHub runs it for every change on five test phones, from Android 8 to 16: one is very small, one has
+the biggest text, and one is a tablet. The pictures are in the downloads **android-playtest-…** of each
 **Build** run.
 
 ## Before the first real version

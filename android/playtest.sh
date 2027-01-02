@@ -15,14 +15,14 @@ adb shell pm clear io.github.asseral1012.threeward
 adb shell settings put global hide_error_dialogs 1           # a phone that has just started is slow, and says so in a box over the app
 adb shell settings put secure show_ime_with_hard_keyboard 1   # the keyboard on the screen, although the computer has one too
 
-# The files that PlayTest.kt brings over. Two slashes, or Git Bash on Windows changes the phone's paths.
+# The files that PlayTest.kt hands to the phone one by one. Two slashes, or Git Bash on Windows changes the path.
 files=$(mktemp -d)
 cp "$tests/vectors.json" "$files"
 cp "$tests/fixture-vault.pv" "$files/vault.pv"
 cp "$tests/fixture-vault-2.pv" "$files/another-vault.pv"
 head -c -50 "$tests/fixture-vault.pv" > "$files/cut-off.pv"
 LC_ALL=C sed 's/"revision":2/"revision":1/' "$tests/fixture-vault.pv" > "$files/older.pv"
-adb push "$files"/* //sdcard/Download/
+adb push "$files"/* //data/local/tmp/
 rm -r "$files"
 
 mkdir -p "$pictures"
