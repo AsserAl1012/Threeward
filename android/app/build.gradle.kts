@@ -45,6 +45,7 @@ kotlin { jvmToolchain(21) }
 
 dependencies {
     implementation(project(":format"))
+    implementation(project(":sync"))
 
     implementation(platform("androidx.compose:compose-bom:2026.06.01"))
     implementation("androidx.compose.material3:material3")
