@@ -35,7 +35,7 @@ class MainActivity : FragmentActivity() {
         }
         // Chat bubbles and other windows that apps lay over the screen go away here: one could be a copy of the PIN box.
         if (Build.VERSION.SDK_INT >= 31) window.setHideOverlayWindows(true)
-        // Only real accessibility tools, like a screen reader, can read this screen. Apps that steal passwords ask for that right too.
+        // Only apps that say they are an accessibility tool, like a screen reader, can read this screen. Google's checks catch most that lie.
         if (Build.VERSION.SDK_INT >= 34) window.decorView.setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES)
         // The phone's password saver never sees the 12 words, so it cannot offer to keep them in its cloud.
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS

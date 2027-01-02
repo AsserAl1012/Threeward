@@ -17,7 +17,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="Threeward"
         android:largeHeap="true"
-        android:theme="@style/Theme.AppCompat.NoActionBar">
+        android:theme="@style/Threeward">
 
         <!-- configChanges: turning the phone must not start the screen again, or the typed words are lost.
              taskAffinity: empty, so that on Android 10 and older no other app can put a screen of its own in front of this one. -->

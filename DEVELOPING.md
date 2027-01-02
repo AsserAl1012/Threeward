@@ -471,6 +471,10 @@ version tag, on GitHub's own Windows, Linux and Mac machines:
   (the `iphone-screenshot` download, kept 7 days). Then a UI test plays through the app with
   the fixture vault, checking each screen, and saves a picture of each step (the
   `iphone-playtest` download, kept 30 days). See [ios/README.md](ios/README.md).
+- **The Android app:** `android` runs its tests, builds it and checks that it has no right to use the
+  internet (the `threeward-android-test` download, kept 30 days). `android-phones` then plays through
+  it on five emulators, from Android 8 to the newest (the `android-playtest-...` downloads, kept 30
+  days). See [android/README.md](android/README.md).
 - **The website:** builds it the way GitHub Pages does, so a page that would not build shows up
   here first.
 - **A version tag** (`v1.3.0`) also drafts the GitHub release: the installer, the tarball and

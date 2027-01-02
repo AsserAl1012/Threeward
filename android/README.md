@@ -44,8 +44,9 @@ cut off on the way. It also refuses a different vault, so that a wrong tap canno
   not used yet, like half of your 12 words, goes when the app leaves the screen.
 - **A copied password is wiped from the clipboard** within a minute, also when you have left the app.
 - **No screenshots**, and a blank card in the list of recent apps.
-- **Other apps stay out of the screen.** From Android 12 on they cannot lay a window over it, and from
-  Android 14 on only real accessibility tools, like a screen reader, can read it.
+- **Other apps stay out of the screen.** From Android 12 on they cannot lay a window over it. From
+  Android 14 on only apps that say they are an accessibility tool, like a screen reader, can read it.
+  Android asks you before an app gets that right. Say no to one you do not know.
 - The keyboard is asked not to learn your words, and the phone's own password saver does not see them.
   The keyboard itself does see what you type. Use the one that came with the phone.
 
@@ -78,6 +79,7 @@ app/           the app
   Rules.kt             the app's own rules, tested on any PC (RulesTests.kt)
   UnlockScreen.kt      first run, the ways in, "Forget this phone"
   VaultScreen.kt       search, the list, one credential, the clipboard
+  AboutScreen.kt       the version, and whose work is inside (assets/NOTICES.txt, with the licences)
 playtest/      a second app that taps through the first one and checks every screen (PlayTest.kt)
 playtest.sh    runs it on a test phone and fetches the pictures
 ```
@@ -111,7 +113,7 @@ Start an emulator, then:
 ./playtest.sh app/build/outputs/apk/debug/app-debug.apk pictures
 ```
 
-It wipes Threeward on that emulator first. It never touches a phone on a cable.
+It wipes Threeward on that emulator first. It stops when it finds a real phone and no emulator.
 
 GitHub runs it for every change on five test phones, from Android 8 to the newest, one of them very
 small and one with the biggest text. The pictures are in the downloads **android-playtest-…** of each
@@ -123,5 +125,4 @@ small and one with the biggest text. The pictures are in the downloads **android
       middle of wrong PINs are not the same in an emulator
 - [ ] On a Samsung phone: does its own clipboard history keep a copied password?
 - [ ] A signing key that is kept for good: every update needs the same one
-- [ ] The names and licences of the libraries in it, in `NOTICES.txt`
 - [ ] F-Droid and a download on GitHub
