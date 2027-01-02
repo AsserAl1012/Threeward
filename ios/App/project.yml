@@ -48,6 +48,8 @@ targets:
           - UIInterfaceOrientationPortrait
         # Shown in the Face ID prompt. iOS refuses to use Face ID at all without it.
         NSFaceIDUsageDescription: Threeward uses Face ID to unlock your credentials.
+        # The same for Bluetooth: without this, iOS ends the app the moment it is used.
+        NSBluetoothAlwaysUsageDescription: Threeward gets the newest vault from your computer over Bluetooth, while the Sync page is open.
         # Keeps the vault file out of iTunes/Finder sharing and the Files app. Picking a file
         # to import needs no key here: the file picker hands the app that one file.
         UIFileSharingEnabled: false

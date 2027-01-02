@@ -49,7 +49,8 @@ struct VaultView: View {
             .navigationTitle("Threeward")
             .toolbar {
                 // .topBarTrailing is iOS 17 only.
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    NavigationLink("Sync") { SyncView() }
                     Button("Lock") { vault.lock() }
                 }
             }
@@ -119,7 +120,7 @@ struct EntryView: View {
                 }
 
                 Section {
-                    Text("Read only on the phone. Change credentials on your computer, then bring the vault file over again.")
+                    Text("Read only on the phone. Change credentials on your computer, then press Sync on both.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
