@@ -9,6 +9,7 @@ struct MainButton: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .multilineTextAlignment(.center)
             .fontWeight(.semibold)
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
@@ -24,6 +25,7 @@ struct QuietButton: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .multilineTextAlignment(.center)
             .foregroundStyle(!isEnabled ? Color.secondary : configuration.role == .destructive ? .red : .accentColor)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
@@ -37,7 +39,7 @@ extension View {
         scrollContentBackground(.hidden).background(Color("Void"))
     }
 
-    /// The box around something to type in.
+    /// The box around something to type in, or around a message on top of other text.
     func box() -> some View {
         padding(10)
             .background(Color("Raised"), in: RoundedRectangle(cornerRadius: 12))

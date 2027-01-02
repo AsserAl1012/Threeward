@@ -231,67 +231,70 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-  # The iPhone app itself (ios/App), built for the iPhone Simulator and started there. Its first screen is
-  # saved as the iphone-screenshot download on the run's page. Then the play-test (ios/App/UITests) taps
-  # through it and checks every screen; its screenshots are the iphone-playtest download. No signing: the
-  # Simulator does not need it.
+  # The iPhone app itself (ios/App), built for the iPhone Simulator. Two play-tests (ios/App/UITests) tap through
+  # it there and check every screen, one on a small iPhone with the largest text. Their screenshots are the
+  # iphone-playtest and iphone-se-playtest downloads on the run's page.
   ios-app:
-    runs-on: macos-15-intel
-    timeout-minutes: 30
+    name: ios-app (${{ matrix.phone }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { phone: iPhone 16 Pro, text: large, test: testMainPath, pictures: iphone-playtest }
+          - { phone: iPhone SE (3rd generation), text: accessibility-extra-extra-extra-large, test: testSmallIPhone, pictures: iphone-se-playtest }
+    # An Apple-chip Mac does this in 10 minutes, an Intel one (macos-15-intel) in 25. If none is free for hours,
+    # that one will do.
+    runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build the app for the Simulator
+      - name: Build the app, and start a Simulator meanwhile
         working-directory: ios/App
+        env:
+          PHONE: ${{ matrix.phone }}
         run: |
           set -euo pipefail
-          # XcodeGen's own release, pinned and checked. Homebrew only has ready-made XcodeGen for
-          # Apple-chip Macs, so on this Intel Mac it would compile it from source every time.
+          # XcodeGen's own release, pinned and checked. Homebrew has no ready-made one for Intel Macs.
           curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
           echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
-          xcodebuild -quiet -project Threeward.xcodeproj -scheme Threeward -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
-      - name: Start it in the Simulator and take a screenshot
-        working-directory: ios/App
-        run: |
-          set -euo pipefail
-          # An iOS 18 iPhone, to match Xcode 16's iOS 18 SDK. Without the filter the pick could
-          # change from run to run, as the runner also has iOS 26.
-          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-18")) | .value[] | select(.name | startswith("iPhone"))][0].udid // empty')
-          [ -n "$udid" ] || { echo "No iOS 18 iPhone Simulator on this runner"; exit 1; }
+          # One with iOS 18, to match Xcode 16's iOS 18 SDK. The runner also has iOS 26.
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-18")) | .value[] | select(.name == env.PHONE)][0].udid // empty')
+          [ -n "$udid" ] || { echo "No $PHONE with iOS 18 on this runner"; exit 1; }
           echo "SIM=$udid" >> "$GITHUB_ENV"   # the play-test below uses the same one
-          xcrun simctl bootstatus "$udid" -b
-          xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/Threeward.app
-          xcrun simctl launch "$udid" io.github.asseral1012.threeward
-          sleep 10
-          xcrun simctl io "$udid" screenshot iphone.png
-          if ! pgrep -x Threeward > /dev/null; then
-            echo "Threeward is no longer running: it crashed on start. Its crash report:"
-            head -n 300 ~/Library/Logs/DiagnosticReports/Threeward*.ips || true
-            exit 1
-          fi
-      # Runs even when a step above failed, so a crash still leaves its screenshot.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: iphone-screenshot
-          path: ios/App/iphone.png
-          retention-days: 7
-          if-no-files-found: warn
+          xcrun simctl bootstatus "$udid" -b &   # takes minutes the first time
+          # Xcode signs it by itself, for this Mac only. Unsigned, the Keychain would turn the app away.
+          xcodebuild -quiet -project Threeward.xcodeproj -scheme Threeward -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build build-for-testing
+          wait $!
       # The test is ios/App/UITests/ThreewardUITests.swift. A screen that does not show what it should
       # fails the test, and so this step and the job.
       - name: Play-test it in the Simulator
         working-directory: ios/App
+        env:
+          TEXT: ${{ matrix.text }}
+          TEST: ${{ matrix.test }}
         run: |
           set -euo pipefail
           # A fresh Simulator can show a one-time "slide to type" tip over the keyboard the first
           # time it opens, which gets in the way of typing. Mark it as already seen.
           xcrun simctl spawn "$SIM" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl ui "$SIM" content_size "$TEXT"
+          # What Features > Face ID (or Touch ID) > Enrolled does in the Simulator's own menu.
+          xcrun simctl spawn "$SIM" notifyutil -s com.apple.BiometricKit.enrollmentChanged 1 -p com.apple.BiometricKit.enrollmentChanged
           xcodebuild -quiet -project Threeward.xcodeproj -scheme Threeward -destination "platform=iOS Simulator,id=$SIM" \
-            -derivedDataPath build -resultBundlePath playtest.xcresult CODE_SIGNING_ALLOWED=NO test
+            -derivedDataPath build -resultBundlePath playtest.xcresult "-only-testing:ThreewardUITests/ThreewardUITests/$TEST" \
+            test-without-building
+      - name: If it failed, say at which step, and where the app crashed if it did
+        if: failure()
+        working-directory: ios/App
+        run: |
+          xcrun xcresulttool get test-results tests --path playtest.xcresult |
+            jq -r '.. | objects | select(.nodeType == "Failure Message") | .name'
+          find ~/Library/Logs/DiagnosticReports -name 'Threeward*.ips' -exec head -n 300 {} +
       # These two run even when the play-test failed: its screenshots show where it went wrong.
       - name: Take the play-test screenshots out of the test results
         if: always()
@@ -302,15 +305,16 @@ jobs:
           mkdir -p playtest
           xcrun xcresulttool export attachments --path playtest.xcresult --output-path playtest
           # They come out with made-up file names. manifest.json has the names the test gave them, with
-          # "_0_<id>" added on the end: put those names back, so the files sort in the order taken.
+          # "_0_<id>" added on the end: put those names back, so the files sort in the order taken. Xcode's own
+          # names can hold quotes and colons, which the upload refuses.
           cd playtest
-          jq -r '.[].attachments[]? | [.exportedFileName, (.suggestedHumanReadableName | sub("_[0-9]+_[0-9A-Fa-f-]{36}"; ""))] | @tsv' manifest.json |
+          jq -r '.[].attachments[]? | [.exportedFileName, (.suggestedHumanReadableName | sub("_[0-9]+_[0-9A-Fa-f-]{36}"; "") | gsub("[^\\w .-]"; ""))] | @tsv' manifest.json |
             while IFS=$'\t' read -r file name; do [ -e "$name" ] || mv "$file" "$name"; done
           ls -l
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: iphone-playtest
+          name: ${{ matrix.pictures }}
           path: ios/App/playtest/
           retention-days: 30
           if-no-files-found: warn
@@ -353,8 +357,9 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # The play-test (android/playtest) taps through the whole app on test phones, from Android 8 to the
-  # newest. The pictures of every step are in the download android-playtest-<version>.
+  # The play-test (android/playtest) taps through the whole app on test phones, from Android 8 to 16. The
+  # pictures of every step are in the download android-playtest-<version>. Android 17 is not here yet: its
+  # test phone crashes by itself as soon as something reads its screen ("hasReadColorBufferDma", January 2027).
   android-phones:
     needs: android
     runs-on: ubuntu-24.04
@@ -363,11 +368,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { android: '26', model: Nexus S, text: 1.0 }  # Android 8 on a very small old phone
-          - { android: '30', model: pixel_4, text: 1.0 }
-          - { android: '33', model: pixel_6, text: 2.0 }  # the biggest text
-          - { android: '35', model: pixel_7, text: 1.0 }
-          - { android: '37.0', model: pixel_7, text: 1.0 }
+          - { android: '26', model: Nexus S, text: 1.0 }   # Android 8 on a very small old phone
+          - { android: '29', model: pixel_3a, text: 1.3 }
+          - { android: '33', model: pixel_6, text: 2.0 }   # the biggest text
+          - { android: '34', model: pixel_c, text: 1.0 }   # a tablet
+          - { android: '36', model: pixel_7, text: 1.0 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -392,8 +397,10 @@ jobs:
           echo no | "$sdk/avdmanager" create avd -n phone -k "$IMAGE" -d "$MODEL"
           "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
             -memory 4096 -cores 4 -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.txt" 2>&1 &
+          # First, as soon as it can be done: no "System UI isn't responding" over the app. A slow phone says so while it starts.
           timeout 300 adb wait-for-device shell \
-            'while [ "$(getprop sys.boot_completed)" != 1 ] || [ ! -d /sdcard/Download ]; do sleep 2; done' ||
+            'until settings put global hide_error_dialogs 1 2> /dev/null; do sleep 1; done
+             while [ "$(getprop sys.boot_completed)" != 1 ] || [ ! -d /sdcard/Download ]; do sleep 2; done' ||
             { cat "$RUNNER_TEMP/emulator.txt"; exit 1; }
           adb shell settings put system font_scale "$TEXT"
       - name: Play-test it, with pictures

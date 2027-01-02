@@ -376,11 +376,12 @@ The rules around it, the same on both phones:
   the same digits.
 - **A try counts only when a PIN was judged.** The count is safe on the phone's storage before the chip
   is asked, or a forced restart would bring the old one back. But when the chip reports a fault instead
-  of giving an answer, the try is given back.
+  of giving an answer, the try is given back. (Not in the iPhone app yet.)
 
 ### A phone's copy of the vault
 
-You bring `vault.pv` over to the phone as a file. The rules for that, the same on both phones:
+You bring `vault.pv` over to the phone as a file. The rules for that, the same on both phones (the
+second and the third are not in the iPhone app yet):
 
 - **An older copy is refused**, as on a PC. The phone writes down the newest epoch and revision only
   after the contents have opened. Until then nothing in the header is proven.

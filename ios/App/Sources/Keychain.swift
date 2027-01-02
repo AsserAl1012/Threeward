@@ -22,6 +22,21 @@ enum Keychain {
         return (context.biometryType == .touchID ? "Touch ID" : "Face ID", isReady)
     }
 
+    /// Asks for the face or the finger. Nil when the person pressed Cancel.
+    static func ask() async throws -> LAContext? {
+        let context = LAContext()
+        // No button for the phone's own passcode: that never opens the vault.
+        context.localizedFallbackTitle = ""
+        do {
+            _ = try await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "Open your vault")
+            return context
+        } catch LAError.userCancel, LAError.systemCancel, LAError.appCancel {
+            return nil
+        } catch {
+            throw PhoneError("\(biometry().name) did not work. Use another way in. (\(error.localizedDescription))")
+        }
+    }
+
     /// `.biometryCurrentSet` means the item dies if a new face or fingerprint is enrolled.
     /// Someone adding their own face to your unlocked phone does not get your vault - they
     /// would still need the PIN or the 12 words.
@@ -48,9 +63,10 @@ enum Keychain {
     }
 
     /// Nil when the person pressed Cancel.
-    static func loadMasterKey() throws -> Data? {
-        let context = LAContext()
-        context.localizedReason = "Open Threeward"
+    static func loadMasterKey() async throws -> Data? {
+        // The Keychain takes this answer and does not ask again. It still checks it for itself, so skipping
+        // the question gets nobody the key.
+        guard let context = try await ask() else { return nil }
 
         var query = item
         query[kSecReturnData as String] = true
@@ -62,8 +78,6 @@ enum Keychain {
         switch status {
         case errSecSuccess:
             return found as? Data
-        case errSecUserCanceled:
-            return nil
         case errSecItemNotFound:
             // We only got here because the item existed. Its key was destroyed, which means
             // a face or fingerprint was added or reset. Clear the dead row so we stop

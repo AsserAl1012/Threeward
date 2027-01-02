@@ -35,12 +35,14 @@ class MainActivity : FragmentActivity() {
         }
         // Chat bubbles and other windows that apps lay over the screen go away here: one could be a copy of the PIN box.
         if (Build.VERSION.SDK_INT >= 31) window.setHideOverlayWindows(true)
-        // Only real accessibility tools, like a screen reader, can read this screen. Apps that steal passwords ask for that right too.
+        // Only apps that say they are an accessibility tool, like a screen reader, can read this screen. Google's checks catch most that lie.
         if (Build.VERSION.SDK_INT >= 34) window.decorView.setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES)
         // The phone's password saver never sees the 12 words, so it cannot offer to keep them in its cloud.
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         // Light clock and battery signs, whatever the phone's own theme: the app is always dark.
         SystemBarStyle.dark(android.graphics.Color.TRANSPARENT).let { enableEdgeToEdge(it, it) }
+        // Android 8 gives the focus of a text box that goes away to the next one, and that opens the keyboard. Now it finds the page's frame first.
+        if (Build.VERSION.SDK_INT < 28) findViewById<View>(android.R.id.content).isFocusableInTouchMode = true
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Brass, onPrimary = Void, background = Void, surface = Void)) {
                 Root(vault, this)

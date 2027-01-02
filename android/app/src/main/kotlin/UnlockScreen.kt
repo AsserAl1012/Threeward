@@ -174,7 +174,7 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
                 else -> {
                     Note("Type the 12 words you wrote down when you made the vault, with spaces between them.")
                     OutlinedTextField(
-                        // Sensitive: from Android 14 on, only real accessibility tools are told what is typed here.
+                        // Sensitive: from Android 14 on, only apps that say they are an accessibility tool are told what is typed here.
                         phrase, { phrase = it }, Modifier.fillMaxWidth().semantics { isSensitiveData = true }, label = { Text("Your 12 words") },
                         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
                         minLines = 3,

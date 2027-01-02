@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -16,12 +17,12 @@ import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 
 /**
- * Walks through the whole app and checks that every screen shows what it should. A picture of each
- * step ends up in Download/playtest on the phone (black in the release build, which forbids them).
+ * Walks through the whole app and checks that every screen shows what it should. It takes a picture
+ * of each step (black in the release build, which forbids them).
  *
- * playtest.sh starts it, on a test phone with nothing in Threeward yet, and puts the files it brings
- * over into Downloads. The vault is tests/fixture-vault.pv with its public 12 words from
- * tests/fixture.json: made-up data, nothing real.
+ * playtest.sh starts it, on a test phone with nothing in Threeward yet. It puts the files that are
+ * needed into the folder "playtest" on the phone, and fetches the pictures from there. The vault is
+ * tests/fixture-vault.pv with its public 12 words from tests/fixture.json: made-up data, nothing real.
  */
 class PlayTest {
     private val phone = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
@@ -35,9 +36,6 @@ class PlayTest {
 
     @Test
     fun wholeApp() {
-        shell("rm -rf $PICTURES")
-        shell("mkdir -p $PICTURES")
-
         // ---- bringing the vault over ----
         openApp()
         step("first-screen", "Choose your vault file")
@@ -62,6 +60,10 @@ class PlayTest {
         Thread.sleep(1000)
         gone("robit")
         step("typed-words-are-gone-after-leaving", "Type the 12 words")
+        goDarkAndComeBack() // with the keyboard open
+        until("the keyboard is closed") { "mInputShown=true" !in shell("dumpsys input_method") }
+        until("the page is whole again") { phone.findObjects(By.scrollable(true)).all { it.visibleBounds.bottom > phone.displayHeight * 3 / 4 } }
+        step("whole-page-after-a-dark-screen", "Type the 12 words")
         box(0).text = words
         tap("Open my vault")
         step("ways-in", "What else may open your vault here?")
@@ -84,12 +86,13 @@ class PlayTest {
         gone("fixture-pass-2")
         tap("Show")
         step("password-shown", "fixture-pass-2", "Hide")
+        val wide = isWide() // a tablet stands sideways from the start
         phone.setOrientationLeft()
-        until("the screen turns") { phone.displayWidth > phone.displayHeight }
+        until("the screen turns") { isWide() != wide }
         Thread.sleep(1500) // the turning itself is a short film
-        step("sideways", "fixture-pass-2")
+        step("turned", "fixture-pass-2")
         phone.setOrientationNatural()
-        until("the screen turns back") { phone.displayWidth < phone.displayHeight }
+        until("the screen turns back") { isWide() == wide }
 
         // ---- locking, and wrong PINs ----
         leaveAndComeBack()
@@ -142,16 +145,33 @@ class PlayTest {
 
     private fun leaveAndComeBack() {
         phone.pressHome()
-        until("the app is off the screen") { "mStopped=true" in shell("dumpsys activity $APP") }
+        offTheScreen()
         openApp()
     }
 
-    /** The app's own button, then the phone's file picker: Downloads, and the file. */
+    /** If the test phone has a screen lock, its PIN has to be 1234. */
+    private fun goDarkAndComeBack() {
+        phone.sleep()
+        offTheScreen()
+        phone.wakeUp()
+        shell("wm dismiss-keyguard")
+        if (phone.wait(Until.hasObject(By.pkg(APP)), 3000)) return
+        shell("input text 1234")
+        phone.pressEnter()
+    }
+
+    private fun offTheScreen() = until("the app is off the screen") { "mStopped=true" in shell("dumpsys activity $APP") }
+
+    /**
+     * The app's own button, then the phone's file picker: Downloads, and the file. It is always the only one
+     * there: on Android 11 the last name of a longer list stays behind the phone's three buttons.
+     */
     private fun choose(file: String, button: String) {
+        shell("cp /sdcard/playtest/$file /sdcard/Download/vault.pv")
         tap(button)
         press { find(By.desc("Show roots")) }
         press { find(By.text("Downloads")); phone.findObjects(By.text("Downloads")).last() } // the one in the menu that slides in
-        tap(file)
+        tap("vault.pv")
     }
 
     private fun newPin(first: String, second: String) {
@@ -195,7 +215,7 @@ class PlayTest {
     }
 
     private fun picture(name: String) {
-        shell("screencap -p $PICTURES/%02d-$name.png".format(++steps))
+        shell("screencap -p /sdcard/playtest/pictures/%02d-$name.png".format(++steps))
     }
 
     private fun find(part: String) = find(By.textContains(part))
@@ -212,9 +232,10 @@ class PlayTest {
 
     private fun gone(part: String) = until("this is gone: $part") { !phone.hasObject(By.textContains(part)) }
 
+    /** Looks four times a second. Something that was redrawn between finding it and asking about it: look again. */
     private fun until(what: String, isSo: () -> Boolean) {
         repeat(80) {
-            if (isSo()) return
+            if (try { isSo() } catch (_: StaleObjectException) { false }) return
             Thread.sleep(250)
         }
         throw AssertionError("Waited 20 seconds until $what")
@@ -222,11 +243,12 @@ class PlayTest {
 
     // ---- the phone ----
 
+    private fun isWide() = phone.displayWidth > phone.displayHeight
+
     private fun shell(command: String): String = phone.executeShellCommand(command)
 
     private companion object {
         const val APP = "io.github.asseral1012.threeward"
-        const val PICTURES = "/sdcard/Download/playtest"
         const val PIN = "482913"
         const val WRONG_PIN = "111222"
 

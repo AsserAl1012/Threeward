@@ -5,72 +5,88 @@ import UniformTypeIdentifiers
 @MainActor
 struct UnlockView: View {
     @EnvironmentObject private var vault: PhoneVault
-    @Environment(\.scenePhase) private var scenePhase
 
     @State private var phrase = ""
     @State private var showingPhrase = false
     @State private var pin = ""
     @State private var newPin = ""
     @State private var newPinAgain = ""
-    @State private var message = ""
+    @AccessibilityFocusState private var isReadingNews: Bool
     @State private var busy = false
     @State private var importing = false
     @State private var confirmingForget = false
 
+    /// The box for the 12 words grows with the text size.
+    @ScaledMetric private var wordsHeight = 96.0
+
     var body: some View {
-        ScrollView {
-            VStack(spacing: 22) {
-                Image(decorative: "Logo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(height: 72)
-                    .padding(.top, 32)
-                Text("Threeward").font(.largeTitle.weight(.semibold))
-
-                if busy {
-                    ProgressView("One moment...").padding(.top, 30)
-                } else if vault.choosingWaysIn {
-                    waysIn
-                } else if !vault.hasVault {
-                    importFirst
-                } else if (vault.hasFaceId || vault.hasPin) && !showingPhrase {
-                    everyday
-                } else {
-                    twelveWords
-                }
-
-                if !message.isEmpty {
-                    Text(message)
-                        .font(.callout)
-                        .foregroundStyle(.red)
-                        .multilineTextAlignment(.center)
-                }
-
-                // Always there once a vault is. Without this there is no way to bring over a newer one,
-                // and no way out at all if the stored one ever ends up unreadable.
-                if !busy && vault.hasVault && !vault.choosingWaysIn {
-                    VStack(spacing: 0) {
-                        Button("Bring over a newer vault file") { chooseFile() }
-                        Button("Forget this phone", role: .destructive) { confirmingForget = true }
+        ScrollViewReader { page in
+            ScrollView {
+                VStack(spacing: 22) {
+                    // Side by side: on a small iPhone the keyboard would otherwise cover the button under a box.
+                    HStack(spacing: 14) {
+                        Image(decorative: "Logo")
+                        Text("Threeward")
+                            .font(.largeTitle.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
                     }
-                    .font(.subheadline)
-                    .padding(.top, 20)
+                    .padding(.top, 16)
+                    .id("title")
+
+                    // Up here it is in view on a small iPhone too.
+                    if let news = vault.news {
+                        Text(news.text)
+                            .font(.callout)
+                            .foregroundStyle(news.isGood ? .green : .red)
+                            .multilineTextAlignment(.center)
+                            .accessibilityFocused($isReadingNews)
+                    }
+
+                    Group {
+                        if busy {
+                            ProgressView("One moment...").padding(.top, 30)
+                        } else if vault.choosingWaysIn {
+                            waysIn
+                        } else if !vault.hasVault {
+                            importFirst
+                        } else if (vault.hasFaceId || vault.hasPin) && !showingPhrase {
+                            everyday
+                        } else {
+                            twelveWords
+                        }
+                    }
+                    // New boxes after every lock. An old one remembers what was typed in it, and shaking the
+                    // phone brings that back.
+                    .id(vault.generation)
+
+                    // Always there once a vault is. Without this there is no way to bring over a newer one,
+                    // and no way out at all if the stored one ever ends up unreadable.
+                    if !busy && vault.hasVault && !vault.choosingWaysIn {
+                        VStack(spacing: 0) {
+                            Button("Bring over a newer vault file") { chooseFile() }
+                            Button("Forget this phone", role: .destructive) { confirmingForget = true }
+                        }
+                        .font(.subheadline)
+                        .padding(.top, 20)
+                    }
                 }
+                .frame(maxWidth: .infinity)
+                .padding()
+                .buttonStyle(QuietButton())
             }
-            .frame(maxWidth: .infinity)
-            .padding()
-            .buttonStyle(QuietButton())
+            .onChange(of: vault.news) { news in
+                page.scrollTo("title", anchor: .top)
+                isReadingNews = news != nil   // VoiceOver goes to it, and so reads it out
+            }
         }
         .background(Color("Void"))
         .scrollDismissesKeyboard(.interactively)
-        // What was typed does not wait on the screen for whoever opens the app next.
-        .onChange(of: scenePhase) { phase in
-            if phase == .background { (phrase, pin, newPin, newPinAgain) = ("", "", "", "") }
-        }
+        // What was typed is gone once the app leaves the screen, like everything else lock() clears.
+        .onChange(of: vault.generation) { _ in (phrase, pin, newPin, newPinAgain) = ("", "", "", "") }
         .fileImporter(isPresented: $importing, allowedContentTypes: [UTType.data]) { bringIn($0) }
         .alert("Forget this phone?", isPresented: $confirmingForget) {
             Button("Forget", role: .destructive) {
-                phrase = ""
                 showingPhrase = false
                 run { try vault.forgetEverything() }
             }
@@ -109,11 +125,10 @@ struct UnlockView: View {
 
     /// Where the file picker's answer goes.
     private func bringIn(_ picked: Result<URL, Error>) {
-        do {
+        run {
             try vault.importVault(from: picked.get())
-            message = ""
-        } catch {
-            message = error.localizedDescription
+            let next = vault.hasFaceId || vault.hasPin ? "" : " Open it with your 12 words."
+            vault.news = News(text: "The vault file is in." + next)
         }
     }
 
@@ -162,7 +177,7 @@ struct UnlockView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .scrollContentBackground(.hidden)
-                .frame(height: 96)
+                .frame(height: wordsHeight)
                 .box()
                 .accessibilityLabel("Your 12 words")
 
@@ -195,15 +210,15 @@ struct UnlockView: View {
             if vault.hasFaceId {
                 isOn("\(vault.biometry.name) is on", turnOff: { vault.turnOffFaceId() })
             } else if vault.biometry.isReady {
-                Button("Use \(vault.biometry.name)") { run { try vault.turnOnFaceId() } }
+                Button("Use \(vault.biometry.name)") { run { try await vault.turnOnFaceId() } }
                     .buttonStyle(MainButton())
             }
 
             if vault.hasPin {
                 isOn("A PIN is on", turnOff: { vault.turnOffPin() })
             } else {
-                PinField(label: "A new PIN, 6 to 12 digits", pin: $newPin)
-                PinField(label: "The same PIN again", pin: $newPinAgain)
+                PinField(label: "New PIN, 6 to 12 digits", pin: $newPin)
+                PinField(label: "New PIN again", pin: $newPinAgain)
                 Button("Use this PIN") {
                     let (first, second) = (newPin, newPinAgain)
                     newPin = ""
@@ -244,13 +259,13 @@ struct UnlockView: View {
         // Closes the keyboard, which would cover the answer.
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         busy = true
-        message = ""
+        vault.news = nil
 
         Task {
             do {
                 try await work()
             } catch {
-                message = error.localizedDescription
+                vault.news = News(text: error.localizedDescription, isGood: false)
             }
             busy = false
         }

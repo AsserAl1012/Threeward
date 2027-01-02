@@ -21,8 +21,9 @@ public struct Records {
 
     /// After the vault with this header opened: remember it if it is the newest copy yet.
     public func opened(_ header: VaultHeader) throws {
-        if try isOlder(header) { return }
         var seen = try read()
+        // Not newer: nothing to write. A phone with no space left must still open its vault.
+        if let newest = seen[header.vaultId], (header.epoch, header.revision) <= (newest.epoch, newest.revision) { return }
         seen[header.vaultId] = Newest(epoch: header.epoch, revision: header.revision)
         try JSONEncoder().encode(seen).write(to: file, options: [.atomic, .completeFileProtection])
     }
