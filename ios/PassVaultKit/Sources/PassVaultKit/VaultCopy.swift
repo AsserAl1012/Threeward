@@ -42,22 +42,35 @@ public struct VaultCopy {
     }
 
     /// The credentials in it. Opening is what proves a file genuine and whole, so only then is it written down as
-    /// the newest one, and the copy from before let go.
-    public func entries(masterKey: Data) throws -> [Entry] {
+    /// the newest one, and the copy from before let go. `replace` hears which credentials of that one would be lost,
+    /// and says whether to go on.
+    public func entries(masterKey: Data, replace: (_ lost: [Entry]) throws -> Bool) throws -> [Entry] {
         let vault = try read()
         let entries: [Entry]
         do {
             entries = try VaultFile.readEntries(vault, masterKey: masterKey)
         } catch {
             guard isThere(before) else { throw error }
-            try write(Data(contentsOf: before), to: file)
-            try FileManager.default.removeItem(at: before)
+            try goBack()
             throw PhoneError("The vault file you brought over is damaged, so the copy from before is back. Bring the file over "
                 + "again. If that file had new 12 words, the copy from before still opens with the old ones.")
+        }
+        // After a re-key the copy from before no longer opens, and then there is nothing to compare.
+        if isThere(before), let old = try? VaultFile.readEntries(Data(contentsOf: before), masterKey: masterKey) {
+            let gone = lost(old, in: entries)
+            if try !gone.isEmpty && !replace(gone) {
+                try goBack()
+                return old
+            }
         }
         try records.opened(VaultFile.readHeader(vault))
         if isThere(before) { try FileManager.default.removeItem(at: before) }
         return entries
+    }
+
+    private func goBack() throws {
+        try write(Data(contentsOf: before), to: file)
+        try FileManager.default.removeItem(at: before)
     }
 
     private func isThere(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }

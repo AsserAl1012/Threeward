@@ -19,7 +19,7 @@ func lost(_ here: [Entry], in coming: [Entry]) -> [Entry] {
 extension VaultCopy {
     /// Checks the vault the computer `sent` and puts it in the place of the one here, which has the credentials in
     /// `here`. `replace` hears which of them would be lost, and says whether to go on.
-    public func take(_ sent: Data, masterKey: Data, here: [Entry], replace: (_ lost: [Entry]) -> Bool) -> Taken {
+    public func take(_ sent: Data, masterKey: Data, here: [Entry], replace: (_ lost: [Entry]) throws -> Bool) -> Taken {
         func no(_ answer: SyncAnswer, _ words: String) -> Taken { Taken(answer: answer, entries: nil, words: words) }
         do {
             let header = try VaultFile.readHeader(sent)
@@ -34,7 +34,7 @@ extension VaultCopy {
                     + "put an old copy back on the stick. It would quietly undo password changes, so nothing has changed on this phone.")
             }
             let gone = lost(here, in: coming)
-            if !gone.isEmpty && !replace(gone) { return no(.refused, "Nothing has changed on this phone.") }
+            if try !gone.isEmpty && !replace(gone) { return no(.refused, "Nothing has changed on this phone.") }
 
             // The vault first. The other way round, being stopped in between would make the copy here look like an
             // old one put back.

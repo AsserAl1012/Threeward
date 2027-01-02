@@ -89,8 +89,6 @@ final class PhoneVault: ObservableObject {
 
     // ---- the newest vault, over Bluetooth ----
 
-    /// A sync asks this, and waits for the answer.
-    @Published private(set) var question: Question?
     private var radio: BluetoothPeripheral?
 
     /// Waits for a computer with this vault open and takes the vault it sends: DESIGN.md, "Sync". `coming` hears how
@@ -101,51 +99,58 @@ final class PhoneVault: ObservableObject {
         self.radio = radio
         defer { if self.radio === radio { endSync() } }
 
-        let taken: Taken = try await withCheckedThrowingContinuation { done in
-            // A thread of its own, because this waits for minutes. Swift has only a few.
-            Thread.detachNewThread { [copy] in
-                let result = Result<Taken, Error> {
-                    var taken: Taken!
-                    _ = try SyncFromComputer(accept: radio.accept, masterKey: key, name: name).run(
-                        coming: { percent in
-                            DispatchQueue.main.async {
-                                // Your computer going on with it counts as use: being left alone must not cut off a big vault.
-                                self.touched()
-                                coming(percent)
-                            }
-                        },
-                        take: { sent in
-                            taken = copy.take(sent, masterKey: key, here: here) { self.ask($0, radio) }
-                            return taken.answer
-                        })
-                    return taken
-                }
-                done.resume(with: result)
-            }
+        let taken: Taken = try await inItsOwnThread { [copy] in
+            var taken: Taken!
+            _ = try SyncFromComputer(accept: radio.accept, masterKey: key, name: name).run(
+                coming: { percent in
+                    DispatchQueue.main.async {
+                        // Your computer going on with it counts as use: being left alone must not cut off a big vault.
+                        self.touched()
+                        coming(percent)
+                    }
+                },
+                take: { sent in
+                    taken = copy.take(sent, masterKey: key, here: here) { lost in try self.mayGo(lost) { self.radio === radio } }
+                    return taken.answer
+                })
+            return taken
         }
         guard g == generation else { return }   // locked meanwhile
         guard let new = taken.entries else { throw PhoneError(taken.words) }
         entries = new
     }
 
-    /// The sync calls this in its own thread, and it blocks until there is an answer.
-    private nonisolated func ask(_ lost: [Entry], _ radio: BluetoothPeripheral) -> Bool {
-        let question = Question(lost)
-        DispatchQueue.main.async {
-            if self.radio === radio { self.question = question } else { question.answer(false) }
-        }
-        return question.wait()
+    func endSync() {
+        radio?.stop()
+        radio = nil
+        answer(nil)
     }
 
-    func answer(_ goOn: Bool) {
+    // ---- a vault that came in and lacks something of the one here ----
+
+    /// The app asks about it, and bringing it in waits for the answer.
+    @Published private(set) var question: Question?
+
+    /// Not on the main thread: this blocks until there is an answer. Throws if the app was locked meanwhile, or the page left.
+    private nonisolated func mayGo(_ lost: [Entry], isWanted: @escaping @MainActor () -> Bool) throws -> Bool {
+        let question = Question(lost)
+        DispatchQueue.main.async {
+            if isWanted() { self.question = question } else { question.answer(nil) }
+        }
+        return try question.wait()
+    }
+
+    /// nil: nobody is there to answer it any more.
+    func answer(_ goOn: Bool?) {
         question?.answer(goOn)
         question = nil
     }
 
-    func endSync() {
-        radio?.stop()
-        radio = nil
-        answer(false)
+    /// For what waits for minutes. Swift has only a few threads of its own.
+    private nonisolated func inItsOwnThread<T>(_ work: @escaping () throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { done in
+            Thread.detachNewThread { done.resume(with: Result(catching: work)) }
+        }
     }
 
     // ---- the ways in ----
@@ -165,7 +170,7 @@ final class PhoneVault: ObservableObject {
                 throw PhoneError("Those 12 words are a valid phrase, but they do not open this vault.")
             }
         }.value
-        try finishOpening(key: key, generation: g)
+        try await finishOpening(key: key, generation: g)
 
         look()
         choosingWaysIn = isOpen
@@ -177,7 +182,7 @@ final class PhoneVault: ObservableObject {
 
         let g = generation
         guard let key = try await Keychain.loadMasterKey() else { return }
-        try finishOpening(key: key, generation: g)
+        try await finishOpening(key: key, generation: g)
     }
 
     func openWithPin(_ typed: String) async throws {
@@ -188,7 +193,7 @@ final class PhoneVault: ObservableObject {
         let key = try await Task.detached(priority: .userInitiated) { [pin] in
             try pin.load(typed, vaultId: vaultId)
         }.value
-        try finishOpening(key: key, generation: g)
+        try await finishOpening(key: key, generation: g)
     }
 
     func turnOnFaceId() async throws {
@@ -291,12 +296,15 @@ final class PhoneVault: ObservableObject {
         return masterKey
     }
 
-    private func finishOpening(key: Data, generation g: Int) throws {
+    private func finishOpening(key: Data, generation g: Int) async throws {
+        let opened = try await inItsOwnThread { [copy] in
+            try copy.entries(masterKey: key) { lost in try self.mayGo(lost) { self.generation == g } }
+        }
         // Locked while this was working - throw the result away rather than quietly
         // unlocking an app that is sitting in the background.
         guard g == generation else { return }
 
-        entries = try copy.entries(masterKey: key)
+        entries = opened
         masterKey = key
         isOpen = true
     }

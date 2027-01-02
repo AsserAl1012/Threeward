@@ -18,7 +18,7 @@ final class SyncRulesTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         now = try vault(5, here)
         try copy.bringIn(now) {}
-        _ = try copy.entries(masterKey: key)
+        _ = try copy.entries(masterKey: key) { _ in true }
     }
 
     override func tearDownWithError() throws {

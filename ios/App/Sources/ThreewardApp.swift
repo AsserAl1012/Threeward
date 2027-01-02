@@ -25,8 +25,10 @@ struct ThreewardApp: App {
             .background(TouchWatcher { vault.touched() })
             // VoiceOver's own taps and swipes do not reach the app as touches, but what it reads out does.
             .onReceive(NotificationCenter.default.publisher(for: UIAccessibility.elementFocusedNotification)) { _ in vault.touched() }
-            // Starts when the vault opens, and is cancelled when it closes.
-            .task(id: vault.isOpen) { if vault.isOpen { try? await vault.lockWhenLeftAlone() } }
+            // Starts when the vault opens, or when a question shows names from one, and is cancelled when that is gone.
+            .task(id: vault.isOpen || vault.question != nil) {
+                if vault.isOpen || vault.question != nil { try? await vault.lockWhenLeftAlone() }
+            }
         }
         .onChange(of: scenePhase) { phase in
             covered = phase != .active

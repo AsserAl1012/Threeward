@@ -18,12 +18,12 @@ final class VaultCopyTests: XCTestCase {
     }
 
     /// A vault file with one credential in it, named after its revision.
-    private func vault(_ revision: Int64, epoch: Int = 1, id: String = "vault-a") throws -> Data {
+    private func vault(_ revision: Int64, epoch: Int = 1, id: String = "vault-a", credential: String = "1", key: Data? = nil) throws -> Data {
         let header = try JSONEncoder().encode(
             VaultHeader(formatVersion: 1, vaultId: id, epoch: epoch, revision: revision, kdf: .standard, slots: []))
-        let credentials = try JSONEncoder().encode([Entry(id: "1", name: "revision \(revision)")])
+        let credentials = try JSONEncoder().encode([Entry(id: credential, name: "revision \(revision)")])
         let length = Data([UInt8(header.count & 255), UInt8(header.count >> 8), 0, 0])
-        return try Data("PVLT".utf8) + [1, 0] + length + header + Aead.seal(key: masterKey, plaintext: credentials, aad: header)
+        return try Data("PVLT".utf8) + [1, 0] + length + header + Aead.seal(key: key ?? masterKey, plaintext: credentials, aad: header)
     }
 
     /// True if Face ID and the PIN no longer fit afterwards.
@@ -34,7 +34,9 @@ final class VaultCopyTests: XCTestCase {
         return rekeyed
     }
 
-    private func opened() throws -> String? { try copy.entries(masterKey: masterKey).first?.name }
+    private func opened(replace: ([Entry]) throws -> Bool = { _ in XCTFail("it asked"); return true }) throws -> String? {
+        try copy.entries(masterKey: masterKey, replace: replace).first?.name
+    }
 
     private func error(_ work: () throws -> Void) -> String {
         do {
@@ -97,6 +99,33 @@ final class VaultCopyTests: XCTestCase {
         try bringIn(vault(1))
         XCTAssertFalse(try bringIn(vault(2)))
         XCTAssertTrue(try bringIn(vault(3, epoch: 2)))
+    }
+
+    func testAFileThatLacksWhatIsHereAsksFirst() throws {
+        try bringIn(vault(1))
+        XCTAssertEqual(try opened(), "revision 1")
+
+        // The app was locked while it asked. Then it asks again.
+        try bringIn(vault(3, credential: "2"))
+        for _ in 1...2 { XCTAssertThrowsError(try opened { _ in throw CancellationError() }) }
+
+        // No. The copy from before is back, and a file with a lower number than the one that was refused may still come.
+        var asked: [String] = []
+        XCTAssertEqual(try opened { asked = $0.map(\.name); return false }, "revision 1")
+        XCTAssertEqual(asked, ["revision 1"])
+        XCTAssertEqual(try opened(), "revision 1")
+
+        // Yes.
+        try bringIn(vault(2, credential: "2"))
+        XCTAssertEqual(try opened { _ in true }, "revision 2")
+        XCTAssertEqual(try opened(), "revision 2")
+    }
+
+    /// The copy from before has the old master key, so nobody can see what was in it.
+    func testAfterNewWordsNothingIsAsked() throws {
+        try bringIn(vault(1, key: Data(repeating: 8, count: 32)))
+        try bringIn(vault(2, epoch: 2, credential: "2"))
+        XCTAssertEqual(try opened(), "revision 2")
     }
 
     func testAFileThatIsNoVaultChangesNothing() throws {

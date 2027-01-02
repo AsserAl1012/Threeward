@@ -44,7 +44,9 @@ struct UnlockView: View {
                     }
 
                     Group {
-                        if busy {
+                        if let question = vault.question {
+                            MayGo(question: question)
+                        } else if busy {
                             ProgressView("One moment...").padding(.top, 30)
                         } else if vault.choosingWaysIn {
                             waysIn

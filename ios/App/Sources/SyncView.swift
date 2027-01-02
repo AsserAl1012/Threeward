@@ -2,23 +2,49 @@ import PassVaultKit
 import SwiftUI
 import UIKit
 
-/// The computer's vault lacks these. The sync waits for the answer.
+/// These are missing in a vault that came in, or older there. May they go?
 final class Question {
     let lost: [Entry]
     private let answered = DispatchSemaphore(value: 0)
-    private var goOn = false
+    private var goOn: Bool?
 
     init(_ lost: [Entry]) { self.lost = lost }
 
-    func answer(_ goOn: Bool) {
+    func answer(_ goOn: Bool?) {
         self.goOn = goOn
         answered.signal()
     }
 
-    /// This blocks, so never on the main thread.
-    func wait() -> Bool {
+    func wait() throws -> Bool {
         answered.wait()
+        guard let goOn else { throw CancellationError() }
         return goOn
+    }
+}
+
+/// The same for a vault that came in over Bluetooth and for one brought over as a file. Not an alert: that would lie
+/// over the cover in the app switcher, with the names in it.
+@MainActor
+struct MayGo: View {
+    @EnvironmentObject private var vault: PhoneVault
+    let question: Question
+
+    private let title = "Your computer's vault has less"
+    private var names: String {
+        question.lost.prefix(5).map(\.name).joined(separator: ", ") + (question.lost.count > 5 ? " and \(question.lost.count - 5) more" : "")
+    }
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Text(title).font(.title3)
+            Text("This phone has something that is missing there, or older there: \(names). If you take the computer's vault, that is gone from this phone.")
+            Button("Keep this one") { vault.answer(false) }
+                .buttonStyle(MainButton())
+            Button("Take it anyway", role: .destructive) { vault.answer(true) }
+                .buttonStyle(QuietButton())
+        }
+        .multilineTextAlignment(.center)
+        .onAppear { UIAccessibility.post(notification: .announcement, argument: title) }
     }
 }
 
@@ -35,7 +61,6 @@ struct SyncView: View {
     private var says: String {
         if !problem.isEmpty { return problem }
         if done { return "This phone has the newest vault now." }
-        if vault.question != nil { return "Your computer's vault has less" }
         if percent < 0 { return "Press Sync phone in Threeward on your computer." }
         return percent == 0 ? "Press Allow on your computer." : "Getting your vault..."
     }
@@ -43,29 +68,27 @@ struct SyncView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
-                Text(says)
-                    .font(.title3)
-                    .foregroundStyle(problem.isEmpty ? Color.primary : .red)
-
                 if let question = vault.question {
-                    Text("This phone has something that is missing there, or older there: \(names(question.lost)). If you take the computer's vault, that is gone from this phone.")
-                    Button("Keep this one") { vault.answer(false) }
-                        .buttonStyle(MainButton())
-                    Button("Take it anyway", role: .destructive) { vault.answer(true) }
-                        .buttonStyle(QuietButton())
-                } else if done {
-                    Button("Done") { dismiss() }
-                        .buttonStyle(MainButton())
-                } else if !problem.isEmpty {
-                    Button("Try again") {
-                        (problem, percent) = ("", -1)
-                        tries += 1
-                    }
-                    .buttonStyle(MainButton())
-                } else if percent > 0 {
-                    ProgressView(value: Double(percent), total: 100)
+                    MayGo(question: question)
                 } else {
-                    ProgressView()
+                    Text(says)
+                        .font(.title3)
+                        .foregroundStyle(problem.isEmpty ? Color.primary : .red)
+
+                    if done {
+                        Button("Done") { dismiss() }
+                            .buttonStyle(MainButton())
+                    } else if !problem.isEmpty {
+                        Button("Try again") {
+                            (problem, percent) = ("", -1)
+                            tries += 1
+                        }
+                        .buttonStyle(MainButton())
+                    } else if percent > 0 {
+                        ProgressView(value: Double(percent), total: 100)
+                    } else {
+                        ProgressView()
+                    }
                 }
             }
             .multilineTextAlignment(.center)
@@ -90,9 +113,5 @@ struct SyncView: View {
         } catch {
             problem = error.localizedDescription
         }
-    }
-
-    private func names(_ lost: [Entry]) -> String {
-        lost.prefix(5).map(\.name).joined(separator: ", ") + (lost.count > 5 ? " and \(lost.count - 5) more" : "")
     }
 }
