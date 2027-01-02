@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
 import io.github.asseral1012.threeward.format.Entry
-import io.github.asseral1012.threeward.format.KeyWrap
 import io.github.asseral1012.threeward.format.Mnemonic
 import io.github.asseral1012.threeward.format.VaultFile
 import io.github.asseral1012.threeward.sync.ComputerSync
@@ -78,7 +77,7 @@ class PhoneVault(private val app: Context) {
         withContext(Dispatchers.IO) {
             val incoming = open().use { readVaultFile(it) }
             val header = VaultFile.readHeader(incoming)
-            if (records().isOlder(header)) throw PhoneException(
+            if (Records.read(recordsFile).isOlder(header)) throw PhoneException(
                 "This is an older copy of your vault than one this phone has already opened. An old copy would quietly " +
                     "undo password changes, so it was not brought in. Make a new backup on your computer and use that one. " +
                     "If you are sure this is your newest one, press Forget this phone, then bring it over again.",
@@ -245,42 +244,13 @@ class PhoneVault(private val app: Context) {
         waiting = coroutineContext.job
         coroutineContext.job.invokeOnCompletion { if (masterKey !== key) key.fill(0) } // it did not open, or was locked meanwhile
         timer.touch()
-        val loaded = runInterruptible(Dispatchers.Default) {
-            val loaded = try {
-                VaultFile.readEntries(file, key)
-            } catch (e: Exception) {
-                if (!beforeFile.exists()) throw if (e is AEADBadTagException) PhoneException(KeyWrap.DAMAGED_VAULT) else e
-                moveOver(beforeFile, vaultFile)
-                throw PhoneException(
-                    "The vault file you brought over is damaged, so the copy from before is back. Bring the file over again. " +
-                        "If that file had new 12 words, the copy from before still opens with the old ones.",
-                )
-            }
-            // All of it arrived. Does it have everything the copy from before has? After a re-key that one no longer opens, and
-            // then there is nothing to compare.
-            val before = if (beforeFile.exists()) runCatching { VaultFile.readEntries(beforeFile.readBytes(), key) }.getOrNull().orEmpty() else emptyList()
-            val lost = lost(before, loaded)
-            if (lost.isNotEmpty() && !mayGo(lost)) {
-                moveOver(beforeFile, vaultFile)
-                return@runInterruptible before
-            }
-            // The old copy can go. First, because the record below may need its room.
-            Files.deleteIfExists(beforeFile.toPath())
-            // Only now, with the body open, is the header proven genuine - so only now is it recorded. And only
-            // when it is newer: a phone with no space left must still open its vault.
-            val seen = records()
-            val now = seen.opened(VaultFile.readHeader(file))
-            if (now !== seen) writeAtomically(recordsFile, now.toText().toByteArray())
-            loaded
-        }
+        val loaded = runInterruptible(Dispatchers.Default) { openCopy(file, key, vaultFile, beforeFile, recordsFile, ::mayGo) }
         // Locked while that was working: throw the result away rather than open an app that has left the screen.
         if (g != generation) return@coroutineScope
         masterKey = key
         entries = loaded
         isOpen = true
     }
-
-    private fun records() = Records.read(recordsFile)
 }
 
 /** Write the whole file or nothing: being killed halfway leaves the old file, never half a new one. */
@@ -293,7 +263,7 @@ fun writeAtomically(file: File, bytes: ByteArray) {
     moveOver(temp, file)
 }
 
-private fun moveOver(from: File, to: File) {
+fun moveOver(from: File, to: File) {
     Files.move(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
     // The new name has to reach the disk as well, or a forced restart brings back the old file: a PIN count with fewer tries on it.
     FileOutputStream(to, true).use { it.fd.sync() }

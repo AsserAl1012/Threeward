@@ -11,6 +11,7 @@ import java.nio.file.Path
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -18,10 +19,11 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
-/** What the phone does with a vault that came in over Bluetooth (SyncRules.kt). No phone and no Bluetooth needed. */
+/** What the phone does with a vault that came in, over Bluetooth or as a file (SyncRules.kt). No phone and no Bluetooth needed. */
 class SyncRulesTests {
     @TempDir lateinit var folder: Path
     private val vaultFile get() = folder.resolve("vault.pv").toFile()
+    private val beforeFile get() = folder.resolve("before.pv").toFile()
     private val recordsFile get() = folder.resolve("seen.txt").toFile()
 
     private val key = ByteArray(32) { it.toByte() }
@@ -131,5 +133,57 @@ class SyncRulesTests {
             takeOver(vault(6, listOf(bank)), key, vaultFile, recordsFile, here) { throw InterruptedException() }
         }
         assertNothingChanged()
+    }
+
+    // ---- as a file, brought over by hand ----
+
+    /** Puts [file] there the way PhoneVault.importVault does, and opens it. */
+    private fun open(file: ByteArray, replace: (List<Entry>) -> Boolean = { error("It asked.") }): List<String> {
+        if (!beforeFile.exists()) writeAtomically(beforeFile, vaultFile.readBytes())
+        writeAtomically(vaultFile, file)
+        return openCopy(file, key, vaultFile, beforeFile, recordsFile, replace).map { it.name }
+    }
+
+    private fun assertTaken(file: ByteArray) {
+        assertArrayEquals(file, vaultFile.readBytes())
+        assertEquals("vault-a 1 6\n", recordsFile.readText())
+        assertFalse(beforeFile.exists())
+    }
+
+    @Test
+    fun `a newer file opens, and the copy from before goes`() {
+        val newer = vault(6, here)
+        assertEquals(listOf("bank.com", "mail.com"), open(newer))
+        assertTaken(newer)
+    }
+
+    @Test
+    fun `a file that was cut off brings the copy from before back`() {
+        val newer = vault(6, here)
+        assertTrue(assertThrows<PhoneException> { open(newer.copyOf(newer.size - 1)) }.message!!.contains("the copy from before is back"))
+        assertNothingChanged()
+        assertFalse(beforeFile.exists())
+    }
+
+    @Test
+    fun `a file that lacks what is here asks first, and again if the phone was locked meanwhile`() {
+        val less = vault(6, listOf(bank))
+        repeat(2) { assertThrows<InterruptedException> { open(less) { throw InterruptedException() } } }
+
+        assertEquals(listOf("bank.com", "mail.com"), open(less) { lost -> asked = lost.map { it.name }; false })
+        assertEquals(listOf("mail.com"), asked)
+        assertNothingChanged()
+        assertFalse(beforeFile.exists())
+
+        assertEquals(listOf("bank.com"), open(less) { true })
+        assertTaken(less)
+    }
+
+    @Test
+    fun `after new words nobody can see what was in the copy from before, so nothing is asked`() {
+        vaultFile.writeBytes(vault(5, here, key = ByteArray(32)))
+        val less = vault(6, listOf(bank))
+        assertEquals(listOf("bank.com"), open(less))
+        assertTaken(less)
     }
 }
