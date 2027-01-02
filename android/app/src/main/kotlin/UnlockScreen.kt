@@ -1,5 +1,7 @@
 package io.github.asseral1012.threeward
 
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -7,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,6 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.isSensitiveData
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -49,25 +56,29 @@ import kotlinx.coroutines.launch
 /** First run, then every unlock: choose the vault file, the 12 words, the fingerprint, the PIN. */
 @Composable
 fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
-    var phrase by remember { mutableStateOf("") }
+    // Gone as soon as the app leaves the screen, like everything else lock() clears.
+    var phrase by remember(vault.generation) { mutableStateOf("") }
+    var pin by remember(vault.generation) { mutableStateOf("") }
     var showPhrase by remember { mutableStateOf(false) }
-    var pin by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
+    var about by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val scroll = rememberScrollState()
     val focus = LocalFocusManager.current
 
     fun attempt(work: suspend () -> Unit) {
+        if (busy) return // a second tap on the same button
         focus.clearFocus() // closes the keyboard, which would cover the answer
         busy = true
-        message = ""
+        vault.message = ""
         scope.launch {
             try {
                 work()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                message = e.message ?: e.toString()
+                vault.message = e.message ?: e.toString()
+                scroll.scrollTo(0) // to where the message is
             } finally {
                 busy = false
             }
@@ -78,6 +89,8 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) attempt {
             vault.importVault { activity.contentResolver.openInputStream(uri) ?: throw PhoneException("That file could not be opened.") }
+            val next = if (vault.hasFingerprint || vault.hasPin) "" else " Open it with your 12 words."
+            Toast.makeText(activity, "The vault file is in.$next", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -96,16 +109,47 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
         attempt { vault.openWithPin(typed) }
     }
 
+    fun backToPin() {
+        showPhrase = false
+        phrase = ""
+    }
+
+    // The phone's own Back does what the button on the page does. Without this it closes the app, and that locks the vault.
+    BackHandler(vault.choosingWaysIn || showPhrase) { if (vault.choosingWaysIn) vault.choosingWaysIn = false else backToPin() }
+
+    if (about) {
+        AboutScreen { about = false }
+        return
+    }
+
+    // A screen reader says this whenever it changes: what went wrong, or else which page this is.
+    val spoken = vault.message.ifEmpty {
+        when {
+            busy -> "One moment"
+            vault.choosingWaysIn -> "What else may open your vault here?" +
+                (if (vault.hasFingerprint) " Fingerprint or face is on." else "") + (if (vault.hasPin) " A PIN is on." else "")
+            vault.hasVault -> "Locked"
+            else -> "No vault on this phone"
+        }
+    }
+
     Scaffold { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+            Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize().imePadding().verticalScroll(scroll).padding(24.dp).semantics {
+                paneTitle = spoken
+                isSensitiveData = true // a message can quote one of the 12 words
+            },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(120.dp))
             Text("Threeward", style = MaterialTheme.typography.headlineLarge)
 
-            when {
+            // Up here, where it is in view on a small phone too.
+            if (vault.message.isNotEmpty()) Text(vault.message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+
+            // A new page after every lock: a text box remembers what was typed in it, and a keyboard's Ctrl+Z brings that back.
+            key(vault.generation) { when {
                 busy -> {
                     CircularProgressIndicator()
                     Text("One moment...")
@@ -130,7 +174,8 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
                 else -> {
                     Note("Type the 12 words you wrote down when you made the vault, with spaces between them.")
                     OutlinedTextField(
-                        phrase, { phrase = it }, Modifier.fillMaxWidth(), label = { Text("Your 12 words") },
+                        // Sensitive: from Android 14 on, only real accessibility tools are told what is typed here.
+                        phrase, { phrase = it }, Modifier.fillMaxWidth().semantics { isSensitiveData = true }, label = { Text("Your 12 words") },
                         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
                         minLines = 3,
                         // On a small phone the keyboard covers the button, so its own Go key opens the vault too.
@@ -138,17 +183,18 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
                         keyboardActions = KeyboardActions(onGo = { openWithWords() }),
                     )
                     Button({ openWithWords() }) { Text("Open my vault") }
-                    if (vault.hasFingerprint || vault.hasPin) TextButton({ showPhrase = false }) { Text("Back") }
+                    if (vault.hasFingerprint || vault.hasPin) TextButton(::backToPin) { Text("Back") }
                 }
-            }
+            } }
 
-            if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-
-            // Always there once a vault is: the only way to bring a newer one, and the way out if this one will not open.
-            if (!busy && vault.hasVault && !vault.choosingWaysIn) {
+            if (!busy && !vault.choosingWaysIn) {
                 Spacer(Modifier.height(24.dp))
-                TextButton({ pick.launch(arrayOf("*/*")) }) { Text("Bring over a newer vault file") }
-                TextButton({ confirmForget = true }) { Text("Forget this phone", color = MaterialTheme.colorScheme.error) }
+                // Always there once a vault is: the only way to bring a newer one, and the way out if this one will not open.
+                if (vault.hasVault) {
+                    TextButton({ pick.launch(arrayOf("*/*")) }) { Text("Bring over a newer vault file") }
+                    TextButton({ confirmForget = true }) { Text("Forget this phone", color = MaterialTheme.colorScheme.error) }
+                }
+                TextButton({ about = true }) { Text("About Threeward") }
             }
         }
     }
@@ -161,7 +207,6 @@ fun UnlockScreen(vault: PhoneVault, activity: FragmentActivity) {
             confirmButton = {
                 TextButton({
                     confirmForget = false
-                    phrase = ""
                     showPhrase = false
                     attempt { vault.forgetThisPhone() }
                 }) { Text("Forget", color = MaterialTheme.colorScheme.error) }
@@ -177,7 +222,7 @@ private fun WaysIn(vault: PhoneVault, activity: FragmentActivity, attempt: (susp
     var pin by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
 
-    Text("What else may open your vault here?", style = MaterialTheme.typography.titleMedium)
+    Text("What else may open your vault here?", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     Note("Your 12 words always do, and you can change this each time you use them. The phone's own PIN or pattern never does.")
 
     if (vault.hasFingerprint) {
@@ -208,14 +253,14 @@ private fun WaysIn(vault: PhoneVault, activity: FragmentActivity, attempt: (susp
 
 @Composable
 private fun IsOn(what: String, turnOff: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
-    Text(what)
+    Text(what, Modifier.weight(1f, fill = false)) // the button first: with big text there may not be room for both on one line
     TextButton(turnOff) { Text("Turn off") }
 }
 
 /** Digits only, shown as dots. The keyboard's Go key does the same as the button below; without one it goes to the next box. */
 @Composable
 private fun PinField(label: String, pin: String, onChange: (String) -> Unit, onGo: (() -> Unit)? = null) = OutlinedTextField(
-    pin, { onChange(digits(it).take(PIN_LENGTH.last)) }, label = { Text(label) },
+    pin, { onChange(digits(it).take(PIN_LENGTH.last)) }, Modifier.fillMaxWidth(), label = { Text(label) },
     singleLine = true,
     visualTransformation = PasswordVisualTransformation(),
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = if (onGo == null) ImeAction.Next else ImeAction.Go),

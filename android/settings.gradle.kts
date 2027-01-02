@@ -1,4 +1,4 @@
-// The Android side of Threeward: the vault format (pure Kotlin, tested on any PC) and the app.
+// The Android side of Threeward: the vault format (pure Kotlin, tested on any PC), the app, and its play-test.
 rootProject.name = "threeward-android"
 
 pluginManagement {
@@ -9,7 +9,7 @@ pluginManagement {
     }
 }
 
-include("format", "sync", "app")
+include("format", "sync", "app", "playtest")
 
 dependencyResolutionManagement {
     repositories {

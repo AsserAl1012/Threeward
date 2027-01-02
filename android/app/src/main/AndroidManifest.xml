@@ -3,6 +3,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Lets MainActivity send away windows that other apps lay over it. Android does not ask you about this one. -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+
     <!-- Out of cloud backups and phone-to-phone transfers: allowBackup for Android 11 and older,
          the two rule files for the rest (allowBackup alone does not stop a transfer to a new phone).
          largeHeap: making a key from the 12 words takes 64 MB at once, and DESIGN.md allows up to 256. -->
@@ -16,11 +19,13 @@
         android:largeHeap="true"
         android:theme="@style/Theme.AppCompat.NoActionBar">
 
-        <!-- configChanges: turning the phone must not start the screen again, or the typed words are lost. -->
+        <!-- configChanges: turning the phone must not start the screen again, or the typed words are lost.
+             taskAffinity: empty, so that on Android 10 and older no other app can put a screen of its own in front of this one. -->
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
             android:exported="true"
+            android:taskAffinity=""
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -30,11 +35,13 @@
 
         <receiver android:name=".ClearClipboard" android:exported="false" />
 
-        <!-- Without this the screen library asks Google Play services to fetch an emoji font. -->
+        <!-- Without this the screen library asks Google Play services to fetch an emoji font.
+             MissingClass: the class comes with that library, but the check only looks at what our own code uses. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
             android:exported="false"
+            tools:ignore="MissingClass"
             tools:node="merge">
             <meta-data android:name="androidx.emoji2.text.EmojiCompatInitializer" tools:node="remove" />
         </provider>

@@ -18,15 +18,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -42,7 +46,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isSensitiveData
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.asseral1012.threeward.format.Entry
@@ -53,8 +64,11 @@ import kotlinx.coroutines.delay
 @Composable
 fun VaultScreen(vault: PhoneVault) {
     var open by remember { mutableStateOf<Entry?>(null) }
+    val place = remember(vault.search) { LazyListState() } // here, so that Back returns to the same place. A new search starts at the top.
     val entry = open
     if (entry != null) BackHandler { open = null }
+    // A screen reader's taps do not reach the app as touches, so going somewhere counts as use too.
+    LaunchedEffect(entry, vault.search) { vault.timer.touch() }
 
     Scaffold(
         topBar = {
@@ -65,17 +79,23 @@ fun VaultScreen(vault: PhoneVault) {
             )
         },
     ) { padding ->
-        Column(Modifier.padding(padding)) {
-            if (entry == null) EntryList(vault) { open = it } else EntryDetails(entry)
+        // The bottom of the list stays above the keyboard. A screen reader speaks the pane title when the page changes,
+        // and "sensitive" hides it from apps that only ask for a screen reader's rights.
+        val page = Modifier.semantics {
+            paneTitle = entry?.name ?: "Your credentials"
+            isSensitiveData = true
+        }
+        Column(page.padding(padding).consumeWindowInsets(padding).imePadding()) {
+            if (entry == null) EntryList(vault, place) { open = it } else EntryDetails(entry)
         }
     }
 }
 
 @Composable
-private fun EntryList(vault: PhoneVault, onOpen: (Entry) -> Unit) {
+private fun EntryList(vault: PhoneVault, place: LazyListState, onOpen: (Entry) -> Unit) {
     val list = shown(vault.entries, vault.search)
     OutlinedTextField(
-        vault.search, { vault.search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        vault.search, { vault.search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp).semantics { isSensitiveData = true },
         placeholder = { Text("Search your credentials") },
         singleLine = true,
         keyboardOptions = PrivateKeyboard,
@@ -85,7 +105,7 @@ private fun EntryList(vault: PhoneVault, onOpen: (Entry) -> Unit) {
             Text(if (vault.search.isBlank()) "Nothing saved yet" else "Nothing matches that", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     } else {
-        LazyColumn {
+        LazyColumn(state = place) {
             items(list) { entry ->
                 ListItem(
                     headlineContent = { Text(entry.name) },
@@ -101,12 +121,12 @@ private fun EntryList(vault: PhoneVault, onOpen: (Entry) -> Unit) {
 private fun EntryDetails(entry: Entry) {
     var showPassword by remember(entry.id) { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        entry.username?.ifEmpty { null }?.let { Field("Username", it) { CopyButton(it) } }
-        entry.email?.ifEmpty { null }?.let { Field("Email", it) { CopyButton(it) } }
+        entry.username?.ifEmpty { null }?.let { Field("Username", it) { CopyButton("username", it) } }
+        entry.email?.ifEmpty { null }?.let { Field("Email", it) { CopyButton("email", it) } }
         entry.password?.ifEmpty { null }?.let { password ->
-            Field("Password", if (showPassword) password else "\u2022".repeat(10), monospace = true) {
+            Field("Password", password, hidden = !showPassword, monospace = true) {
                 TextButton({ showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") }
-                CopyButton(password)
+                CopyButton("password", password)
             }
         }
         entry.notes?.ifEmpty { null }?.let { Field("Notes", it) {} }
@@ -119,24 +139,36 @@ private fun EntryDetails(entry: Entry) {
 }
 
 @Composable
-private fun Field(label: String, value: String, monospace: Boolean = false, buttons: @Composable RowScope.() -> Unit) {
+private fun Field(label: String, value: String, hidden: Boolean = false, monospace: Boolean = false, buttons: @Composable RowScope.() -> Unit) {
     Column {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(value, Modifier.weight(1f), fontFamily = if (monospace) FontFamily.Monospace else null)
+            if (hidden) {
+                Text("\u2022".repeat(10), Modifier.weight(1f).semantics { contentDescription = "hidden" })
+            } else {
+                // By its first letter, a note in Arabic runs from right to left. A password never does.
+                val direction = if (monospace) TextDirection.Ltr else TextDirection.Content
+                Text(value, Modifier.weight(1f), fontFamily = if (monospace) FontFamily.Monospace else null, style = LocalTextStyle.current.copy(textDirection = direction))
+            }
             buttons()
         }
     }
 }
 
 @Composable
-private fun CopyButton(value: String) {
+private fun CopyButton(what: String, value: String) {
     var copied by remember { mutableStateOf(false) }
     val context = LocalContext.current
     TextButton({
         copySecret(context, value)
         copied = true
-    }) { Text(if (copied) "Copied" else "Copy") }
+    }) {
+        Text(if (copied) "Copied" else "Copy", Modifier.semantics {
+            // For a screen reader: there are up to three of these on the page, and it has to say that it worked.
+            contentDescription = if (copied) "$what copied" else "Copy $what"
+            if (copied) liveRegion = LiveRegionMode.Polite
+        })
+    }
     if (copied) {
         LaunchedEffect(Unit) {
             delay(3000)
@@ -157,8 +189,9 @@ private fun copySecret(context: Context, value: String) {
 
     // An alarm, not a timer in the app: Android freezes an app soon after it leaves the screen, timers and
     // all, and the password would stay. It goes off after 30 to 53 seconds: only alarm clocks may ask for an
-    // exact time. Copying again moves it, so nothing is wiped too early.
-    context.getSystemService(AlarmManager::class.java).set(
+    // exact time. "While idle", or the battery saver holds it back. Copying again moves it, so nothing is
+    // wiped too early.
+    context.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
         AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 30_000,
         PendingIntent.getBroadcast(context, 0, Intent(context, ClearClipboard::class.java), PendingIntent.FLAG_IMMUTABLE),
     )

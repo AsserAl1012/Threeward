@@ -316,7 +316,7 @@ jobs:
           if-no-files-found: warn
 
   # The Android app. The tests of its format code (android/format) read the same tests/vectors.json and
-  # fixture vaults as the C# and Swift tests. No phone is started here.
+  # fixture vaults as the C# and Swift tests. The job after this one tries it on test phones.
   android:
     runs-on: ubuntu-24.04
     steps:
@@ -331,7 +331,7 @@ jobs:
           java-version: '21'
       - name: Test, check and build the app
         working-directory: android
-        run: ./gradlew --no-daemon test lintDebug assembleRelease
+        run: ./gradlew --no-daemon test lintDebug assembleRelease :app:assembleDebug :playtest:assembleDebug
       # Threeward never uses the network. This stops a library from bringing the permission along.
       - name: The app must not be able to use the internet
         run: |
@@ -344,6 +344,74 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-for-the-play-test
+          path: |
+            android/app/build/outputs/apk/*/*.apk
+            android/playtest/build/outputs/apk/debug/playtest-debug.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  # The play-test (android/playtest) taps through the whole app on test phones, from Android 8 to the
+  # newest. The pictures of every step are in the download android-playtest-<version>.
+  android-phones:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { android: '26', model: Nexus S, text: 1.0 }  # Android 8 on a very small old phone
+          - { android: '30', model: pixel_4, text: 1.0 }
+          - { android: '33', model: pixel_6, text: 2.0 }  # the biggest text
+          - { android: '35', model: pixel_7, text: 1.0 }
+          - { android: '37.0', model: pixel_7, text: 1.0 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-for-the-play-test
+          path: android
+      - name: Start the phone
+        env:
+          IMAGE: system-images;android-${{ matrix.android }};default;x86_64
+          MODEL: ${{ matrix.model }}
+          TEXT: ${{ matrix.text }}
+          ANDROID_AVD_HOME: ${{ runner.temp }}   # avdmanager and the emulator look in different places by themselves
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm   # without the processor's own help a phone takes far too long to start
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"   # adb, for the steps after this one
+          PATH="$ANDROID_HOME/platform-tools:$PATH"
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          "$sdk/sdkmanager" --install emulator "$IMAGE" > /dev/null
+          echo no | "$sdk/avdmanager" create avd -n phone -k "$IMAGE" -d "$MODEL"
+          "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+            -memory 4096 -cores 4 -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.txt" 2>&1 &
+          timeout 300 adb wait-for-device shell \
+            'while [ "$(getprop sys.boot_completed)" != 1 ] || [ ! -d /sdcard/Download ]; do sleep 2; done' ||
+            { cat "$RUNNER_TEMP/emulator.txt"; exit 1; }
+          adb shell settings put system font_scale "$TEXT"
+      - name: Play-test it, with pictures
+        run: android/playtest.sh android/app/build/outputs/apk/debug/app-debug.apk pictures
+      # The one that is installed on real phones: made smaller by the build, and it forbids pictures.
+      - name: Play-test the app that people install
+        run: android/playtest.sh android/app/build/outputs/apk/release/app-release.apk pictures/release
+      - if: failure()
+        run: adb logcat -d > pictures/log.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-playtest-${{ matrix.android }}
+          path: |
+            pictures/
+            ${{ runner.temp }}/emulator.txt
+          retention-days: 30
+          if-no-files-found: warn
 
   # The website: the same build GitHub Pages runs, so a page that would not build is caught here.
   site:

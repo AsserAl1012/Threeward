@@ -30,6 +30,12 @@ android {
         }
     }
 
+    // Without this the build adds a list of its libraries that only Google can read. F-Droid refuses apps that have it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     buildFeatures { compose = true }
     testOptions {
         unitTests.all {
@@ -51,7 +57,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.biometric:biometric:1.4.0")
-    implementation("androidx.lifecycle:lifecycle-process:2.10.0")
 
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

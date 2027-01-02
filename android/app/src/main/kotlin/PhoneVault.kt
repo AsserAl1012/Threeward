@@ -3,6 +3,7 @@ package io.github.asseral1012.threeward
 import android.content.Context
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
@@ -30,6 +31,9 @@ import kotlinx.coroutines.withContext
 class PhoneVault(private val app: Context) {
     private val folder = File(app.noBackupFilesDir, "vault")
     private val vaultFile = File(folder, "vault.pv")
+
+    /** The copy from before the last import, kept until the new one has opened. */
+    private val beforeFile = File(folder, "before.pv")
     private val recordsFile = File(folder, "seen.txt")
     private val fingerprint = FingerprintKey(File(folder, "master-key.bin"))
     private val pin = PinKey(File(folder, "pin.txt"), PinChipKey)
@@ -41,6 +45,9 @@ class PhoneVault(private val app: Context) {
     var hasPin by mutableStateOf(pin.isSetUp); private set
     var search by mutableStateOf("")
 
+    /** What went wrong, for the unlock screen. It is here because it can quote a word that was typed, and lock() clears that too. */
+    var message by mutableStateOf("")
+
     /**
      * Right after the 12 words opened the vault, and only then: fingerprint and PIN can be set up or changed.
      * Someone who gets hold of the open phone cannot add a way in of their own.
@@ -51,33 +58,43 @@ class PhoneVault(private val app: Context) {
 
     private var masterKey: ByteArray? = null
 
-    /** Bumped by lock(). An unlock still working checks it, so it cannot open a vault that was locked meanwhile. */
-    private var generation = 0
+    /**
+     * Bumped by lock(). An unlock still working checks it, so it cannot open a vault that was locked meanwhile.
+     * The unlock screen throws away what was typed when it changes.
+     */
+    var generation by mutableIntStateOf(0); private set
 
     // ---- bringing a vault over from the computer ----
 
-    /** Copy in a vault file the person picked. Refuses one that is not a vault, or an older copy of one opened here. */
-    suspend fun importVault(open: () -> InputStream) {
+    /** Copy in a vault file the person picked. Refuses one that is not a vault, another vault, or an older copy. */
+    suspend fun importVault(open: () -> InputStream) = try {
         withContext(Dispatchers.IO) {
             val incoming = open().use { readVaultFile(it) }
             val header = VaultFile.readHeader(incoming)
             if (records().isOlder(header)) throw PhoneException(
                 "This is an older copy of your vault than one this phone has already opened. An old copy would quietly " +
-                    "undo password changes, so it was not brought in. Make a new backup on your computer and use that one.",
+                    "undo password changes, so it was not brought in. Make a new backup on your computer and use that one. " +
+                    "If you are sure this is your newest one, press Forget this phone, then bring it over again.",
             )
 
-            // A different vault, or one re-keyed after a theft, has a new master key: fingerprint and PIN no longer fit.
-            // The copy here may be damaged - that is one reason to bring a new one - so a header it cannot read counts as different.
+            // The copy here may be damaged, and that is one reason to bring a new one: then any vault will do.
             val current = if (vaultFile.exists()) runCatching { VaultFile.readHeader(vaultFile.readBytes()) }.getOrNull() else null
-            if (current == null || current.vaultId != header.vaultId || current.epoch != header.epoch) {
+            if (current != null && current.vaultId != header.vaultId) throw PhoneException(
+                "That is a different vault than the one on this phone. To use it here, press Forget this phone first.",
+            )
+            // Re-keyed after a theft: it has a new master key, so fingerprint and PIN no longer fit.
+            if (current?.epoch != header.epoch) {
                 fingerprint.forget()
                 pin.forget()
             }
 
             folder.mkdirs()
+            // Only opening the new file shows whether all of it arrived. Until then the old one stays.
+            if (current != null && !beforeFile.exists()) writeAtomically(beforeFile, vaultFile.readBytes())
             writeAtomically(vaultFile, incoming)
         }
-        hasVault = true
+    } finally {
+        hasVault = vaultFile.exists()
         look()
     }
 
@@ -163,6 +180,7 @@ class PhoneVault(private val app: Context) {
         masterKey = null
         entries = emptyList()
         search = ""
+        message = ""
         isOpen = false
         choosingWaysIn = false
     }
@@ -184,11 +202,21 @@ class PhoneVault(private val app: Context) {
         val loaded = withContext(Dispatchers.Default) {
             val loaded = try {
                 VaultFile.readEntries(file, key)
-            } catch (e: AEADBadTagException) {
-                throw PhoneException(KeyWrap.DAMAGED_VAULT)
+            } catch (e: Exception) {
+                if (!beforeFile.exists()) throw if (e is AEADBadTagException) PhoneException(KeyWrap.DAMAGED_VAULT) else e
+                moveOver(beforeFile, vaultFile)
+                throw PhoneException(
+                    "The vault file you brought over is damaged, so the copy from before is back. Bring the file over again. " +
+                        "If that file had new 12 words, the copy from before still opens with the old ones.",
+                )
             }
-            // Only now, with the body open, is the header proven genuine - so only now is it recorded.
-            writeAtomically(recordsFile, records().opened(VaultFile.readHeader(file)).toText().toByteArray())
+            // All of it arrived, so the old copy can go. First, because the record below may need its room.
+            Files.deleteIfExists(beforeFile.toPath())
+            // Only now, with the body open, is the header proven genuine - so only now is it recorded. And only
+            // when it is newer: a phone with no space left must still open its vault.
+            val seen = records()
+            val now = seen.opened(VaultFile.readHeader(file))
+            if (now !== seen) writeAtomically(recordsFile, now.toText().toByteArray())
             loaded
         }
         // Locked while that was working: throw the result away rather than open an app that has left the screen.
@@ -212,5 +240,11 @@ fun writeAtomically(file: File, bytes: ByteArray) {
         it.write(bytes)
         it.fd.sync()
     }
-    Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+    moveOver(temp, file)
+}
+
+private fun moveOver(from: File, to: File) {
+    Files.move(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+    // The new name has to reach the disk as well, or a forced restart brings back the old file: a PIN count with fewer tries on it.
+    FileOutputStream(to, true).use { it.fd.sync() }
 }
