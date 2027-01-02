@@ -81,7 +81,7 @@ class PlayTest {
         step("list", "github.com", "fixture-user", "bank.example", "fixture@example.com")
         gone("deleted.example")
         tap("Sync")
-        if (Build.VERSION.SDK_INT >= 31) tap("Allow") // may it use Bluetooth?
+        if (Build.VERSION.SDK_INT >= 31) press { find(By.text(Pattern.compile("(?i)allow"))) } // may it use Bluetooth?
         find(By.text(Pattern.compile("Press Sync phone in Threeward.*|.*cannot do this\\."))) // the older test phones have no Bluetooth
         picture("sync")
         phone.pressBack()
