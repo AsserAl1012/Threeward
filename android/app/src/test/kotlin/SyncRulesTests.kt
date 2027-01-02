@@ -112,11 +112,9 @@ class SyncRulesTests {
     }
 
     @Test
-    fun `a later version, or one deleted later, is nothing lost`() {
-        assertEquals(emptyList<Entry>(), lost(here, listOf(bank.copy(updatedAt = 201), mail.copy(deleted = true, updatedAt = 101))))
-        // Deleted here, and the other one does not know that yet.
-        val deleted = mail.copy(deleted = true, updatedAt = 150)
-        assertEquals(listOf(deleted), lost(listOf(bank, deleted), here))
+    fun `a later version, or one deleted there or here, is nothing lost`() {
+        assertEquals(emptyList<Entry>(), lost(here, listOf(bank.copy(updatedAt = 201), mail.copy(name = "", deleted = true, updatedAt = 101))))
+        assertEquals(emptyList<Entry>(), lost(listOf(bank, mail.copy(name = "", deleted = true, updatedAt = 150)), here))
     }
 
     @Test

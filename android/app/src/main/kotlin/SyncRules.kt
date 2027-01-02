@@ -13,10 +13,10 @@ import javax.crypto.AEADBadTagException
 /** What became of it: the answer for the computer, and what is in it if it was taken, or else why it was not. */
 class Taken(val answer: Answer, val entries: List<Entry>?, val words: String = "")
 
-/** Credentials here that [coming] lacks, or has an earlier version of. The computer goes by the same rule: HasMore in MachineFile.cs. */
+/** Credentials here that [coming] lacks, or has an earlier version of. One that was deleted here and comes back is nothing lost. */
 fun lost(here: List<Entry>, coming: List<Entry>): List<Entry> {
     val there = coming.groupBy { it.id }
-    return here.filter { mine -> there[mine.id].orEmpty().none { it.updatedAt >= mine.updatedAt } }
+    return here.filter { mine -> !mine.deleted && there[mine.id].orEmpty().none { it.updatedAt >= mine.updatedAt } }
 }
 
 /**

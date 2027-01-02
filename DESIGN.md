@@ -567,6 +567,7 @@ the next computer. A stranger must not be able to end your sync. A computer keep
 4. It has everything the copy here has. A higher revision alone does not say so (see
    [the spare copy](#the-spare-copy-on-each-pc-and-when-it-is-put-aside)). If the copy here has an entry
    that the new one lacks, or a later one, the phone names it and asks whether to take the new copy anyway.
+   One that was deleted here and comes back is nothing lost, so it does not ask about that.
 5. Then it is written whole, as every file here. Only after that its number is remembered as the newest,
    and only then the answer is `saved`. Whatever else is wrong is `refused`, and the phone's screen says what.
 

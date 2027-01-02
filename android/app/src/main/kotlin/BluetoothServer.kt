@@ -117,6 +117,7 @@ class BluetoothServer(private val context: Context) : AutoCloseable {
     /** Shows the service until a computer comes. The next one can come once that link is closed. */
     fun accept(): Link {
         if (serviceReady.get(5, SECONDS) != GATT_SUCCESS) throw IOException("This phone could not offer the sync over Bluetooth.")
+        arrivals.poll()?.let { return it.getOrThrow() } // the next one is here already, or Bluetooth is off by now
         val showing = object : AdvertiseCallback() {
             override fun onStartFailure(errorCode: Int) =
                 arrivals.put(Result.failure(IOException("This phone could not show itself over Bluetooth ($errorCode).")))
