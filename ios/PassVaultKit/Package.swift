@@ -11,8 +11,9 @@ let package = Package(
         .library(name: "PassVaultKit", targets: ["PassVaultKit"])
     ],
     dependencies: [
-        // libsodium, for Argon2id. Apple has no Argon2 of its own.
-        .package(url: "https://github.com/jedisct1/swift-sodium.git", from: "0.9.1")
+        // libsodium, for Argon2id. Apple has no Argon2 of its own. This is version 0.12.0, by the name that nobody
+        // can give to another one. If it changes, look at its licence too: ../App/NOTICES.txt.
+        .package(url: "https://github.com/jedisct1/swift-sodium.git", revision: "19d6edbb70bce36891993518cd399a043153007a")
     ],
     targets: [
         .target(

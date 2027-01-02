@@ -15,6 +15,7 @@ struct UnlockView: View {
     @State private var busy = false
     @State private var importing = false
     @State private var confirmingForget = false
+    @State private var showingAbout = false
 
     /// The box for the 12 words grows with the text size.
     @ScaledMetric private var wordsHeight = 96.0
@@ -60,12 +61,15 @@ struct UnlockView: View {
                     // phone brings that back.
                     .id(vault.generation)
 
-                    // Always there once a vault is. Without this there is no way to bring over a newer one,
-                    // and no way out at all if the stored one ever ends up unreadable.
-                    if !busy && vault.hasVault && !vault.choosingWaysIn {
+                    if !busy && !vault.choosingWaysIn {
                         VStack(spacing: 0) {
-                            Button("Bring over a newer vault file") { chooseFile() }
-                            Button("Forget this phone", role: .destructive) { confirmingForget = true }
+                            // Always there once a vault is. Without this there is no way to bring over a newer one,
+                            // and no way out at all if the stored one ever ends up unreadable.
+                            if vault.hasVault {
+                                Button("Bring over a newer vault file") { chooseFile() }
+                                Button("Forget this phone", role: .destructive) { confirmingForget = true }
+                            }
+                            Button("About Threeward") { showingAbout = true }
                         }
                         .font(.subheadline)
                         .padding(.top, 20)
@@ -85,6 +89,7 @@ struct UnlockView: View {
         // What was typed is gone once the app leaves the screen, like everything else lock() clears.
         .onChange(of: vault.generation) { _ in (phrase, pin, newPin, newPinAgain) = ("", "", "", "") }
         .fileImporter(isPresented: $importing, allowedContentTypes: [UTType.data]) { bringIn($0) }
+        .sheet(isPresented: $showingAbout) { AboutView() }
         .alert("Forget this phone?", isPresented: $confirmingForget) {
             Button("Forget", role: .destructive) {
                 showingPhrase = false
