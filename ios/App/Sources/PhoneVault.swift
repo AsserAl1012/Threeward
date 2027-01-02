@@ -1,6 +1,7 @@
 import Foundation
 import PassVaultKit
 import SwiftUI
+import UIKit
 
 /// What went wrong, or that it went right. Each one is new, also when it says the same as the last.
 struct News: Equatable {
@@ -11,7 +12,7 @@ struct News: Equatable {
 
 /// The phone's copy of the vault and the ways into it.
 ///
-/// Version 1 only reads. Changes are made on the computer and brought over by importing
+/// Version 1 only reads. Changes are made on the computer and brought over by a sync, or by importing
 /// the vault file again, which skips the whole question of merging two edits.
 @MainActor
 final class PhoneVault: ObservableObject {
@@ -84,6 +85,67 @@ final class PhoneVault: ObservableObject {
             Keychain.forgetMasterKey()
             pin.forget()
         }
+    }
+
+    // ---- the newest vault, over Bluetooth ----
+
+    /// A sync asks this, and waits for the answer.
+    @Published private(set) var question: Question?
+    private var radio: BluetoothPeripheral?
+
+    /// Waits for a computer with this vault open and takes the vault it sends: DESIGN.md, "Sync". `coming` hears how
+    /// much of it is here, 0 % while somebody still has to press Allow there.
+    func syncFromComputer(coming: @escaping @MainActor (_ percent: Int) -> Void) async throws {
+        let key = try openKey().wipedAfterUse(), here = entries, g = generation
+        let name = UIDevice.current.name, radio = BluetoothPeripheral()
+        self.radio = radio
+        defer { if self.radio === radio { endSync() } }
+
+        let taken: Taken = try await withCheckedThrowingContinuation { done in
+            // A thread of its own, because this waits for minutes. Swift has only a few.
+            Thread.detachNewThread { [copy] in
+                let result = Result<Taken, Error> {
+                    var taken: Taken!
+                    _ = try SyncFromComputer(accept: radio.accept, masterKey: key, name: name).run(
+                        coming: { percent in
+                            DispatchQueue.main.async {
+                                // Your computer going on with it counts as use: being left alone must not cut off a big vault.
+                                self.touched()
+                                coming(percent)
+                            }
+                        },
+                        take: { sent in
+                            taken = copy.take(sent, masterKey: key, here: here) { self.ask($0, radio) }
+                            return taken.answer
+                        })
+                    return taken
+                }
+                done.resume(with: result)
+            }
+        }
+        guard g == generation else { return }   // locked meanwhile
+        guard let new = taken.entries else { throw PhoneError(taken.words) }
+        entries = new
+    }
+
+    /// The sync calls this in its own thread, and it blocks until there is an answer.
+    private nonisolated func ask(_ lost: [Entry], _ radio: BluetoothPeripheral) -> Bool {
+        let question = Question(lost)
+        DispatchQueue.main.async {
+            if self.radio === radio { self.question = question } else { question.answer(false) }
+        }
+        return question.wait()
+    }
+
+    func answer(_ goOn: Bool) {
+        question?.answer(goOn)
+        question = nil
+    }
+
+    func endSync() {
+        radio?.stop()
+        radio = nil
+        answer(false)
     }
 
     // ---- the ways in ----
@@ -165,6 +227,7 @@ final class PhoneVault: ObservableObject {
 
     func lock() {
         generation += 1
+        endSync()
 
         // Zero in place. `var copy = masterKey` then resetBytes would wipe a fresh copy and
         // leave the real bytes untouched, because Data is copy-on-write.
@@ -236,5 +299,18 @@ final class PhoneVault: ObservableObject {
         entries = try copy.entries(masterKey: key)
         masterKey = key
         isOpen = true
+    }
+}
+
+private extension Data {
+    /// A copy that is wiped as soon as nobody uses it any more. A sync has the key for minutes, and lock() can only wipe
+    /// one that nobody else has.
+    func wipedAfterUse() -> Data {
+        let memory = UnsafeMutableRawBufferPointer.allocate(byteCount: count, alignment: 1)
+        copyBytes(to: memory)
+        return Data(bytesNoCopy: memory.baseAddress!, count: count, deallocator: .custom { memory, count in
+            memset_s(memory, count, 0, count)
+            memory.deallocate()
+        })
     }
 }

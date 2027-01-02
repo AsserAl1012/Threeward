@@ -3,10 +3,10 @@ import Foundation
 /// The phone's copy of the vault file, and the rules for bringing one over: DESIGN.md, "A phone's copy of the
 /// vault". PhoneVault.kt in the Android app follows the same ones.
 public struct VaultCopy {
-    private let file: URL
+    let file: URL
     /// The copy from before the last one that came in, kept until that one has opened.
     private let before: URL
-    private let records: Records
+    let records: Records
 
     public init(folder: URL) {
         file = folder.appendingPathComponent("vault.pv")
@@ -63,7 +63,7 @@ public struct VaultCopy {
     private func isThere(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
 
     /// Atomic, or a kill mid-write leaves a half file.
-    private func write(_ vault: Data, to url: URL) throws {
+    func write(_ vault: Data, to url: URL) throws {
         try vault.write(to: url, options: [.atomic, .completeFileProtection])
     }
 }
