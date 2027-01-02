@@ -5,10 +5,10 @@ There is no Mac here, so GitHub's Macs do the compiling, on every push and pull 
 (`.github/workflows/build.yml`):
 
 - **`ios`** builds the format code (`PassVaultKit`) and runs its tests with `swift test`.
-- **`ios-app`** builds the app for the iPhone Simulator, starts it there, and saves a picture
-  of its first screen. Download it as **iphone-screenshot** from the run's page under Actions
-  (kept 7 days). If the app crashes on start, the job fails and its log shows the crash report.
-  Then it play-tests the app (below).
+- **`ios-app`** builds the app for the iPhone Simulator and play-tests it there (below). If the app
+  crashes, the job fails and its log shows the crash report.
+- **`ios-ipa`** builds `Threeward.ipa`, the app for a real iPhone. [INSTALL.md](INSTALL.md) says how to
+  put it on yours.
 
 It has never run on a real iPhone yet.
 
@@ -24,29 +24,41 @@ Simulator and taps through it the way a person would, with the shared test vault
 4. opens the vault; the app asks what else may open it
 5. chooses the PIN 123456, which is refused
 6. chooses a better one, and the PIN is on
-7. the list: github.com and bank.example, and not the deleted entry
-8. searches for "bank"
-9. opens bank.example: email and notes show, the password is dots
-10. shows the password
-11. locks, which goes back to the unlock screen
-12. types a wrong PIN, which is counted
-13. types the right one, which opens the vault
-14. goes to the home screen and back, which has locked the vault
-15. starts the app again, with 45 seconds instead of five minutes until it locks itself, opens the
+7. turns Face ID on; iOS asks whether the app may use it
+8. says yes and shows a face, and Face ID is on
+9. the list: github.com and bank.example, and not the deleted entry
+10. searches for "bank"
+11. opens bank.example: email and notes show, the password is dots
+12. shows the password
+13. locks, which goes back to the unlock screen
+14. types a wrong PIN, which is counted
+15. types the right one, which opens the vault
+16. opens the app switcher, where nothing of the vault may show
+17. goes to the home screen and back, which has locked the vault
+18. shows Face ID a face it does not know, which opens nothing, and presses Cancel
+19. shows it the right one, which opens the vault
+20. starts the app again, with 45 seconds instead of five minutes until it locks itself, opens the
     vault with the PIN and keeps touching the screen: it stays open
-16. lets go, and it locks itself
-17. brings over a vault older than the newest one the phone has seen, which is refused
-18. damages the phone's own record of what it has seen: then no vault is let in
-19. presses "Forget this phone", which asks first
-20. says yes, is back at the first screen, and brings the vault over again
+21. lets go, and it locks itself
+22. brings over a vault older than the newest one the phone has seen, which is refused
+23. damages the phone's own record of what it has seen: then no vault is let in
+24. presses "Forget this phone", which asks first
+25. says yes, is back at the first screen, and brings the vault over again
+26. goes to the home screen and looks for the app's icon
 
-At each step it saves a screenshot, then checks the screen shows what it should. If one does
+A second, shorter one runs at the same time in the tightest fit there is: an **iPhone SE**, with its
+small screen, home button and Touch ID, and the **largest text** iOS has. It brings the vault over,
+turns on Touch ID and a PIN, opens a credential, locks, and opens the vault again with the PIN and with
+a finger. Every button must be within reach, also while the keyboard or the keypad covers half of the
+screen.
+
+At each step both save a screenshot, then check the screen shows what it should. If one does
 not, the test fails, and so does the build. The screenshots are saved either way.
 
 **Where to see them:** on GitHub, open the run under **Actions**, scroll down to
-**Artifacts** and download **iphone-playtest** (kept 30 days). It is a zip of pictures named
-`01-first-screen.png`, `02-unlock-screen.png` and so on, in the order they were taken. When
-the test fails, Xcode also keeps its own pictures from around the failure.
+**Artifacts** and download **iphone-playtest** and **iphone-se-playtest** (kept 30 days). Each is a zip
+of pictures named `01-first-screen.png`, `02-unlock-screen.png` and so on, in the order they were
+taken. For a step that failed there is a text file too, with everything that was on the screen.
 
 **How the vault gets in:** the test does not drive the iOS file picker. It is Apple's screen,
 not ours, and flaky to drive. Instead the test starts the app with `-importVault <path>`, and
@@ -55,12 +67,15 @@ through the same import code and checks as a picked one. `-lockAfter <seconds>` 
 than after five minutes. Both are in Debug builds only (`#if DEBUG`); a Release build does not have
 them at all.
 
-**Not tested yet:** Face ID, which the Simulator cannot be relied on to answer, and the security
-chip itself. The Simulator has none, so an ordinary key stands in for it there. The rest of the PIN
-is the same code as on a phone.
+**What only a real iPhone can show.** The Simulator runs the same code as a phone, but Apple's
+stand-ins answer it. Its security chip is only software. Its Face ID believes whatever the test tells
+it. And its Keychain hands the key over without asking, also after the faces on the phone have
+changed, where a real one has destroyed it. The list in [INSTALL.md](INSTALL.md) goes through these.
 
-On a Mac, after `xcodegen generate`: pick an iPhone Simulator in Xcode and press Cmd+U. The
-screenshots are in the test report (the Report navigator).
+On a Mac, after `xcodegen generate`: pick an iPhone Simulator with Face ID in Xcode, tick Features >
+Face ID > Enrolled in the Simulator, and run `testMainPath` with the diamond next to it. For
+`testSmallIPhone` pick an iPhone SE and tick Touch ID > Enrolled. The screenshots are in the test
+report (the Report navigator).
 
 ## What it does
 
@@ -89,6 +104,9 @@ back would quietly undo a password change. If that record is ever damaged, it sa
 nothing in until you press **Forget this phone** and bring your vault over again.
 
 The app takes only Apple's own keyboard. Others can send what you type to whoever made them.
+
+The app switcher shows an empty card instead of your vault. Screenshots are another matter: an iPhone
+app cannot forbid them, as the Android app does. So a password only shows while you ask for it.
 
 ## The stick is not a key here
 
@@ -133,6 +151,9 @@ App/                     the SwiftUI app
     PhoneVault.swift     importing a vault, the three ways in, the lock
     UnlockView.swift     first run, the ways in, "Forget this phone"
     VaultView.swift      search, list, one credential
+    Look.swift           the buttons and boxes, brass on near-black
+  Assets.xcassets/       the colours, the logo, and the app icon: the same shapes as tools/IconMaker
+                         draws, but square, because iOS rounds the corners itself
   UITests/
     ThreewardUITests.swift   the play-test
   project.yml            XcodeGen spec - there is no .xcodeproj in the repo on purpose
@@ -192,3 +213,10 @@ Building and the Simulator are free on GitHub. A real iPhone is where money star
 - **Rent a Mac by the hour** — Scaleway M1 is roughly €0.10/hour — for anything that needs
   Xcode in front of you.
 - **A used Mac mini M1** — around $300–400 if you will keep updating the app for years.
+
+## Before the first real version
+
+- [ ] Try it on a real iPhone, with the list in [INSTALL.md](INSTALL.md)
+- [ ] The names and licences of what is inside it (libsodium and the word list), in `NOTICES.txt` and in
+  the app
+- [ ] A paid Apple developer account, then TestFlight and the App Store
