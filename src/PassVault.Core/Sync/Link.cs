@@ -19,6 +19,9 @@ public abstract class Link : IAsyncDisposable
     /// <summary>No more will come. What came in before can still be read.</summary>
     protected void Gone() => _pieces.Writer.TryComplete(new IOException("The other device is gone."));
 
+    /// <summary>Fails with that IOException as soon as the other device is gone.</summary>
+    protected Task UntilGone => _pieces.Reader.Completion;
+
     /// <summary>
     /// The next bytes, this many. Waits for them until stop. Throws IOException when the other device goes
     /// before it has sent them.

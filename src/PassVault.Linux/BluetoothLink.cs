@@ -127,11 +127,12 @@ public sealed class BluetoothLink : Link
     public override async Task Send(byte[] bytes, CancellationToken stop)
     {
         foreach (var piece in bytes.Chunk(_pieceSize))
-            await Ask(_toPhone, Stream, "WriteValue", stop, "aya{sv}", (ref MessageWriter to) =>
+            // BlueZ may never answer a piece that was on its way when the phone went, or when Bluetooth was switched off.
+            await await Task.WhenAny(UntilGone, Ask(_toPhone, Stream, "WriteValue", stop, "aya{sv}", (ref MessageWriter to) =>
             {
                 to.WriteArray(piece);
                 to.WriteDictionary(new Dictionary<string, VariantValue>());
-            });
+            }));
     }
 
     /// <summary>
