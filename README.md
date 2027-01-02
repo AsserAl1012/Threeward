@@ -62,6 +62,8 @@ src/PassVault.Core/          all the logic, no screens - shared by Windows and L
   Model/Entry.cs             one saved credential
   Import/CsvImport.cs        reading exports from browsers and other password managers
   Licensing/Licence.cs       checking a licence, on your own machine
+  Sync/Noise.cs              how a phone and a computer prove to each other that they hold the same vault
+  Sync/PhoneSync.cs          the computer's half of a sync, all but the radio
   Vault/VaultFile.cs         reading and writing vault.pv
   Vault/OpenVault.cs         an open vault: every change saved the safe way
   Machine/DeviceSecret.cs    this PC's 32-byte secret, sealed in the TPM
@@ -81,6 +83,8 @@ src/PassVault.App/           the Windows app, Threeward.exe (the window you actu
   SettingsWindow.xaml        its colours, where things are, the text size and what you see while it opens, with a preview
   Film.cs                    plays an unlock drawing
   RecoveryWindow.xaml        replacing a lost, stolen or broken stick
+  SyncWindow.xaml            finds the phone, asks, and sends it the vault
+  BluetoothLink.cs           Windows' Bluetooth. The Linux app has one of its own
 src/PassVault.Linux/         threeward-gui, the Linux window app (Avalonia, Wayland first) - the same screens
 src/PassVault.Cli/           threeward, the terminal app - commands, and full screen (Tui.cs)
 src/PassVault.Tests/         the tests
@@ -113,7 +117,9 @@ dotnet test
 - [~] **Step 6** — iPhone app: written and reviewed. GitHub's Macs test the format code, and build the app and start it in the iPhone Simulator. Not yet on a real iPhone. See [ios/README.md](ios/README.md)
 - [~] **Android app** — a test version runs in the emulator: bring the vault over, open it with the 12
   words, a fingerprint or a PIN, search, show, copy. See [android/README.md](android/README.md)
-- [ ] **Step 7** — sync server (LAN version designed and reviewed; blocked on network, see notes)
+- [~] **Step 7** — sync: the vault goes from the computer to the phone over Bluetooth, with no server.
+  Windows and Linux can send it, and it is tested with pretend phones. Not yet with a real one. See
+  "Sync" in [DESIGN.md](DESIGN.md)
 - [x] **Brand, installer and licensing** — see LICENCE.md and installer/
 - [x] **Linux** — the terminal app and the window app, settings, Linux's own protections, a
   tarball that installs without root. Tested on Ubuntu 24.04, Debian 13, Fedora 45, Arch,

@@ -201,9 +201,14 @@ public partial class MainWindow : Window
         LicenceButton.Content = licence is null ? "Free version" : licence.Name;
     }
 
-    private void OnLicence(object sender, RoutedEventArgs e)
+    private void OnLicence(object sender, RoutedEventArgs e) => OpenLicence();
+
+    /// <param name="why">What was pressed that needs a licence, when that opened it.</param>
+    private void OpenLicence(string why = "")
     {
-        ShowOver(new LicenceWindow { Owner = this });
+        var licence = new LicenceWindow { Owner = this };
+        licence.Say(why, error: false);
+        ShowOver(licence);
         ShowLicence();
     }
 
@@ -851,6 +856,11 @@ public partial class MainWindow : Window
 
     private void OnSync(object sender, RoutedEventArgs e)
     {
+        if (!SettingsWindow.Licensed)
+        {
+            OpenLicence(LicenceText.ForSync);
+            return;
+        }
         // What is being edited is not on the stick yet, so the phone would not get it.
         if (Settled(() => OnSync(sender, e)))
             ShowOver(new SyncWindow(_masterKey, () => PhoneSync.FromStick(_stickRoot, _masterKey, _revision)) { Owner = this });

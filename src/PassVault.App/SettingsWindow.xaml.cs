@@ -190,7 +190,7 @@ public partial class SettingsWindow : Window
 
     // ---- saving ----
 
-    private static bool Licensed => LicenceStore.Load(MachineStore.DefaultFolder) is not null;
+    internal static bool Licensed => LicenceStore.Load(MachineStore.DefaultFolder) is not null;
 
     private void OnSave(object sender, RoutedEventArgs e)
     {

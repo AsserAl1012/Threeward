@@ -51,6 +51,9 @@ public partial class VaultView : UserControl
     /// <summary>The licence is up because Save was pressed on the settings screen for a look that comes with it.</summary>
     private bool _saveWaits;
 
+    /// <summary>The button that opened the settings, the licence or a sync.</summary>
+    private Control? _cameFrom;
+
     /// <summary>The vault was locked - the window goes back to the unlock screen, with the reason.</summary>
     public event Action<string?>? Locked;
 
@@ -131,9 +134,10 @@ public partial class VaultView : UserControl
     /// </summary>
     private void Show(Control pane)
     {
+        var focused = _window?.FocusManager?.GetFocusedElement() as Control;
         // With a frame round it for somebody who came by keyboard, and without one after a click, as everywhere else.
-        bool keys = (_window?.FocusManager?.GetFocusedElement() as Control)?.Classes.Contains(":focus-visible") == true;
-        var button = SettingsPane.IsVisible ? Gear : SyncPane.IsVisible ? SyncButton : LicenceButton;
+        bool keys = focused?.Classes.Contains(":focus-visible") == true;
+        if (Panes.IsVisible) _cameFrom = focused;
 
         foreach (var each in new Control[] { Panes, SettingsPane, LicencePane, SyncPane }) each.IsVisible = each == pane;
         Tools.IsVisible = pane == Panes;
@@ -142,9 +146,9 @@ public partial class VaultView : UserControl
         // is not the box: in a small window that scrolls past all of the text.
         Dispatcher.UIThread.Post(() =>
         {
-            Control next = pane == SettingsPane ? SettingsPane.PickedCard : pane == LicencePane ? LicenceTitle
-                         : SyncPane.Content is SyncView sync ? sync.Words : button;
-            next.Focus(keys ? NavigationMethod.Tab : NavigationMethod.Unspecified);
+            var next = pane == SettingsPane ? SettingsPane.PickedCard : pane == LicencePane ? LicenceTitle
+                     : SyncPane.Content is SyncView sync ? sync.Words : _cameFrom;
+            next?.Focus(keys ? NavigationMethod.Tab : NavigationMethod.Unspecified);
         }, DispatcherPriority.Input);
     }
 
@@ -645,6 +649,12 @@ public partial class VaultView : UserControl
 
     private void OnSync(object? sender, RoutedEventArgs e)
     {
+        if (!Licensed)
+        {
+            OpenLicence();   // what is being edited stays in its boxes
+            Say(LicenceText.ForSync, bad: false);
+            return;
+        }
         if (SaveIfEdited() is { } refused) { Say(refused); return; }   // the phone gets what is on the stick
         Say("");
         var sync = new SyncView(_vault);
