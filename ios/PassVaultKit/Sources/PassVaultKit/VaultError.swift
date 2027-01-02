@@ -9,7 +9,6 @@ public enum VaultError: LocalizedError, Equatable {
     case badPhrase(String)
     case noSlot(String)
     case newerFormat(Int)
-    case olderThanWeHaveSeen
 
     public var errorDescription: String? {
         switch self {
@@ -27,9 +26,6 @@ public enum VaultError: LocalizedError, Equatable {
             return "This vault has no \"\(name)\" way in."
         case .newerFormat(let version):
             return "This vault was written by a newer version of Threeward (format \(version)). Update the app."
-        case .olderThanWeHaveSeen:
-            return "This vault is older than the one this phone last saw. Someone may have put an old copy back, "
-                 + "which would quietly undo password changes. Refusing to open it."
         }
     }
 }

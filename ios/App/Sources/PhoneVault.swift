@@ -2,6 +2,13 @@ import Foundation
 import PassVaultKit
 import SwiftUI
 
+/// What went wrong, or that it went right. Each one is new, also when it says the same as the last.
+struct News: Equatable {
+    let id = UUID()
+    let text: String
+    var isGood = true
+}
+
 /// The phone's copy of the vault and the ways into it.
 ///
 /// Version 1 only reads. Changes are made on the computer and brought over by importing
@@ -21,17 +28,20 @@ final class PhoneVault: ObservableObject {
     /// or changed. Someone who gets hold of the open phone cannot add a way in of their own.
     @Published var choosingWaysIn = false
 
+    /// Shown under the title, where it is in view on a small iPhone too, and read out by VoiceOver.
+    @Published var news: News?
+
     @Published var search = ""
 
     private var masterKey: Data?
 
     /// Bumped by lock(). An unlock that was already running checks it before publishing, so
     /// locking during the second Argon2 takes cannot be undone by the work finishing late.
-    private var generation = 0
+    /// UnlockView throws away what was typed when it changes.
+    @Published private(set) var generation = 0
 
     private let folder: URL
-    private let vaultPath: URL
-    private let records: Records
+    private let copy: VaultCopy
     private let pin: PinKey
 
     init() {
@@ -45,8 +55,7 @@ final class PhoneVault: ObservableObject {
         try? folder.setResourceValues(values)
 
         self.folder = folder
-        vaultPath = folder.appendingPathComponent("vault.pv")
-        records = Records(file: folder.appendingPathComponent("seen.json"))
+        copy = VaultCopy(folder: folder)
         pin = PinKey(file: folder.appendingPathComponent("pin.json"))
         look()
     }
@@ -59,33 +68,22 @@ final class PhoneVault: ObservableObject {
 
     // ---- bringing a vault over from the computer ----
 
-    /// Copy in a vault file the user picked. Refuses one older than we have already seen,
-    /// which is what stops an old copy quietly undoing a password change.
+    /// Copy in a vault file the person picked. VaultCopy says which ones it refuses.
     func importVault(from url: URL) throws {
         let reachable = url.startAccessingSecurityScopedResource()
-        defer { if reachable { url.stopAccessingSecurityScopedResource() } }
+        defer {
+            if reachable { url.stopAccessingSecurityScopedResource() }
+            look()
+        }
 
         // A video picked by mistake must not use up all the memory.
         if let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 64 << 20 {
             throw PhoneError("That file is far too big to be a Threeward vault.")
         }
-        let incoming = try Data(contentsOf: url)
-        let header = try VaultFile.readHeader(incoming)
-        if try records.isOlder(header) { throw VaultError.olderThanWeHaveSeen }
-
-        // A different vault, or one re-keyed after a theft, has a new master key: Face ID and the PIN no
-        // longer fit. The copy here may be damaged - that is one reason to bring a new one - so a header
-        // that cannot be read counts as different.
-        let current = (try? Data(contentsOf: vaultPath)).flatMap { try? VaultFile.readHeader($0) }
-        if current?.vaultId != header.vaultId || current?.epoch != header.epoch {
+        try copy.bringIn(Data(contentsOf: url)) {
             Keychain.forgetMasterKey()
             pin.forget()
         }
-
-        // Atomic, or a kill mid-write leaves a half file that nothing can open and no
-        // screen can replace.
-        try incoming.write(to: vaultPath, options: [.atomic, .completeFileProtection])
-        look()
     }
 
     // ---- the ways in ----
@@ -97,7 +95,7 @@ final class PhoneVault: ObservableObject {
         try Mnemonic.parse(phrase)   // gives a per-word message on a typo
 
         let g = generation
-        let vault = try Data(contentsOf: vaultPath)
+        let vault = try copy.read()
         let key = try await Task.detached(priority: .userInitiated) {
             do {
                 return try VaultFile.unlockWithPhrase(vault, phrase: phrase)
@@ -105,10 +103,11 @@ final class PhoneVault: ObservableObject {
                 throw PhoneError("Those 12 words are a valid phrase, but they do not open this vault.")
             }
         }.value
-        try finishOpening(vault: vault, key: key, generation: g)
+        try finishOpening(key: key, generation: g)
 
         look()
         choosingWaysIn = isOpen
+        if isOpen { news = News(text: "Your vault is open.") }
     }
 
     func openWithFaceId() async throws {
@@ -116,26 +115,28 @@ final class PhoneVault: ObservableObject {
 
         let g = generation
         guard let key = try await Keychain.loadMasterKey() else { return }
-        try finishOpening(vault: Data(contentsOf: vaultPath), key: key, generation: g)
+        try finishOpening(key: key, generation: g)
     }
 
     func openWithPin(_ typed: String) async throws {
         defer { look() }   // gone after the tenth wrong one
 
         let g = generation
-        let vault = try Data(contentsOf: vaultPath)
-        let vaultId = try VaultFile.readHeader(vault).vaultId
+        let vaultId = try VaultFile.readHeader(copy.read()).vaultId
         let key = try await Task.detached(priority: .userInitiated) { [pin] in
             try pin.load(typed, vaultId: vaultId)
         }.value
-        try finishOpening(vault: vault, key: key, generation: g)
+        try finishOpening(key: key, generation: g)
     }
 
     func turnOnFaceId() async throws {
         defer { look() }
         // Tried once now, so that nobody finds out later that it does not know them. iOS also asks here
         // whether the app may use Face ID at all.
-        if try await Keychain.ask() != nil { try Keychain.saveMasterKey(openKey()) }
+        if try await Keychain.ask() != nil {
+            try Keychain.saveMasterKey(openKey())
+            news = News(text: "\(biometry.name) is on.")
+        }
     }
 
     func turnOnPin(_ chosen: String) async throws {
@@ -143,20 +144,23 @@ final class PhoneVault: ObservableObject {
         defer { look() }
 
         let key = try openKey()
-        let vaultId = try VaultFile.readHeader(Data(contentsOf: vaultPath)).vaultId
+        let vaultId = try VaultFile.readHeader(copy.read()).vaultId
         try await Task.detached(priority: .userInitiated) { [pin] in
             try pin.save(chosen, masterKey: key, vaultId: vaultId)
         }.value
+        news = News(text: "A PIN is on.")
     }
 
     func turnOffFaceId() {
         Keychain.forgetMasterKey()
         look()
+        news = News(text: "\(biometry.name) is off.")
     }
 
     func turnOffPin() {
         pin.forget()
         look()
+        news = News(text: "The PIN is off.")
     }
 
     func lock() {
@@ -169,6 +173,7 @@ final class PhoneVault: ObservableObject {
 
         entries = []
         search = ""
+        news = nil   // it can quote one of the 12 words
         isOpen = false
         choosingWaysIn = false
     }
@@ -212,7 +217,7 @@ final class PhoneVault: ObservableObject {
 
     /// Look again at what is on this phone.
     private func look() {
-        hasVault = FileManager.default.fileExists(atPath: vaultPath.path)
+        hasVault = copy.exists
         hasFaceId = hasVault && Keychain.hasMasterKey
         hasPin = hasVault && pin.isSetUp
         biometry = Keychain.biometry()
@@ -223,17 +228,13 @@ final class PhoneVault: ObservableObject {
         return masterKey
     }
 
-    private func finishOpening(vault: Data, key: Data, generation g: Int) throws {
+    private func finishOpening(key: Data, generation g: Int) throws {
         // Locked while this was working - throw the result away rather than quietly
         // unlocking an app that is sitting in the background.
         guard g == generation else { return }
 
-        let loaded = try VaultFile.readEntries(vault, masterKey: key)
-        // Only now, with the body open, is the header proven genuine - so only now is it recorded.
-        try records.opened(VaultFile.readHeader(vault))
-
+        entries = try copy.entries(masterKey: key)
         masterKey = key
-        entries = loaded
         isOpen = true
     }
 }
