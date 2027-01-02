@@ -44,7 +44,7 @@ final class ThreewardUITests: XCTestCase {
         if gotIt.waitForExistence(timeout: 5) { gotIt.tap() }
         tap(app.buttons["Open my vault"])
         step("03-wrong-word", shows: text(in: app, "robit"))
-        leaveAndComeBack(app)
+        leaveAndComeBack()
         XCTAssertTrue(words.waitForExistence(timeout: 10))
         XCTAssertEqual(words.value as? String, "")
         XCTAssertFalse(text(in: app, "robit").exists, "the message should be gone too")
@@ -86,7 +86,7 @@ final class ThreewardUITests: XCTestCase {
 
         // 10. Search.
         type("bank", into: app.searchFields.firstMatch)
-        waitUntilGone(text(in: app, "github.com"))
+        wait(for: "exists == false", on: text(in: app, "github.com"))
         step("10-search", shows: text(in: app, "bank.example"))
 
         // 11. Open it. The password starts hidden.
@@ -124,10 +124,10 @@ final class ThreewardUITests: XCTestCase {
         bottom.press(forDuration: 0.1, thenDragTo: middle, withVelocity: .default, thenHoldForDuration: 1)
         step("16-app-switcher", shows: iOS.staticTexts["Threeward"])
         app.activate()
-        waitUntilGone(iOS.staticTexts["Threeward"])
+        wait(for: "exists == false", on: iOS.staticTexts["Threeward"])
 
         // 17. Leaving the app locks it.
-        leaveAndComeBack(app)
+        leaveAndComeBack()
         step("17-locked-after-leaving", shows: app.buttons["Unlock with PIN"])
 
         // 18. A face the phone does not know opens nothing, and Cancel leads back to the other ways in.
@@ -152,7 +152,7 @@ final class ThreewardUITests: XCTestCase {
         step("20-open-while-touched", shows: text(in: app, "github.com"))
 
         // 21. Left alone, it locks itself.
-        step("21-locked-by-itself", shows: app.buttons["Unlock with PIN"], timeout: 120)
+        step("21-locked-by-itself", shows: text(in: app, "nobody used it for a while"), timeout: 120)
 
         // 22. A file that was cut off on the way still looks like a vault, so it comes in.
         let good = try fixture("fixture-vault")
@@ -194,23 +194,25 @@ final class ThreewardUITests: XCTestCase {
         tap(app.alerts.buttons["Cancel"])
         forgetThisPhone(app)
 
-        // 28. After that there is nothing on it, and the vault can be brought over again.
+        // 28. After that there is nothing on it.
         step("28-forgotten", shows: app.buttons["Choose your vault file"])
-        tap(app.buttons["Choose your vault file"])
-        XCTAssertTrue(app.buttons["Open my vault"].waitForExistence(timeout: 10))
 
-        // 29. Which version this is, and whose work is inside.
+        // 29. A file that was cut off is now the only copy. The app says what will help.
+        try good.dropLast(5).write(to: file)
+        tap(app.buttons["Choose your vault file"])
+        type(phrase, into: words)
+        tap(app.buttons["Open my vault"])
+        step("29-only-copy-damaged", shows: text(in: app, "Another copy of it"), timeout: 60)
+
+        // 30. Which version this is, and whose work is inside.
         tap(app.buttons["About Threeward"])
-        step("29-about", shows: text(in: app, "Version 1"))
+        step("30-about", shows: text(in: app, "Version 1"))
         XCTAssertTrue(text(in: app, "Frank Denis").exists)
         tap(app.buttons["Done"])
 
-        // 30. The icon among the other apps. They fill the first page, so it is on the second.
-        XCUIDevice.shared.press(.home)
-        let icon = iOS.icons["Threeward"].firstMatch
-        XCTAssertTrue(icon.waitForExistence(timeout: 30))
-        if !icon.isHittable { iOS.swipeLeft() }
-        step("30-icon", shows: icon)
+        // 31. The icon among the other apps.
+        goHome()
+        step("31-icon", shows: icon)
     }
 
     /// The tightest fit there is: an iPhone SE, with its small screen, home button and Touch ID, and the largest
@@ -249,7 +251,7 @@ final class ThreewardUITests: XCTestCase {
         step("10-last-line", shows: text(in: app, "Read only on the phone"))
 
         // 11. and 12. A finger the phone does not know.
-        leaveAndComeBack(app)
+        leaveAndComeBack()
         step("11-locked", shows: app.buttons["Unlock with Touch ID"])
         press(app.buttons["Unlock with Touch ID"], showing: "fingerTouch.nomatch", until: text(in: iOS, "Again"))
         step("12-unknown-finger", shows: iOS.buttons["Cancel"])
@@ -330,14 +332,22 @@ final class ThreewardUITests: XCTestCase {
             CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true)
     }
 
-    /// To the home screen, and back once the app has really left the screen.
+    /// The app's icon on the home screen.
     @MainActor
-    private func leaveAndComeBack(_ app: XCUIApplication) {
+    private var icon: XCUIElement { iOS.icons["Threeward"].firstMatch }
+
+    /// To the home screen. It is there once a finger can reach the icon. Xcode's own word for which app is in front,
+    /// `state`, can be wrong for half a minute.
+    @MainActor
+    private func goHome() {
         XCUIDevice.shared.press(.home)
-        let left = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "state != %lu", XCUIApplication.State.runningForeground.rawValue), object: app)
-        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 30), .completed, "the app never left the screen")
-        app.activate()
+        wait(for: "isHittable == true", on: icon)
+    }
+
+    @MainActor
+    private func leaveAndComeBack() {
+        goHome()
+        icon.tap()
     }
 
     @MainActor
@@ -416,9 +426,9 @@ final class ThreewardUITests: XCTestCase {
     }
 
     @MainActor
-    private func waitUntilGone(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 10), .completed,
-                       "still showing \(element)", file: file, line: line)
+    private func wait(for condition: String, on element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let met = XCTNSPredicateExpectation(predicate: NSPredicate(format: condition), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [met], timeout: 30), .completed,
+                       "never \(condition): \(element)", file: file, line: line)
     }
 }

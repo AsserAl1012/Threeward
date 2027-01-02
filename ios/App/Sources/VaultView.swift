@@ -99,6 +99,7 @@ struct EntryView: View {
                             HStack {
                                 Button {
                                     showingPassword.toggle()
+                                    say(showingPassword ? "Password shown" : "Password hidden")
                                 } label: {
                                     Image(systemName: showingPassword ? "eye.slash" : "eye")
                                 }
@@ -168,6 +169,11 @@ struct EntryView: View {
         .accessibilityLabel("Copy \(label.lowercased())")
     }
 
+    /// VoiceOver does not say by itself what a button has changed elsewhere on the screen.
+    private func say(_ text: String) {
+        UIAccessibility.post(notification: .announcement, argument: text)
+    }
+
     /// iOS can expire a clipboard item by itself, which is better than us trying to wipe it
     /// later - it works even if the app has been closed by then.
     private func copy(_ value: String, _ what: String) {
@@ -179,8 +185,7 @@ struct EntryView: View {
             options: [.expirationDate: Date().addingTimeInterval(20), .localOnly: true]
         )
         toast = "\(what) copied - the clipboard clears in 20 seconds"
-        // VoiceOver does not read out what appears elsewhere on the screen by itself.
-        UIAccessibility.post(notification: .announcement, argument: toast)
+        say(toast)
 
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 4_000_000_000)

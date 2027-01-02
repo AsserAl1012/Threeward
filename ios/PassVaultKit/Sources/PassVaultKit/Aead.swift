@@ -21,14 +21,13 @@ public enum Aead {
             authenticating: aad
         )
 
-        guard let combined = box.combined else { throw VaultError.corrupt("could not seal") }
-        return combined
+        return box.combined!   // there is none only for a nonce that is not 12 bytes long
     }
 
     /// Decrypt. Throws if the key, the blob or the aad is wrong.
     public static func open(key: Data, blob: Data, aad: Data) throws -> Data {
         guard key.count == keySize else { throw VaultError.badKeySize(key.count) }
-        guard blob.count >= nonceSize + tagSize else { throw VaultError.corrupt("sealed blob is too short") }
+        guard blob.count >= nonceSize + tagSize else { throw VaultError.damaged }
 
         do {
             let box = try AES.GCM.SealedBox(combined: blob)

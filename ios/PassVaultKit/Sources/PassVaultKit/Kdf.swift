@@ -54,12 +54,12 @@ public enum Kdf {
     }()
 
     public static func derive(secret: Data, salt: Data, settings: KdfSettings) throws -> Data {
-        guard ready else { throw VaultError.corrupt("libsodium would not start") }
-
         // Every slot, phrase or PIN, is tried through here, so this is where the limits hold:
         // before Argon2 runs, and before a negative or huge number from the header is used.
-        guard settings.isWithinLimits else { throw VaultError.corrupt("the settings for making its key are out of range") }
-        guard salt.count == KdfSettings.saltSize else { throw VaultError.corrupt("salt must be 16 bytes") }
+        guard settings.isWithinLimits, salt.count == KdfSettings.saltSize else { throw VaultError.damaged }
+
+        let couldNot = PhoneError("This phone could not work out the key. Close other apps, so that it has more memory, and try again.")
+        guard ready else { throw couldNot }
 
         var out = [UInt8](repeating: 0, count: settings.outputBytes)
         let secretBytes = [UInt8](secret)
@@ -88,7 +88,7 @@ public enum Kdf {
             }
         }
 
-        guard result == 0 else { throw VaultError.corrupt("Argon2id failed - probably out of memory") }
+        guard result == 0 else { throw couldNot }
         return Data(out)
     }
 

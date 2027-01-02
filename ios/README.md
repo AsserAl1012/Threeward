@@ -41,16 +41,17 @@ Simulator and taps through it the way a person would, with the shared test vault
 19. shows it the right one, which opens the vault
 20. starts the app again, with 45 seconds instead of five minutes until it locks itself, opens the
     vault with the PIN and keeps touching the screen: it stays open
-21. lets go, and it locks itself
+21. lets go, and it locks itself and says why
 22. brings over a vault file that was cut off on the way, which still looks like one
 23. opens it, which cannot work: the app puts the copy from before back, and that one opens
 24. brings over another vault, which is refused
 25. brings over a vault older than the newest one the phone has seen, which is refused
 26. damages the phone's own record of what it has seen: then no vault is let in
 27. presses "Forget this phone", which asks first
-28. says yes, is back at the first screen, and brings the vault over again
-29. looks at **About Threeward**: the version, and whose work is inside
-30. goes to the home screen and looks for the app's icon
+28. says yes, and is back at the first screen
+29. brings the cut-off file over again, which is the only copy now: the app says what will help
+30. looks at **About Threeward**: the version, and whose work is inside
+31. goes to the home screen and looks at the app's icon
 
 A second, shorter one runs at the same time in the tightest fit there is: an **iPhone SE**, with its
 small screen, home button and Touch ID, and the **largest text** iOS has. It brings the vault over,
@@ -120,6 +121,9 @@ on the phone is refused until you press **Forget this phone**.
 It remembers the newest copy of each vault it has opened, and refuses an older one: an old copy put
 back would quietly undo a password change. If that record is ever damaged, it says so and lets
 nothing in until you press **Forget this phone** and bring your vault over again.
+
+It never goes online: there is no code for that in it. Its copy of your vault stays out of iCloud, and out of
+the backups a computer makes of the phone.
 
 The app takes only Apple's own keyboard. Others can send what you type to whoever made them.
 

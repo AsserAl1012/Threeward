@@ -22,7 +22,7 @@ public enum KeyWrap {
     public static func unwrapWithPhrase(
         slot: KeySlot, phrase: String, vaultId: String, kdf: KdfSettings
     ) throws -> Data {
-        guard slot.name == recoverySlot else { throw VaultError.noSlot(recoverySlot) }
+        guard slot.name == recoverySlot else { throw VaultError.damaged }
 
         let (salt, blob) = try decode(slot)
         let key = try Kdf.derive(password: Mnemonic.normalise(phrase), salt: salt, settings: kdf)
@@ -32,7 +32,7 @@ public enum KeyWrap {
 
     private static func decode(_ slot: KeySlot) throws -> (salt: Data, blob: Data) {
         guard let salt = Data(base64Encoded: slot.salt), let blob = Data(base64Encoded: slot.blob) else {
-            throw VaultError.corrupt("a key slot is not valid base64")
+            throw VaultError.damaged
         }
         return (salt, blob)
     }
