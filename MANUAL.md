@@ -880,7 +880,8 @@ What you were typing on the PC is saved first, so it goes along.
 - **The phone does not take an older vault** than one it has already opened. Somebody may have put an old copy
   back on your stick, to undo a password change.
 - **It asks first if the phone has more than the PC**, and names what would be gone. That can happen when you went
-  back to an older backup on the PC and changed things from there.
+  back to an older backup on the PC and changed things from there. It also asks when you bring the vault over as a
+  file.
 - **After Replace stick**, the phone needs the new vault as a file once, as the first time.
 - **On Windows** it needs Windows 10 version 2004 or newer. **On Linux** it needs BlueZ, Linux's own Bluetooth
   service, which nearly every desktop has. The terminal app cannot do it.

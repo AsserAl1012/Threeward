@@ -387,6 +387,10 @@ You bring `vault.pv` over to the phone as a file. The rules for that, the same o
 - **The new file has to open before the old one goes.** A file that was cut off on the way still has a
   good header. So the app keeps the copy from before until the new one has opened. If the contents do
   not open, it puts the old copy back and says so.
+- **Nothing goes without a question.** If the copy from before has an entry that the new file lacks, or a
+  later one, the phone names it and asks whether to take the new file anyway. A sync asks the same. If the
+  phone locks while it asks, both files stay, and it asks again at the next unlock. After a re-key the copy
+  from before does not open any more, so there is nothing to compare.
 - **One vault at a time.** A file with another `vaultId` is refused, or one wrong tap would replace your
   vault. **Forget this phone** makes room for it. A higher `epoch` is your own vault after a re-key: it
   is let in, and ends the PIN and the fingerprint or face, because the master key is a new one. If the
