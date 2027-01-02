@@ -79,7 +79,8 @@ public sealed class BluetoothLink : Link
         }
         finally
         {
-            await Ask(adapter, Adapter, "StopDiscovery", default);
+            // Switched off meanwhile, it has stopped by itself.
+            if ((await All(Adapter)).TryGetValue(adapter, out var now) && IsOn(now)) await Ask(adapter, Adapter, "StopDiscovery", default);
         }
     }
 
