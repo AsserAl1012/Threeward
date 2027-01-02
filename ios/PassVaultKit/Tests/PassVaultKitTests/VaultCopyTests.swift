@@ -71,7 +71,7 @@ final class VaultCopyTests: XCTestCase {
 
     func testWithNothingToGoBackToADamagedFileIsCalledDamaged() throws {
         try bringIn(vault(1).dropLast(5))
-        XCTAssertTrue(error { _ = try opened() }.contains("This vault file is damaged"))
+        XCTAssertEqual(error { _ = try opened() }, VaultError.damaged.errorDescription)
         try bringIn(vault(1))
         XCTAssertEqual(try opened(), "revision 1")
     }

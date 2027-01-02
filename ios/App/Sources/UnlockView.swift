@@ -79,9 +79,10 @@ struct UnlockView: View {
                 .padding()
                 .buttonStyle(QuietButton())
             }
-            .onChange(of: vault.news) { news in
+            // Not onChange: this page can also come up with a message on it.
+            .task(id: vault.news) {
                 page.scrollTo("title", anchor: .top)
-                isReadingNews = news != nil   // VoiceOver goes to it, and so reads it out
+                isReadingNews = vault.news != nil   // VoiceOver goes to it, and so reads it out
             }
         }
         .background(Color("Void"))

@@ -21,9 +21,10 @@ public struct VaultHeader: Codable, Equatable, Sendable {
         self.slots = slots
     }
 
+    /// The one slot of this name. None, or two, is a damaged file.
     public func slot(_ name: String) throws -> KeySlot {
         let found = slots.filter { $0.name == name }
-        guard found.count == 1, let slot = found.first else { throw VaultError.noSlot(name) }
+        guard found.count == 1, let slot = found.first else { throw VaultError.damaged }
         return slot
     }
 
@@ -59,7 +60,7 @@ public enum VaultFile {
             let json = try Aead.open(key: masterKey, blob: parts.body, aad: parts.headerBytes)
             return try JSONDecoder().decode([Entry].self, from: json)
         } catch {
-            throw VaultError.corrupt("the credentials inside could not be read")
+            throw VaultError.damaged
         }
     }
 
@@ -83,7 +84,7 @@ public enum VaultFile {
 
         let headerLength = Int(uint32LE(file, 6))
         guard headerLength >= 0, prefixSize + headerLength <= file.count else {
-            throw VaultError.corrupt("the header length does not fit")
+            throw VaultError.damaged
         }
 
         // The header is authenticated as the exact bytes on disk, never re-encoded -
@@ -95,7 +96,7 @@ public enum VaultFile {
             let header = try JSONDecoder().decode(VaultHeader.self, from: headerBytes)
             return (header, headerBytes, body)
         } catch {
-            throw VaultError.corrupt("the header could not be read")
+            throw VaultError.damaged
         }
     }
 

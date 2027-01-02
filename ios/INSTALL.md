@@ -50,7 +50,7 @@ only a real iPhone can show. Start with the made-up test vault, not your own: co
 5. **Leaving.** With the vault open, look at the app switcher: the app's card must be empty. Go to the
    home screen and back: the vault is locked.
 6. **Five minutes.** Set Settings > Display & Brightness > Auto-Lock to Never, open the vault and leave
-   the phone alone. After five minutes the vault is locked. Set Auto-Lock back.
+   the phone alone. After five minutes the vault is locked and the app says why. Set Auto-Lock back.
 7. **The clipboard.** Copy the password and paste it in Notes. Wait 20 seconds and paste again: nothing
    is left to paste.
 8. **Ten wrong PINs.** After the tenth, the app says the PIN is deleted. Face ID and the 12 words still

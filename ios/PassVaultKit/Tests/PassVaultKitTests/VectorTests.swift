@@ -123,9 +123,7 @@ final class VectorTests: XCTestCase {
                 XCTAssertThrowsError(
                     try KeyWrap.unwrapWithPhrase(slot: slot, phrase: "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong", vaultId: "vault", kdf: kdf)
                 ) { error in
-                    guard case .corrupt(_)? = error as? VaultError else {
-                        return XCTFail("\(kdf) should be a damaged file, got \(error)")
-                    }
+                    XCTAssertEqual(error as? VaultError, .damaged, "\(kdf)")
                 }
             }
         }

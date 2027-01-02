@@ -42,7 +42,7 @@ public enum Mnemonic {
     public static func fromEntropy(_ entropy: Data) throws -> String {
         let bytes = [UInt8](entropy)
         guard bytes.count % 4 == 0, bytes.count >= 16, bytes.count <= 32 else {
-            throw VaultError.corrupt("entropy must be 16, 20, 24, 28 or 32 bytes")
+            throw PhoneError("Entropy must be 16, 20, 24, 28 or 32 bytes.")
         }
 
         let hash = [UInt8](SHA256.hash(data: entropy))
