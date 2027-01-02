@@ -54,7 +54,8 @@ Simulator and taps through it the way a person would, with the shared test vault
 A second, shorter one runs at the same time in the tightest fit there is: an **iPhone SE**, with its
 small screen, home button and Touch ID, and the **largest text** iOS has. It brings the vault over,
 turns on Touch ID and a PIN, opens a credential, locks, and opens the vault again with the PIN and with
-a finger. Every button must be within reach, also while the keyboard or the keypad covers half of the
+a finger. Then it opens the Sync page, which has to say that this phone has no Bluetooth: the Simulator
+has none. Every button must be within reach, also while the keyboard or the keypad covers half of the
 screen.
 
 At each step both save a screenshot, then check the screen shows what it should. If one does
@@ -75,7 +76,8 @@ them at all.
 **What only a real iPhone can show.** The Simulator runs the same code as a phone, but Apple's
 stand-ins answer it. Its security chip is only software. Its Face ID believes whatever the test tells
 it. And its Keychain hands the key over without asking, also after the faces on the phone have
-changed, where a real one has destroyed it. The list in [INSTALL.md](INSTALL.md) goes through these.
+changed, where a real one has destroyed it. And it has no Bluetooth at all, so there the sync is only
+tested up to the radio. The list in [INSTALL.md](INSTALL.md) goes through these.
 
 On a Mac, after `xcodegen generate`: pick an iPhone Simulator with Face ID in Xcode, tick Features >
 Face ID > Enrolled in the Simulator, and run `testMainPath` with the diamond next to it. For
@@ -85,8 +87,8 @@ report (the Report navigator).
 ## What it does
 
 Version 1 **only reads.** It shows your credentials; it does not change them. You make
-changes on the computer and bring the vault file over again. That skips the entire
-question of what happens when the same entry is edited in two places, which is the thing
+changes on the computer, and **Sync** gets the newest vault from there over Bluetooth. That skips
+the entire question of what happens when the same entry is edited in two places, which is the thing
 that goes wrong in sync.
 
 Three ways in, the same as in the [Android app](../android/README.md):
@@ -103,6 +105,11 @@ The phone's own passcode never opens the vault. People see you type that.
 
 It locks when it leaves the screen, and after five minutes without a touch. What was typed but not
 used yet, like half of your 12 words, is gone then too, and so is a message that quotes it.
+
+The first time, you bring the vault over as a file (below). After that, press **Sync** on the phone and
+**Sync phone** on the computer, with the vault open on both. [The manual](../MANUAL.md#your-phone) says how
+it goes, and [../DESIGN.md](../DESIGN.md), "Sync", how it is kept safe. The app uses Bluetooth only while
+that page is open. iOS asks you about it the first time.
 
 When you bring a vault file over, the copy from before stays until the new one has opened. A file that
 was cut off on the way cannot cost you your vault: the app puts the old copy back and says so. If you
@@ -152,8 +159,12 @@ PassVaultKit/            a Swift package - the format, and nothing to do with sc
     VaultFile.swift      reading vault.pv
     VaultCopy.swift      the phone's copy of vault.pv, and the rules for bringing one over
     Records.swift        the newest copy this phone has opened: older ones are refused
+    SyncFromComputer.swift   the phone's side of a sync, without the Bluetooth
+    SyncNoise.swift      the handshake and the sealing: Noise, with CryptoKit
+    SyncLink.swift       the computer, as two plain streams of bytes
+    SyncRules.swift      what a vault from the computer has to pass before it is taken
     Entry.swift          one credential
-  Tests/                 reads the SAME vectors.json and fixture vaults the C# tests read
+  Tests/                 reads the SAME vectors.json, sync-vectors.json and fixture vaults the C# tests read
 
 App/                     the SwiftUI app
   Sources/
@@ -162,6 +173,8 @@ App/                     the SwiftUI app
     PhoneVault.swift     importing a vault, the three ways in, the lock
     UnlockView.swift     first run, the ways in, "Forget this phone"
     VaultView.swift      search, list, one credential
+    SyncView.swift       gets the newest vault from the computer
+    BluetoothPeripheral.swift   the phone's Bluetooth, for the sync
     Look.swift           the buttons and boxes, brass on near-black
   Assets.xcassets/       the colours, the logo, and the app icon: the same shapes as tools/IconMaker
                          draws, but square, because iOS rounds the corners itself

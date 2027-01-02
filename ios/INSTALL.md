@@ -62,6 +62,16 @@ only a real iPhone can show. Start with the made-up test vault, not your own: co
 All good? Then press **Forget this phone** and bring your own vault over the same way: press **Back up**
 in Threeward on the computer and save the file on the stick.
 
+Then **the sync**, which no Simulator can try (it needs a Threeward newer than 1.3.0 on the computer):
+
+1. Change something on the computer. Press **Sync** on the phone and **Sync phone** on the computer. iOS
+   asks the first time whether Threeward may use Bluetooth: press **Allow**.
+2. The computer asks whether your phone may sync. It can only call it "iPhone", because iOS tells apps no
+   more. Press **Allow** there, and both say that the phone has the newest vault. Is the change there?
+3. Once more, and go to the home screen in the middle: the computer says that the connection was lost, and
+   the phone still has the vault from before.
+4. On Linux, the iPhone may ask once whether it should pair with the computer. Press **Pair**.
+
 ## The limits
 
 - **The signature lasts 7 days.** After that the app will not open until it is signed again. Your
