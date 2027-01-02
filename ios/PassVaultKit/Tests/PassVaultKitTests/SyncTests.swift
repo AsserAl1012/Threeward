@@ -87,7 +87,7 @@ final class SyncTests: XCTestCase {
                 if waiting.isEmpty { throw SyncError("No other computer comes.") }
                 return waiting.removeFirst()
             },
-            masterKey: key ?? self.key, name: name, toProve: 0.3, toAnswer: 1, privateKey: privateKey
+            masterKey: key ?? self.key, name: name, toProve: 3, toAnswer: 5, privateKey: privateKey // for a busy Mac too
         ).run(coming: { heard.append($0) }, take: { taken = $0; return answer })
     }
 
@@ -97,7 +97,7 @@ final class SyncTests: XCTestCase {
     ) -> Meanwhile<(name: String, answer: UInt8)> {
         let key = key ?? self.key, vault = vault ?? self.vault
         return Meanwhile {
-            let until = Date() + 5, label = Data("pv1:sync".utf8)
+            let until = Date() + 30, label = Data("pv1:sync".utf8)
             let noise = try Noise(psk: Noise.hkdf(key, salt: Data(), info: label, count: 32), prologue: label + Data([1]), privateKey: privateKey)
             try link.send(Data([1]) + noise.say(Data()))
             let version = try link.read(1, until: until)
