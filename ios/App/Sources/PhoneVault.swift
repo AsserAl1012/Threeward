@@ -91,8 +91,7 @@ final class PhoneVault: ObservableObject {
     // ---- the ways in ----
     //
     // Each stays on the main actor and pushes only its slow call off, so published state is
-    // never written from a background thread. Argon2id takes about a second on a phone, and
-    // the Face ID read blocks until the person answers the prompt.
+    // never written from a background thread. Argon2id takes about a second on a phone.
 
     func openWithPhrase(_ phrase: String) async throws {
         try Mnemonic.parse(phrase)   // gives a per-word message on a typo
@@ -116,8 +115,7 @@ final class PhoneVault: ObservableObject {
         defer { look() }   // gone if the phone's faces or fingerprints changed
 
         let g = generation
-        guard let key = try await Task.detached(priority: .userInitiated, operation: { try Keychain.loadMasterKey() }).value
-        else { return }
+        guard let key = try await Keychain.loadMasterKey() else { return }
         try finishOpening(vault: Data(contentsOf: vaultPath), key: key, generation: g)
     }
 
@@ -133,9 +131,11 @@ final class PhoneVault: ObservableObject {
         try finishOpening(vault: vault, key: key, generation: g)
     }
 
-    func turnOnFaceId() throws {
+    func turnOnFaceId() async throws {
         defer { look() }
-        try Keychain.saveMasterKey(openKey())
+        // Tried once now, so that nobody finds out later that it does not know them. iOS also asks here
+        // whether the app may use Face ID at all.
+        if try await Keychain.ask() != nil { try Keychain.saveMasterKey(openKey()) }
     }
 
     func turnOnPin(_ chosen: String) async throws {

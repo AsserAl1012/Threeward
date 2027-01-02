@@ -17,15 +17,21 @@ struct UnlockView: View {
     @State private var importing = false
     @State private var confirmingForget = false
 
+    /// The box for the 12 words grows with the text size.
+    @ScaledMetric private var wordsHeight = 96.0
+
     var body: some View {
         ScrollView {
             VStack(spacing: 22) {
-                Image(decorative: "Logo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(height: 72)
-                    .padding(.top, 32)
-                Text("Threeward").font(.largeTitle.weight(.semibold))
+                // Side by side: on a small iPhone the keyboard would otherwise cover the button under a box.
+                HStack(spacing: 14) {
+                    Image(decorative: "Logo")
+                    Text("Threeward")
+                        .font(.largeTitle.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                }
+                .padding(.top, 16)
 
                 if busy {
                     ProgressView("One moment...").padding(.top, 30)
@@ -162,7 +168,7 @@ struct UnlockView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .scrollContentBackground(.hidden)
-                .frame(height: 96)
+                .frame(height: wordsHeight)
                 .box()
                 .accessibilityLabel("Your 12 words")
 
@@ -195,15 +201,15 @@ struct UnlockView: View {
             if vault.hasFaceId {
                 isOn("\(vault.biometry.name) is on", turnOff: { vault.turnOffFaceId() })
             } else if vault.biometry.isReady {
-                Button("Use \(vault.biometry.name)") { run { try vault.turnOnFaceId() } }
+                Button("Use \(vault.biometry.name)") { run { try await vault.turnOnFaceId() } }
                     .buttonStyle(MainButton())
             }
 
             if vault.hasPin {
                 isOn("A PIN is on", turnOff: { vault.turnOffPin() })
             } else {
-                PinField(label: "A new PIN, 6 to 12 digits", pin: $newPin)
-                PinField(label: "The same PIN again", pin: $newPinAgain)
+                PinField(label: "New PIN, 6 to 12 digits", pin: $newPin)
+                PinField(label: "New PIN again", pin: $newPinAgain)
                 Button("Use this PIN") {
                     let (first, second) = (newPin, newPinAgain)
                     newPin = ""

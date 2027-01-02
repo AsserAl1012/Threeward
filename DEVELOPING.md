@@ -467,10 +467,10 @@ version tag, on GitHub's own Windows, Linux and Mac machines:
   tarball.
 - **The iPhone app, on Macs:** `ios` builds the format code in `ios/PassVaultKit` and runs its
   tests, which read the same `tests/vectors.json` and fixture vault the C# tests read. `ios-app`
-  builds the app for the iPhone Simulator, starts it, and saves a picture of its first screen
-  (the `iphone-screenshot` download, kept 7 days). Then a UI test plays through the app with
-  the fixture vault, checking each screen, and saves a picture of each step (the
-  `iphone-playtest` download, kept 30 days). See [ios/README.md](ios/README.md).
+  builds the app for the iPhone Simulator. Two UI tests then play through the app there with
+  the fixture vault, one of them on a small iPhone with the largest text. They check each screen
+  and save a picture of each step (the `iphone-playtest` and `iphone-se-playtest` downloads, kept
+  30 days). See [ios/README.md](ios/README.md).
 - **The website:** builds it the way GitHub Pages does, so a page that would not build shows up
   here first.
 - **A version tag** (`v1.3.0`) also drafts the GitHub release: the installer, the tarball and
@@ -844,8 +844,8 @@ Wayland clipboard rule or Wayland's protection of the window — test those on a
 - **The Windows window app uses only the `look` settings from `config.toml` so far**, the ones on its
   settings screen, and still has its own copy of the unlock rules instead of `Unlocker`.
 - **An independent security audit.** None has been done yet. See [SECURITY.md](SECURITY.md).
-- **Run the iPhone app on a real iPhone.** GitHub's Macs build it and start it in the
-  Simulator; a real phone needs an Apple developer account. See [ios/README.md](ios/README.md).
+- **Run the iPhone app on a real iPhone.** GitHub's Macs play-test it in the Simulator only.
+  [ios/INSTALL.md](ios/INSTALL.md) says how to put it on a phone without paying, and what to try there.
 - **Sync.** Designed and reviewed, blocked on a network that isolates its clients. See the
   notes in `src/PassVault.Sync`.
 - A few small UI items listed at the end of [UI.md](UI.md).

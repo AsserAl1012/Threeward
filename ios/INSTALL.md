@@ -29,6 +29,39 @@ limits below.
 AltStore (https://altstore.io) does the same job and is open source. It needs iOS 17.4 or later.
 Use one of the two, not both.
 
+## The first run: what to try
+
+GitHub's Macs press every button of this app after every change, but in a Simulator. These things
+only a real iPhone can show. Start with the made-up test vault, not your own: copy
+`tests/fixture-vault.pv` from this repository onto a USB stick. Its 12 words are public:
+`robot update wood buffalo behind later dismiss loyal brass trust eye shadow`
+
+1. **The file from the stick.** Plug the stick into the iPhone (an older one needs Apple's Lightning to
+   USB adapter). Press **Choose your vault file**, then **Browse**, and pick the file on the stick. The
+   app then asks for the 12 words. If the stick does not show up, look at its format: an iPhone reads
+   exFAT and FAT32, but NTFS is not on
+   [Apple's list](https://support.apple.com/guide/iphone/external-storage-devices-iph95baac91f/ios).
+2. **The PIN.** It needs the phone's security chip, which has never answered this app before. Type the
+   12 words, choose a PIN and press **Use this PIN**: "A PIN is on".
+3. **Face ID.** Press **Use Face ID** on the same screen. iOS asks whether Threeward may use it, then
+   looks at you: "Face ID is on". Press **Done**.
+4. **Both of them.** Press **Lock** and open the vault with the PIN, then again with Face ID. Face ID
+   should look at you once, not twice.
+5. **Leaving.** With the vault open, look at the app switcher: the app's card must be empty. Go to the
+   home screen and back: the vault is locked.
+6. **Five minutes.** Set Settings > Display & Brightness > Auto-Lock to Never, open the vault and leave
+   the phone alone. After five minutes the vault is locked. Set Auto-Lock back.
+7. **The clipboard.** Copy the password and paste it in Notes. Wait 20 seconds and paste again: nothing
+   is left to paste.
+8. **Ten wrong PINs.** After the tenth, the app says the PIN is deleted. Face ID and the 12 words still
+   open the vault.
+9. **A new face**, only if you do not mind setting up Face ID again afterwards: Settings > Face ID &
+   Passcode > Set Up an Alternate Appearance. From then on Face ID must not open the vault any more: the
+   app says the faces have changed, or does not offer Face ID at all.
+
+All good? Then press **Forget this phone** and bring your own vault over the same way: press **Back up**
+in Threeward on the computer and save the file on the stick.
+
 ## The limits
 
 - **The signature lasts 7 days.** After that the app will not open until it is signed again. Your

@@ -37,6 +37,9 @@ struct VaultView: View {
             }
             .background(Color("Void"))
             .searchable(text: $vault.search, prompt: "Search your credentials")
+            // Names of sites are not words: "hsbc" must not become "has".
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
             .navigationTitle("Threeward")
             .toolbar {
                 // .topBarTrailing is iOS 17 only.
@@ -49,6 +52,8 @@ struct VaultView: View {
                     Text(toast)
                         .font(.footnote)
                         .foregroundStyle(.green)
+                        .box()
+                        .padding(.horizontal)
                         .padding(.bottom, 6)
                 }
             }
@@ -61,6 +66,12 @@ struct EntryView: View {
     @Binding var toast: String
 
     @State private var showingPassword = false
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    /// The buttons stand beside the text. With very large text they would leave it no room, so then they go below it.
+    private var row: AnyLayout {
+        textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+    }
 
     var body: some View {
         List {
@@ -73,23 +84,29 @@ struct EntryView: View {
                 }
                 if let password = entry.password, !password.isEmpty {
                     Section("Password") {
-                        HStack {
-                            Text(showingPassword ? password : String(repeating: "\u{2022}", count: 10))
+                        row {
+                            Text(showingPassword ? breakable(password) : String(repeating: "\u{2022}", count: 10))
                                 .font(.system(.body, design: .monospaced))
-                            Spacer()
-                            Button {
-                                showingPassword.toggle()
-                            } label: {
-                                Image(systemName: showingPassword ? "eye.slash" : "eye")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .accessibilityLabel(showingPassword ? password : "hidden")
+                            HStack {
+                                Button {
+                                    showingPassword.toggle()
+                                } label: {
+                                    Image(systemName: showingPassword ? "eye.slash" : "eye")
+                                }
+                                // What VoiceOver says, and what the play-test taps.
+                                .accessibilityLabel(showingPassword ? "Hide password" : "Show password")
+                                copyButton("Password", password)
                             }
-                            // What VoiceOver says, and what the play-test taps.
-                            .accessibilityLabel(showingPassword ? "Hide password" : "Show password")
-                            copyButton("Password", password)
                         }
                     }
                 }
                 if let notes = entry.notes, !notes.isEmpty {
-                    Section("Notes") { Text(notes) }
+                    Section("Notes") {
+                        // Long codes only: other words may have their hyphen.
+                        Text(notes.replacing(#/\S{16,}/#) { breakable($0.output) }).accessibilityLabel(notes)
+                    }
                 }
 
                 Section {
@@ -108,12 +125,19 @@ struct EntryView: View {
 
     private func field(_ label: String, _ value: String) -> some View {
         Section(label) {
-            HStack {
-                Text(value)
-                Spacer()
+            row {
+                Text(breakable(value))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel(value)
                 copyButton(label, value)
             }
         }
+    }
+
+    /// iOS puts a hyphen into a long word where a line ends, and in a password that reads like a part of it. It
+    /// does not if every letter is followed by U+200B: no width, but a line may end there.
+    private func breakable(_ word: some StringProtocol) -> String {
+        word.map { String($0) }.joined(separator: "\u{200B}")
     }
 
     private func copyButton(_ label: String, _ value: String) -> some View {
