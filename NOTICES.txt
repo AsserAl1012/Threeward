@@ -32,6 +32,11 @@ Konscious.Security.Cryptography: Argon2id, which makes guessing slow (all three)
     Copyright (c) 2017 Keef Aragon
     Licence: MIT
 
+Bouncy Castle: X25519, for the handshake of the sync with a phone (all three)
+    https://www.bouncycastle.org
+    Copyright (c) 2000-2026 The Legion of the Bouncy Castle Inc. (https://www.bouncycastle.org).
+    Licence: MIT
+
 The English word list of BIP-39, which your 12 words are from (all three)
     https://github.com/trezor/python-mnemonic
     https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki

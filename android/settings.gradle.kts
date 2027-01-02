@@ -9,7 +9,7 @@ pluginManagement {
     }
 }
 
-include("format", "app")
+include("format", "sync", "app")
 
 dependencyResolutionManagement {
     repositories {
