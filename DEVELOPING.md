@@ -732,11 +732,12 @@ src/PassVault.Core/       all the logic, no screens - shared by Windows and Linu
   Resources/              the 2,048 words of the recovery phrase, and the unlock drawings as Lottie files
   Import/                 importing the CSV a browser or another password manager exports
   Licensing/              the offline licence check
+  Sync/                   the computer's half of a sync with a phone. The radio is BluetoothLink.cs in each window app
 src/PassVault.App/        the Windows window app (WPF) - Threeward.exe
 src/PassVault.Cli/        the terminal app, Windows and Linux - threeward (full screen: Tui.cs)
 src/PassVault.Linux/      the Linux window app (Avalonia, Wayland first) - threeward-gui
 src/PassVault.Tests/      more than 400 tests
-src/PassVault.Sync/       the LAN reachability probe (step 7, unfinished)
+src/PassVault.Sync/       an old test for a sync over the home network. Not used: it goes over Bluetooth
 
 ios/                      the iPhone app - built on GitHub's Macs
 android/                  the Android app, and the vault format in Kotlin (format/) - reads only
@@ -846,6 +847,7 @@ Wayland clipboard rule or Wayland's protection of the window — test those on a
 - **An independent security audit.** None has been done yet. See [SECURITY.md](SECURITY.md).
 - **Run the iPhone app on a real iPhone.** GitHub's Macs build it and start it in the
   Simulator; a real phone needs an Apple developer account. See [ios/README.md](ios/README.md).
-- **Sync.** Designed and reviewed, blocked on a network that isolates its clients. See the
-  notes in `src/PassVault.Sync`.
+- **Try the sync with real phones and real Bluetooth.** So far only pretend ones have had the vault
+  from it. What is not built: a Mac that sends, and changes made on the phone that come back. See
+  "Sync" in [DESIGN.md](DESIGN.md).
 - A few small UI items listed at the end of [UI.md](UI.md).
