@@ -37,8 +37,8 @@ public partial class SyncWindow : Window
         {
             if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041))
                 throw new IOException("This needs Windows 10 version 2004, or a newer Windows.");
-            if (await BluetoothLink.Problem() is { } problem) throw new IOException(problem);
-            if (await new PhoneSync(BluetoothLink.Phones(), _masterKey).Run(Say, Allow, _vault, _stop.Token) is { } done)
+            if (await PretendPhone.Problem() is { } problem) throw new IOException(problem);
+            if (await new PhoneSync(PretendPhone.Phones(_masterKey), _masterKey).Run(Say, Allow, _vault, _stop.Token) is { } done)
                 End(done, Mood.Good);
         }
         catch (IOException ex)

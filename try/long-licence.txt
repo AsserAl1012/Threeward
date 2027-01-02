@@ -1,0 +1,7 @@
+-----BEGIN PASSVAULT LICENCE-----
+name: Somebody With A Very Long Made Up Name And Then Some_More
+id: TEST-TEST-LONG
+issued: 2026-12-01
+edition: owner
+sig: xOa1KM9h66gtgVVfVsHaOHr2j/uoXun9Q45Qh9Sy0cZ4hEyvU+mBajnxsw4424hqH4HM8JfH517rN2tGcfEK7A==
+-----END PASSVAULT LICENCE-----

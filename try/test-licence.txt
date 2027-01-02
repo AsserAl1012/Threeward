@@ -1,0 +1,7 @@
+-----BEGIN PASSVAULT LICENCE-----
+name: Play Tester
+id: TEST-TEST-TEST
+issued: 2026-12-01
+edition: owner
+sig: rSQI6D2n0VS2yuGsgWQX9OrCYM2S0DK8QJAq8hRtRf7qM7CySLb3lcuOMIpDtFvUFaeistE5NS5cAS2YKYRvNw==
+-----END PASSVAULT LICENCE-----

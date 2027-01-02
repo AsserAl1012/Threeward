@@ -1,0 +1,202 @@
+# Starts the real Windows app (a Debug build) on one of GitHub's PCs and clicks through it, and the Linux one
+# on a Bluetooth chip that is not there.
+# Runs only for branches called try-something, which are thrown away afterwards.
+name: Try the apps
+
+on:
+  push:
+    branches: ['try-**']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    if: contains(github.event.head_commit.message, 'windows')
+    runs-on: windows-2025
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [sync]   # settings.ps1 is for the width of the vault window
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        id: dotnet
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build a Debug copy
+        env:
+          SDK: ${{ steps.dotnet.outputs.dotnet-version }}
+        run: |
+          Set-Content global.json "{`"sdk`":{`"version`":`"$env:SDK`"}}"
+          dotnet build src/PassVault.App -c Debug
+
+      - name: Try it
+        shell: powershell
+        run: ./try/${{ matrix.test }}.ps1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: windows-${{ matrix.test }}
+          path: try/out
+          retention-days: 1
+
+  linux:
+    if: contains(github.event.head_commit.message, 'linux')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [link, window]
+        attempt: [1, 2]
+    defaults:
+      run:
+        shell: bash   # with this named, a command that fails in front of a "|" fails the step too
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        id: dotnet
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: BlueZ, the kernel part for a Bluetooth chip that is not there, and a screen that nobody sees
+        run: |
+          uname -r; modinfo -n hci_vhci   # GitHub's computers at Amazon do not have it, and then this stops here. The others do.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bluez ${{ matrix.test == 'window' && 'xvfb openbox xclip xdotool wmctrl imagemagick x11-utils at-spi2-core python3-gi gir1.2-atspi-2.0 python3-pil libice6 libsm6 libfontconfig1 fonts-noto-core' || '' }} > /dev/null
+          bluetoothctl --version
+          python3 -m venv $RUNNER_TEMP/bumble
+          $RUNNER_TEMP/bumble/bin/pip install -q bumble==0.0.236
+
+      - name: Build the phone's own code and the computer's
+        env:
+          SDK: ${{ steps.dotnet.outputs.dotnet-version }}
+        run: |
+          echo "{\"sdk\":{\"version\":\"$SDK\"}}" > global.json
+          for p in try/linktest ${{ matrix.test == 'window' && 'src/PassVault.Linux src/PassVault.Cli' || '' }}; do dotnet build $p -c Debug | tail -3; done
+          for i in 1 2 3; do (cd android && ./gradlew --no-daemon -q :phone:installDist) && break; done   # a download that breaks off is tried again
+          ls android/phone/build/install/phone/bin
+
+      - name: Try it
+        run: |
+          export BUMBLE=$RUNNER_TEMP/bumble; mkdir -p try/out
+          sudo systemctl stop bluetooth || true
+          if [ ${{ matrix.test }} = link ]; then
+            sudo btmon -w try/btmon.log > /dev/null &
+            sudo dbus-monitor --system "type='signal',sender='org.bluez'" > try/out/dbus.txt &
+            python3 try/link_linux.py
+          else
+            sudo modprobe hci_vhci; sudo chmod 666 /dev/vhci
+            xvfb-run -a -s "-screen 0 1024x768x24" dbus-run-session -- python3 try/window_linux.py sync_steps.py
+          fi
+
+      - name: What the system said
+        if: always()
+        run: |
+          sudo cp try/btmon.log try/out/ 2>/dev/null || true; sudo chmod -R a+r try/out || true
+          sudo journalctl -u bluetooth --no-pager | tail -60; sudo dmesg | grep -i blue | tail -20 || true; tail -60 try/out/radio.err || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: linux-${{ matrix.test }}-${{ matrix.attempt }}
+          path: try/out
+          retention-days: 1
+
+  # The real Linux app and the real Android app. The emulator brings a pretend radio with it, and Linux's Bluetooth service gets a chip on the same one.
+  phone:
+    if: contains(github.event.head_commit.message, 'phone')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [a, b]   # two halves of the steps, at the same time
+        attempt: [1, 2]
+    defaults:
+      run:
+        shell: bash
+    env:
+      ANDROID_AVD_HOME: ${{ github.workspace }}/../avd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        id: dotnet
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: BlueZ, a screen that nobody sees, and the phone
+        run: |
+          uname -r; modinfo -n hci_vhci   # GitHub's computers at Amazon do not have it, and then this stops here. The others do.
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bluez libpulse0 xvfb openbox xclip xdotool wmctrl imagemagick x11-utils at-spi2-core python3-gi gir1.2-atspi-2.0 python3-pil libice6 libsm6 libfontconfig1 fonts-noto-core > /dev/null
+          python3 -m venv $RUNNER_TEMP/bumble
+          $RUNNER_TEMP/bumble/bin/pip install -q bumble==0.0.236 grpcio protobuf
+          $RUNNER_TEMP/bumble/bin/python -c "import bumble.transport.android_netsim"
+          sudo chmod 666 /dev/kvm; mkdir -p "$ANDROID_AVD_HOME"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"; image='system-images;android-35;default;x86_64'
+          "$sdk/sdkmanager" --install emulator "$image" > /dev/null
+          echo no | "$sdk/avdmanager" create avd -n phone -k "$image" -d pixel_7
+
+      - name: Build both apps
+        env:
+          SDK: ${{ steps.dotnet.outputs.dotnet-version }}
+        run: |
+          echo "{\"sdk\":{\"version\":\"$SDK\"}}" > global.json
+          for p in try/linktest src/PassVault.Linux src/PassVault.Cli; do dotnet build $p -c Debug | tail -3; done
+          for i in 1 2 3; do (cd android && ./gradlew --no-daemon -q :app:assembleDebug) && break; done
+
+      - name: Start the phone, and give Linux a chip on the same pretend radio
+        run: |
+          mkdir -p try/out
+          "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -memory 3072 -cores 3 -gpu swiftshader_indirect > try/out/emulator.txt 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ] || [ ! -d /sdcard/Download ]; do sleep 2; done' || { cat try/out/emulator.txt; exit 1; }
+          adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+          grep -i -E "netsim|bluetooth" try/out/emulator.txt | head || true; ls -la $XDG_RUNTIME_DIR/netsim* /tmp/netsim* 2>/dev/null || true; pgrep -a netsimd || true
+          sudo modprobe hci_vhci; sudo chmod 666 /dev/vhci; sudo systemctl restart bluetooth; sleep 1
+          $RUNNER_TEMP/bumble/bin/python try/bridge.py > try/out/bridge.txt 2>&1 &
+          for i in $(seq 40); do bluetoothctl list | grep -q Controller && break; sleep .5; done
+          cat try/out/bridge.txt; bluetoothctl list; sudo timeout 5 btmgmt info || true
+          bluetoothctl power on; bluetoothctl show | head -8
+
+      - name: Try it
+        env:
+          ONLY: ${{ matrix.part == 'a' && '0 ;1 ;2 ;3 ;4 ' || '0 ;4a;4b;5 ;5a;6 ' }}
+        run: xvfb-run -a -s "-screen 0 1024x768x24" dbus-run-session -- python3 try/window_linux.py phone_steps.py
+
+      - name: What the system said
+        if: always()
+        run: |
+          adb logcat -d > try/out/phone-log.txt || true; cat try/out/bridge.txt || true
+          sudo journalctl -u bluetooth --no-pager | tail -40; sudo dmesg | grep -i blue | tail -20 || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: phone-${{ matrix.part }}-${{ matrix.attempt }}
+          path: try/out
+          retention-days: 1
