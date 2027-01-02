@@ -56,6 +56,7 @@ public partial class SyncView : UserControl
     private void OnAllow(object? sender, RoutedEventArgs e)
     {
         AllowButton.IsVisible = false;
+        Words.Focus();   // the button had the keyboard, and it is gone
         _allowed.TrySetResult(true);
     }
 
