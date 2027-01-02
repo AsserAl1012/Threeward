@@ -1,0 +1,106 @@
+name: Try the iPhone app
+
+on:
+  push:
+    branches: ['try-iphone']
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-15-intel   # the Apple-chip Macs (macos-15) were out of capacity: the job was never picked up
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - name: Build and test the format code
+        working-directory: ios/PassVaultKit
+        run: swift test
+
+  ios-app:
+    name: ios-app (${{ matrix.phone }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { phone: iPhone 16 Pro, text: large, test: testSync, pictures: iphone-playtest }
+          - { phone: iPhone SE (3rd generation), text: accessibility-extra-extra-extra-large, test: testSync, pictures: iphone-se-playtest }
+    # An Apple-chip Mac does this in 10 minutes, an Intel one (macos-15-intel) in 25. If none is free for hours,
+    # that one will do.
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the app, and start a Simulator meanwhile
+        working-directory: ios/App
+        env:
+          PHONE: ${{ matrix.phone }}
+        run: |
+          set -euo pipefail
+          # XcodeGen's own release, pinned and checked. Homebrew has no ready-made one for Intel Macs.
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          # One with iOS 18, to match Xcode 16's iOS 18 SDK. The runner also has iOS 26.
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-18")) | .value[] | select(.name == env.PHONE)][0].udid // empty')
+          [ -n "$udid" ] || { echo "No $PHONE with iOS 18 on this runner"; exit 1; }
+          echo "SIM=$udid" >> "$GITHUB_ENV"   # the play-test below uses the same one
+          xcrun simctl bootstatus "$udid" -b &   # takes minutes the first time
+          # Xcode signs it by itself, for this Mac only. Unsigned, the Keychain would turn the app away.
+          xcodebuild -quiet -project Threeward.xcodeproj -scheme Threeward -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build build-for-testing
+          wait $!
+      # The test is ios/App/UITests/ThreewardUITests.swift. A screen that does not show what it should
+      # fails the test, and so this step and the job.
+      - name: Play-test it in the Simulator
+        working-directory: ios/App
+        env:
+          TEXT: ${{ matrix.text }}
+          TEST: ${{ matrix.test }}
+        run: |
+          set -euo pipefail
+          # A fresh Simulator can show a one-time "slide to type" tip over the keyboard the first
+          # time it opens, which gets in the way of typing. Mark it as already seen.
+          xcrun simctl spawn "$SIM" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl ui "$SIM" content_size "$TEXT"
+          # What Features > Face ID (or Touch ID) > Enrolled does in the Simulator's own menu.
+          xcrun simctl spawn "$SIM" notifyutil -s com.apple.BiometricKit.enrollmentChanged 1 -p com.apple.BiometricKit.enrollmentChanged
+          xcodebuild -quiet -project Threeward.xcodeproj -scheme Threeward -destination "platform=iOS Simulator,id=$SIM" \
+            -derivedDataPath build -resultBundlePath playtest.xcresult "-only-testing:ThreewardUITests/ThreewardUITests/$TEST" \
+            test-without-building
+      - name: If it failed, say at which step, and where the app crashed if it did
+        if: failure()
+        working-directory: ios/App
+        run: |
+          xcrun xcresulttool get test-results tests --path playtest.xcresult |
+            jq -r '.. | objects | select(.nodeType == "Failure Message") | .name'
+          find ~/Library/Logs/DiagnosticReports -name 'Threeward*.ips' -exec head -n 300 {} +
+      # These two run even when the play-test failed: its screenshots show where it went wrong.
+      - name: Take the play-test screenshots out of the test results
+        if: always()
+        working-directory: ios/App
+        run: |
+          set -euo pipefail
+          [ -d playtest.xcresult ] || { echo "No test results: the play-test did not run."; exit 0; }
+          mkdir -p playtest
+          xcrun xcresulttool export attachments --path playtest.xcresult --output-path playtest
+          # They come out with made-up file names. manifest.json has the names the test gave them, with
+          # "_0_<id>" added on the end: put those names back, so the files sort in the order taken. Xcode's own
+          # names can hold quotes and colons, which the upload refuses.
+          cd playtest
+          jq -r '.[].attachments[]? | [.exportedFileName, (.suggestedHumanReadableName | sub("_[0-9]+_[0-9A-Fa-f-]{36}"; "") | gsub("[^\\w .-]"; ""))] | @tsv' manifest.json |
+            while IFS=$'\t' read -r file name; do [ -e "$name" ] || mv "$file" "$name"; done
+          ls -l
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.pictures }}
+          path: ios/App/playtest/
+          retention-days: 1
+          if-no-files-found: warn
+

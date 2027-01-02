@@ -276,6 +276,124 @@ final class ThreewardUITests: XCTestCase {
         XCTAssertTrue(text(in: app, "bank.example").waitForExistence(timeout: 10))
     }
 
+    /// Throwaway: what the phone shows during a sync. The computer is PretendComputer.swift.
+    @MainActor
+    func testSync() throws {
+        let app = try start()
+        tap(app.buttons["Choose your vault file"])
+        type(phrase, into: app.textViews.firstMatch)
+        tap(app.buttons["Open my vault"])
+        XCTAssertTrue(app.secureTextFields["New PIN, 6 to 12 digits"].waitForExistence(timeout: 60))
+        choosePin("482913", in: app)
+        XCTAssertTrue(text(in: app, "A PIN is on").waitForExistence(timeout: 60))
+        tap(app.buttons["Done"])
+
+        // The whole of it.
+        try computer("good", "newer")
+        step("01-list", shows: app.buttons["Sync"])
+        tap(app.buttons["Sync"])
+        step("02-waiting", shows: text(in: app, "Press Sync phone in Threeward on your computer."))
+        step("03-allow", shows: text(in: app, "Press Allow on your computer."), timeout: 20)
+        step("04-getting", shows: text(in: app, "Getting your vault"), timeout: 20)
+        step("05-done", shows: text(in: app, "This phone has the newest vault now."), timeout: 30)
+        XCTAssertEqual(try answer(), "1")
+        tap(app.buttons["Done"])
+        step("06-list-after", shows: text(in: app, "Added on the computer"))
+
+        // The computer has less.
+        try computer("good", "less")
+        tap(app.buttons["Sync"])
+        step("07-question", shows: app.buttons["Keep this one"], timeout: 60)
+        tap(app.buttons["Keep this one"])
+        step("08-kept", shows: text(in: app, "Nothing has changed on this phone."))
+        XCTAssertEqual(try answer(), "3")
+        tap(app.buttons["Try again"])
+        XCTAssertTrue(app.buttons["Keep this one"].waitForExistence(timeout: 60))
+        leaveAndComeBack(app)
+        step("09-left-while-it-asks", shows: app.buttons["Unlock with PIN"])
+        unlockWithPin("482913", in: app)
+        step("10-nothing-lost", shows: text(in: app, "Added on the computer"), timeout: 60)
+        tap(app.buttons["Sync"])
+        XCTAssertTrue(app.buttons["Take it anyway"].waitForExistence(timeout: 60))
+        tap(app.buttons["Take it anyway"])
+        step("11-taken-anyway", shows: text(in: app, "This phone has the newest vault now."))
+        tap(app.buttons["Done"])
+        waitUntilGone(text(in: app, "Added on the computer"))
+
+        // An old vault, and a link that drops.
+        try computer("good", "base")
+        tap(app.buttons["Sync"])
+        step("12-older", shows: text(in: app, "is older than one this phone has already opened"), timeout: 60)
+        XCTAssertEqual(try answer(), "2")
+        try computer("drop", "less")
+        tap(app.buttons["Try again"])
+        step("13-dropped", shows: text(in: app, "The computer did not send the vault"), timeout: 60)
+
+        // Back in the middle, and then once more.
+        try computer("good", "less")
+        tap(app.buttons["Try again"])
+        XCTAssertTrue(text(in: app, "Press Allow on your computer.").waitForExistence(timeout: 30))
+        tap(app.navigationBars.buttons.element(boundBy: 0))
+        step("14-went-back", shows: text(in: app, "bank.example"))
+        tap(app.buttons["Sync"])
+        step("15-once-more", shows: text(in: app, "This phone has the newest vault now."), timeout: 60)
+        tap(app.buttons["Done"])
+
+        // Leaving the app in the middle.
+        tap(app.buttons["Sync"])
+        XCTAssertTrue(text(in: app, "Press Allow on your computer.").waitForExistence(timeout: 30))
+        leaveAndComeBack(app)
+        step("16-left-in-the-middle", shows: app.buttons["Unlock with PIN"])
+        unlockWithPin("482913", in: app)
+        step("17-open-again", shows: text(in: app, "bank.example"), timeout: 60)
+
+        // A vault file brought over by hand asks the same, when it is opened.
+        leaveAndComeBack(app)
+        forgetThisPhone(app)
+        try fixture("newer").write(to: file)
+        tap(app.buttons["Choose your vault file"])
+        type(phrase, into: app.textViews.firstMatch)
+        tap(app.buttons["Open my vault"])
+        XCTAssertTrue(app.secureTextFields["New PIN, 6 to 12 digits"].waitForExistence(timeout: 60))
+        choosePin("482913", in: app)
+        XCTAssertTrue(text(in: app, "A PIN is on").waitForExistence(timeout: 60))
+        tap(app.buttons["Done"])
+        leaveAndComeBack(app)
+        try fixture("less").write(to: file)
+        tap(app.buttons["Bring over a newer vault file"])
+        unlockWithPin("482913", in: app)
+        step("18-file-question", shows: app.buttons["Keep this one"], timeout: 60)
+        leaveAndComeBack(app)
+        step("19-file-left-while-it-asks", shows: app.buttons["Unlock with PIN"])
+        XCTAssertFalse(text(in: app, "couldn").exists, "being locked is no mistake")
+        unlockWithPin("482913", in: app)
+        XCTAssertTrue(app.buttons["Keep this one"].waitForExistence(timeout: 60))
+        tap(app.buttons["Keep this one"])
+        step("20-file-kept", shows: text(in: app, "Added on the computer"))
+        leaveAndComeBack(app)
+        unlockWithPin("482913", in: app)
+        XCTAssertTrue(text(in: app, "Added on the computer").waitForExistence(timeout: 60))
+        leaveAndComeBack(app)
+        tap(app.buttons["Bring over a newer vault file"])
+        unlockWithPin("482913", in: app)
+        XCTAssertTrue(app.buttons["Take it anyway"].waitForExistence(timeout: 60))
+        tap(app.buttons["Take it anyway"])
+        step("21-file-taken", shows: text(in: app, "bank.example"))
+        waitUntilGone(text(in: app, "Added on the computer"))
+    }
+
+    private func computer(_ does: String, _ vault: String) throws {
+        let folder = FileManager.default.temporaryDirectory
+        try? FileManager.default.removeItem(at: folder.appendingPathComponent("answer"))
+        try Data(does.utf8).write(to: folder.appendingPathComponent("does"))
+        try fixture(vault).write(to: folder.appendingPathComponent("vault"))
+    }
+
+    private func answer() throws -> String {
+        Thread.sleep(forTimeInterval: 1)
+        return try String(contentsOf: FileManager.default.temporaryDirectory.appendingPathComponent("answer"), encoding: .utf8)
+    }
+
     // ---- plumbing ----
 
     @MainActor
@@ -286,7 +404,7 @@ final class ThreewardUITests: XCTestCase {
         let app = XCUIApplication()
         // Debug builds only: "Choose your vault file" takes this file instead of opening the
         // system file picker, then imports it the same way. See UnlockView.chooseFile.
-        app.launchArguments = ["-importVault", file.path]
+        app.launchArguments = ["-importVault", file.path, "-pretendComputer", FileManager.default.temporaryDirectory.path]
         app.launch()
 
         // A Simulator still holding the vault from an earlier run: wipe it with the app's own button.

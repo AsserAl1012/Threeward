@@ -89,13 +89,13 @@ final class PhoneVault: ObservableObject {
 
     // ---- the newest vault, over Bluetooth ----
 
-    private var radio: BluetoothPeripheral?
+    private var radio: PretendComputer?
 
     /// Waits for a computer with this vault open and takes the vault it sends: DESIGN.md, "Sync". `coming` hears how
     /// much of it is here, 0 % while somebody still has to press Allow there.
     func syncFromComputer(coming: @escaping @MainActor (_ percent: Int) -> Void) async throws {
         let key = try openKey().wipedAfterUse(), here = entries, g = generation
-        let name = UIDevice.current.name, radio = BluetoothPeripheral()
+        let name = UIDevice.current.name, radio = PretendComputer()
         self.radio = radio
         defer { if self.radio === radio { endSync() } }
 
