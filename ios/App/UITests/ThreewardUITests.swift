@@ -269,6 +269,27 @@ final class ThreewardUITests: XCTestCase {
         step("15-opened-with-touch-id", shows: text(in: app, "bank.example"))
     }
 
+    /// Trial: leave and come back, forty times.
+    @MainActor
+    func testLeaving() throws {
+        let app = try start()
+        tap(app.buttons["Choose your vault file"])
+        let words = app.textViews.firstMatch
+        for round in 1...40 {
+            type("robit", into: words)
+            goHome()
+            if round % 20 == 1 {
+                let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                shot.name = "round-\(round)"
+                shot.lifetime = .keepAlways
+                add(shot)
+            }
+            icon.tap()
+            XCTAssertTrue(words.waitForExistence(timeout: 10), "round \(round)")
+            XCTAssertEqual(words.value as? String, "", "round \(round)")
+        }
+    }
+
     // ---- plumbing ----
 
     @MainActor
