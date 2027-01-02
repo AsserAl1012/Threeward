@@ -288,9 +288,13 @@ jobs:
           xcodebuild -quiet -project Threeward.xcodeproj -scheme Threeward -destination "platform=iOS Simulator,id=$SIM" \
             -derivedDataPath build -resultBundlePath playtest.xcresult "-only-testing:ThreewardUITests/ThreewardUITests/$TEST" \
             test-without-building
-      - name: If the app crashed, say where
+      - name: If it failed, say at which step, and where the app crashed if it did
         if: failure()
-        run: find ~/Library/Logs/DiagnosticReports -name 'Threeward*.ips' -exec head -n 300 {} +
+        working-directory: ios/App
+        run: |
+          xcrun xcresulttool get test-results tests --path playtest.xcresult |
+            jq -r '.. | objects | select(.nodeType == "Failure Message") | .name'
+          find ~/Library/Logs/DiagnosticReports -name 'Threeward*.ips' -exec head -n 300 {} +
       # These two run even when the play-test failed: its screenshots show where it went wrong.
       - name: Take the play-test screenshots out of the test results
         if: always()
@@ -301,9 +305,10 @@ jobs:
           mkdir -p playtest
           xcrun xcresulttool export attachments --path playtest.xcresult --output-path playtest
           # They come out with made-up file names. manifest.json has the names the test gave them, with
-          # "_0_<id>" added on the end: put those names back, so the files sort in the order taken.
+          # "_0_<id>" added on the end: put those names back, so the files sort in the order taken. Xcode's own
+          # names can hold quotes and colons, which the upload refuses.
           cd playtest
-          jq -r '.[].attachments[]? | [.exportedFileName, (.suggestedHumanReadableName | sub("_[0-9]+_[0-9A-Fa-f-]{36}"; ""))] | @tsv' manifest.json |
+          jq -r '.[].attachments[]? | [.exportedFileName, (.suggestedHumanReadableName | sub("_[0-9]+_[0-9A-Fa-f-]{36}"; "") | gsub("[^\\w .-]"; ""))] | @tsv' manifest.json |
             while IFS=$'\t' read -r file name; do [ -e "$name" ] || mv "$file" "$name"; done
           ls -l
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

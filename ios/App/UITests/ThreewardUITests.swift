@@ -11,6 +11,9 @@ import XCTest
 final class ThreewardUITests: XCTestCase {
     private let phrase = "robot update wood buffalo behind later dismiss loyal brass trust eye shadow"
 
+    /// What the app brings in as the vault file: tests/fixture-vault.pv, until a step puts another one here.
+    private let file = FileManager.default.temporaryDirectory.appendingPathComponent("incoming.pv")
+
     /// iOS itself: the home screen, and what it puts over the app.
     @MainActor
     private var iOS: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
@@ -26,20 +29,35 @@ final class ThreewardUITests: XCTestCase {
         // 2. Bring the test vault in. With no Face ID or PIN yet, the 12 words are the way in.
         tap(app.buttons["Choose your vault file"])
         step("02-unlock-screen", shows: app.buttons["Open my vault"])
+        XCTAssertTrue(text(in: app, "The vault file is in. Open it with your 12 words.").exists)
 
-        // 3. Type the 12 words. What was typed before leaving the app is gone when it comes back.
+        // 3. Type the 12 words, one of them wrong: the app quotes it. Once the app has left the screen, nothing of
+        // that is left to read, and shaking the phone, which offers to undo typing, does not bring it back.
         let words = app.textViews.firstMatch
-        type("robot", into: words)
+        let undo = app.alerts.buttons["Undo"]
+        type(phrase.replacingOccurrences(of: "robot", with: "robit"), into: words)
+        post("com.apple.UIKit.SimulatorShake")
+        XCTAssertTrue(undo.waitForExistence(timeout: 10), "shaking should offer to undo what was typed")
+        tap(app.alerts.buttons["Cancel"])
+        // After the first shake iOS shows, once, that three fingers can undo too.
+        let gotIt = app.buttons["OK"]
+        if gotIt.waitForExistence(timeout: 5) { gotIt.tap() }
+        tap(app.buttons["Open my vault"])
+        step("03-wrong-word", shows: text(in: app, "robit"))
         leaveAndComeBack(app)
         XCTAssertTrue(words.waitForExistence(timeout: 10))
         XCTAssertEqual(words.value as? String, "")
-        type(phrase, into: words)
-        step("03-twelve-words-typed", shows: words)
-        XCTAssertEqual(words.value as? String, phrase)
+        XCTAssertFalse(text(in: app, "robit").exists, "the message should be gone too")
+        tap(words)
+        post("com.apple.UIKit.SimulatorShake")
+        XCTAssertFalse(undo.waitForExistence(timeout: 5), "there should be nothing left to undo")
 
-        // 4. Open. Argon2id takes a moment. The app then asks what else may open the vault.
+        // 4. Type them right, and open. Argon2id takes a moment. The app then asks what else may open the vault.
+        type(phrase, into: words)
+        XCTAssertEqual(words.value as? String, phrase)
         tap(app.buttons["Open my vault"])
         step("04-ways-in", shows: text(in: app, "What else may open your vault here?"), timeout: 60)
+        XCTAssertTrue(text(in: app, "Your vault is open.").exists)
 
         // 5. A PIN that thieves try first is not taken. A better one is.
         choosePin("123456", in: app)
@@ -99,11 +117,14 @@ final class ThreewardUITests: XCTestCase {
         unlockWithPin("482913", in: app)
         step("15-opened-with-pin", shows: text(in: app, "github.com"), timeout: 60)
 
-        // 16. The app switcher shows nothing of the vault. For a person to check in the picture.
+        // 16. The app switcher shows nothing of the vault. For a person to check in the picture. The finger has to rest
+        // on the edge for a moment first, or iOS does not open the switcher. Only there is the app's name a text of iOS.
         let bottom = iOS.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.999))
         let middle = iOS.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-        bottom.press(forDuration: 0, thenDragTo: middle, withVelocity: .slow, thenHoldForDuration: 2)
-        step("16-app-switcher", shows: iOS)
+        bottom.press(forDuration: 0.1, thenDragTo: middle, withVelocity: .default, thenHoldForDuration: 1)
+        step("16-app-switcher", shows: iOS.staticTexts["Threeward"])
+        app.activate()
+        waitUntilGone(iOS.staticTexts["Threeward"])
 
         // 17. Leaving the app locks it.
         leaveAndComeBack(app)
@@ -133,7 +154,26 @@ final class ThreewardUITests: XCTestCase {
         // 21. Left alone, it locks itself.
         step("21-locked-by-itself", shows: app.buttons["Unlock with PIN"], timeout: 120)
 
-        // 22. An older copy of the vault is not let in. There is only one copy here, so the phone's record of what
+        // 22. A file that was cut off on the way still looks like a vault, so it comes in.
+        let good = try fixture("fixture-vault")
+        try good.dropLast(20).write(to: file)
+        tap(app.buttons["Bring over a newer vault file"])
+        step("22-file-is-in", shows: text(in: app, "The vault file is in."))
+
+        // 23. It does not open. So the copy from before is back, and that one does.
+        unlockWithPin("482913", in: app)
+        step("23-damaged-file", shows: text(in: app, "the copy from before is back"), timeout: 60)
+        unlockWithPin("482913", in: app)
+        XCTAssertTrue(text(in: app, "github.com").waitForExistence(timeout: 60))
+        tap(app.buttons["Lock"])
+
+        // 24. Another vault does not take its place.
+        try fixture("fixture-vault-2").write(to: file)
+        tap(app.buttons["Bring over a newer vault file"])
+        step("24-another-vault", shows: text(in: app, "different vault"))
+        try good.write(to: file)
+
+        // 25. An older copy of the vault is not let in. There is only one copy here, so the phone's record of what
         // it has seen is made newer instead.
         let record = try recordOfWhatWasSeen()
         let written = try String(contentsOf: record, encoding: .utf8)
@@ -141,30 +181,30 @@ final class ThreewardUITests: XCTestCase {
         XCTAssertNotEqual(written, newer)
         try Data(newer.utf8).write(to: record)
         tap(app.buttons["Bring over a newer vault file"])
-        step("22-older-copy-refused", shows: text(in: app, "older than the one this phone last saw"))
+        step("25-older-copy-refused", shows: text(in: app, "older copy of your vault"))
 
-        // 23. With that record damaged there is no telling what is old, so nothing is let in.
+        // 26. With that record damaged there is no telling what is old, so nothing is let in.
         try Data("damaged".utf8).write(to: record)
         tap(app.buttons["Bring over a newer vault file"])
-        step("23-damaged-record", shows: text(in: app, "record of your vault is damaged"))
+        step("26-damaged-record", shows: text(in: app, "record of your vault is damaged"))
 
-        // 24. Forget this phone asks first.
+        // 27. Forget this phone asks first.
         tap(app.buttons["Forget this phone"])
-        step("24-forget-asks-first", shows: app.alerts.buttons["Forget"])
+        step("27-forget-asks-first", shows: app.alerts.buttons["Forget"])
         tap(app.alerts.buttons["Cancel"])
         forgetThisPhone(app)
 
-        // 25. After that there is nothing on it, and the vault can be brought over again.
-        step("25-forgotten", shows: app.buttons["Choose your vault file"])
+        // 28. After that there is nothing on it, and the vault can be brought over again.
+        step("28-forgotten", shows: app.buttons["Choose your vault file"])
         tap(app.buttons["Choose your vault file"])
         XCTAssertTrue(app.buttons["Open my vault"].waitForExistence(timeout: 10))
 
-        // 26. The icon among the other apps. They fill the first page, so it is on the second.
+        // 29. The icon among the other apps. They fill the first page, so it is on the second.
         XCUIDevice.shared.press(.home)
         let icon = iOS.icons["Threeward"].firstMatch
         XCTAssertTrue(icon.waitForExistence(timeout: 30))
         if !icon.isHittable { iOS.swipeLeft() }
-        step("26-icon", shows: icon)
+        step("29-icon", shows: icon)
     }
 
     /// The tightest fit there is: an iPhone SE, with its small screen, home button and Touch ID, and the largest
@@ -227,19 +267,22 @@ final class ThreewardUITests: XCTestCase {
     private func start() throws -> XCUIApplication {
         continueAfterFailure = false
 
-        let fixture = try XCTUnwrap(
-            Bundle(for: ThreewardUITests.self).path(forResource: "fixture-vault", ofType: "pv"),
-            "tests/fixture-vault.pv is not in the test bundle")
-
+        try fixture("fixture-vault").write(to: file)
         let app = XCUIApplication()
         // Debug builds only: "Choose your vault file" takes this file instead of opening the
         // system file picker, then imports it the same way. See UnlockView.chooseFile.
-        app.launchArguments = ["-importVault", fixture]
+        app.launchArguments = ["-importVault", file.path]
         app.launch()
 
         // A Simulator still holding the vault from an earlier run: wipe it with the app's own button.
         if app.buttons["Forget this phone"].exists { forgetThisPhone(app) }
         return app
+    }
+
+    /// One of the shared test vaults in tests/.
+    private func fixture(_ name: String) throws -> Data {
+        try Data(contentsOf: XCTUnwrap(
+            Bundle(for: ThreewardUITests.self).url(forResource: name, withExtension: "pv"), "\(name).pv is not in the test bundle"))
     }
 
     @MainActor
@@ -261,12 +304,17 @@ final class ThreewardUITests: XCTestCase {
     /// did not work, and this presses again, as a person would.
     @MainActor
     private func press(_ button: XCUIElement, showing faceOrFinger: String, until effect: XCUIElement) {
-        let name = CFNotificationName("com.apple.BiometricKit_Sim.\(faceOrFinger)" as CFString)
         for _ in 1...20 where !effect.exists {
             if button.exists { tap(button) }
-            CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), name, nil, nil, true)
+            post("com.apple.BiometricKit_Sim.\(faceOrFinger)")
             Thread.sleep(forTimeInterval: 2)
         }
+    }
+
+    /// What the Simulator's own menus send it: a face, a finger, a shake.
+    private func post(_ name: String) {
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true)
     }
 
     /// To the home screen, and back once the app has really left the screen.
