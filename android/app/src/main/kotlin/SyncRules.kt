@@ -5,6 +5,7 @@ import io.github.asseral1012.threeward.format.KeyWrap
 import io.github.asseral1012.threeward.format.VaultFile
 import io.github.asseral1012.threeward.sync.Answer
 import java.io.File
+import java.util.concurrent.CompletableFuture
 import javax.crypto.AEADBadTagException
 
 // What the phone does with a vault that came in over Bluetooth: DESIGN.md, "Sync". Kept free of Android, like
@@ -12,6 +13,11 @@ import javax.crypto.AEADBadTagException
 
 /** What became of it: the answer for the computer, and what is in it if it was taken, or else why it was not. */
 class Taken(val answer: Answer, val entries: List<Entry>?, val words: String = "")
+
+/** These are missing in a vault that came in, or older there. May they go? */
+class Question(val lost: List<Entry>) {
+    val goOn = CompletableFuture<Boolean>()
+}
 
 /** Credentials here that [coming] lacks, or has an earlier version of. One that was deleted here and comes back is nothing lost. */
 fun lost(here: List<Entry>, coming: List<Entry>): List<Entry> {

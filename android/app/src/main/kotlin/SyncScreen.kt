@@ -44,15 +44,8 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import io.github.asseral1012.threeward.format.Entry
-import java.util.concurrent.CompletableFuture
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-
-/** The computer's vault lacks these. The sync waits for the answer. */
-private class Question(val lost: List<Entry>) {
-    val goOn = CompletableFuture<Boolean>()
-}
 
 /** Gets the newest vault from the computer over Bluetooth. Starts by itself, and ends when this page goes: DESIGN.md, "Sync". */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,7 +56,6 @@ fun SyncScreen(vault: PhoneVault, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var tries by remember { mutableIntStateOf(0) }
     var percent by remember { mutableIntStateOf(-1) } // -1 until a computer has proved that it has this vault open
-    var question by remember { mutableStateOf<Question?>(null) }
     var done by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf("") }
     // Your computer going on with it counts as use: the five-minute lock must not cut off a big vault.
@@ -72,7 +64,7 @@ fun SyncScreen(vault: PhoneVault, onBack: () -> Unit) {
     fun sync() {
         scope.launch {
             try {
-                vault.syncFromComputer({ percent = it }) { lost -> Question(lost).also { question = it }.goOn.get() }
+                vault.syncFromComputer { percent = it }
                 done = true
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -134,25 +126,23 @@ fun SyncScreen(vault: PhoneVault, onBack: () -> Unit) {
             }
         }
     }
+}
 
-    question?.let { asked ->
-        fun answer(goOn: Boolean) {
-            question = null
-            asked.goOn.complete(goOn)
-        }
-        val names = asked.lost.map { it.name }
-        AlertDialog(
-            onDismissRequest = { answer(false) },
-            modifier = Modifier.semantics { isSensitiveData = true },
-            title = { Text("Your computer's vault has less") },
-            text = {
-                Text(
-                    "This phone has something that is missing there, or older there: " + names.take(5).joinToString(", ") +
-                        (if (names.size > 5) " and ${names.size - 5} more" else "") + ". If you take the computer's vault, that is gone from this phone.",
-                )
-            },
-            confirmButton = { TextButton({ answer(true) }) { Text("Take it anyway", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton({ answer(false) }) { Text("Keep this one") } },
-        )
-    }
+/** The same for a vault that came in over Bluetooth and for one brought over as a file. */
+@Composable
+fun MayGo(asked: Question) {
+    val names = asked.lost.map { it.name }
+    AlertDialog(
+        onDismissRequest = { asked.goOn.complete(false) },
+        modifier = Modifier.semantics { isSensitiveData = true },
+        title = { Text("Your computer's vault has less") },
+        text = {
+            Text(
+                "This phone has something that is missing there, or older there: " + names.take(5).joinToString(", ") +
+                    (if (names.size > 5) " and ${names.size - 5} more" else "") + ". If you take the computer's vault, that is gone from this phone.",
+            )
+        },
+        confirmButton = { TextButton({ asked.goOn.complete(true) }) { Text("Take it anyway", color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton({ asked.goOn.complete(false) }) { Text("Keep this one") } },
+    )
 }

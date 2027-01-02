@@ -105,16 +105,25 @@ class PhoneVault(private val app: Context) {
         look()
     }
 
-    /** A sync that is going on. lock() ends it: the screen it belongs to does not hear of a lock before it is shown again. */
-    private var sync: Job? = null
+    /** What waits for a computer, or for an answer. lock() ends it: the screen it belongs to does not hear of a lock before it is shown again. */
+    private var waiting: Job? = null
+
+    /** A vault that came in lacks something of the one here. The app asks about it, and bringing it in waits for the answer. */
+    var question by mutableStateOf<Question?>(null); private set
+
+    /** Blocks until there is an answer, or until [waiting] ends. */
+    private fun mayGo(lost: List<Entry>) = try {
+        Question(lost).also { question = it }.goOn.get()
+    } finally {
+        question = null
+    }
 
     /**
-     * Waits for a computer with this vault open and takes the vault it sends: DESIGN.md, "Sync". [coming] and [replace] are
-     * called on another thread. The one hears how much of it is here, 0 % while somebody still has to press Allow there. The
-     * other says whether credentials that the computer's vault lacks may go.
+     * Waits for a computer with this vault open and takes the vault it sends: DESIGN.md, "Sync". [coming] is called on another
+     * thread and hears how much of it is here, 0 % while somebody still has to press Allow there.
      */
-    suspend fun syncFromComputer(coming: (percent: Int) -> Unit, replace: (lost: List<Entry>) -> Boolean): Unit = coroutineScope {
-        sync = coroutineContext.job
+    suspend fun syncFromComputer(coming: (percent: Int) -> Unit): Unit = coroutineScope {
+        waiting = coroutineContext.job
         val here = entries
         val phone = Settings.Global.getString(app.contentResolver, Settings.Global.DEVICE_NAME).orEmpty().ifBlank { Build.MODEL }
         lateinit var taken: Taken
@@ -122,7 +131,7 @@ class PhoneVault(private val app: Context) {
             runInterruptible(Dispatchers.IO) {
                 BluetoothServer(app).use { bluetooth ->
                     ComputerSync(bluetooth::accept, key, phone).run(coming) { sent ->
-                        taken = takeOver(sent, key, vaultFile, recordsFile, here, replace)
+                        taken = takeOver(sent, key, vaultFile, recordsFile, here, ::mayGo)
                         taken.answer
                     }
                 }
@@ -208,7 +217,7 @@ class PhoneVault(private val app: Context) {
     }
 
     fun lock() {
-        sync?.cancel()
+        waiting?.cancel()
         generation++
         masterKey?.fill(0)
         masterKey = null
@@ -232,8 +241,9 @@ class PhoneVault(private val app: Context) {
 
     // ---- plumbing ----
 
-    private suspend fun finishOpening(file: ByteArray, key: ByteArray, g: Int) {
-        val loaded = withContext(Dispatchers.Default) {
+    private suspend fun finishOpening(file: ByteArray, key: ByteArray, g: Int): Unit = coroutineScope {
+        waiting = coroutineContext.job
+        val loaded = runInterruptible(Dispatchers.Default) {
             val loaded = try {
                 VaultFile.readEntries(file, key)
             } catch (e: Exception) {
@@ -244,7 +254,15 @@ class PhoneVault(private val app: Context) {
                         "If that file had new 12 words, the copy from before still opens with the old ones.",
                 )
             }
-            // All of it arrived, so the old copy can go. First, because the record below may need its room.
+            // All of it arrived. Does it have everything the copy from before has? After a re-key that one no longer opens, and
+            // then there is nothing to compare.
+            val before = if (beforeFile.exists()) runCatching { VaultFile.readEntries(beforeFile.readBytes(), key) }.getOrNull().orEmpty() else emptyList()
+            val lost = lost(before, loaded)
+            if (lost.isNotEmpty() && !mayGo(lost)) {
+                moveOver(beforeFile, vaultFile)
+                return@runInterruptible before
+            }
+            // The old copy can go. First, because the record below may need its room.
             Files.deleteIfExists(beforeFile.toPath())
             // Only now, with the body open, is the header proven genuine - so only now is it recorded. And only
             // when it is newer: a phone with no space left must still open its vault.
@@ -256,7 +274,7 @@ class PhoneVault(private val app: Context) {
         // Locked while that was working: throw the result away rather than open an app that has left the screen.
         if (g != generation) {
             key.fill(0)
-            return
+            return@coroutineScope
         }
         masterKey = key
         entries = loaded

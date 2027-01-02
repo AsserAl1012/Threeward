@@ -73,4 +73,5 @@ private fun Root(vault: PhoneVault, activity: FragmentActivity) {
         }
     }
     if (vault.isOpen && !vault.choosingWaysIn) VaultScreen(vault) else UnlockScreen(vault, activity)
+    vault.question?.let { MayGo(it) }
 }
