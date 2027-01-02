@@ -12,7 +12,7 @@ public enum Random {
         }
 
         guard status == errSecSuccess else {
-            throw VaultError.corrupt("the system would not give us random bytes")
+            throw PhoneError("This phone gave no random bytes. Try again.")
         }
         return data
     }

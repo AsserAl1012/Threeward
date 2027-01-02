@@ -211,6 +211,7 @@ final class PhoneVault: ObservableObject {
             try await Task.sleep(until: lastTouch + Self.timeAlone, clock: .continuous)
         }
         lock()
+        news = News(text: "Locked, because nobody used it for a while.")
     }
 
     // ---- plumbing ----
