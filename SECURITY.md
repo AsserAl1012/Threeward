@@ -64,6 +64,9 @@ them counts. For example:
 - **Anything Threeward leaves in the clear** — on disk, in a log, in a crash dump, in the
   clipboard after the wipe — or **anything it sends over the network**. It should send nothing,
   ever.
+- **Getting anything out of a sync** between a phone and a PC without the master key, changing what goes
+  over, or making either side take a vault it should not. DESIGN.md, "Sync", says what it promises and what
+  it does not.
 - **A protection that does not do what it says**: the black boxes in screenshots and screen
   sharing on Windows; on Linux, `linux.hide_memory` (your other programs cannot read
   Threeward's memory) and `linux.block_network` (Threeward cannot open network connections).

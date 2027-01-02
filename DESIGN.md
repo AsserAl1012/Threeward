@@ -1144,9 +1144,9 @@ would already give nearly everybody another crest. `tests/vectors.json` has some
 - **The phone's PIN slot is its own thing** (see [The phone's own PIN slot](#the-phones-own-pin-slot)).
   Only the **recovery slot** travels inside `vault.pv`, so all apps agree on the one thing that has to
   be shared and nothing more.
-- **Both phone apps only read in version 1.** They show credentials; they don't edit them. That skips
-  the whole merge problem until real sync is built.
+- **Both phone apps only read in version 1.** They show credentials; they don't edit them. So the
+  [sync](#sync-a-phone-and-a-computer-over-bluetooth) goes one way, and there is nothing to merge.
 - Every entry carries a UUID, a last-changed time in milliseconds, and deletions are kept
-  as tombstones rather than removed — so sync can be added later without a format change.
+  as tombstones rather than removed — so a sync both ways can be added later without a format change.
 - `tests/vectors.json` holds fixed inputs and expected outputs. The C#, Swift and Kotlin
   tests all read that same file. If the platforms ever drift apart, that file catches it.

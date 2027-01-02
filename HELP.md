@@ -287,6 +287,18 @@ Did it work until you updated Threeward? Then you may need a fresh one, which is
 
 [In the manual](MANUAL.md#the-licence)
 
+### My phone is not found when I press Sync phone
+
+- **Is the Sync page open on the phone?** Open Threeward on it, open your vault, and press **Sync** there.
+  The phone can only be found while that page is on its screen.
+- **Is Bluetooth on, on both?** And hold the phone near the PC.
+- **Does it say there is a phone with another vault nearby?** After **Replace stick** the phone still has the
+  old vault. Press **Back up**, copy that file to the phone, and bring it over there once. Then the sync works
+  again.
+- **Does it say that one of the two needs an update?** Then the two speak different versions of the sync.
+
+[Your phone](MANUAL.md#your-phone)
+
 ### Can I get my money back?
 
 Yes, all of it, within 30 days of buying, and you need no reason. Write to me from the email address
@@ -298,7 +310,8 @@ already have keeps working either way.
 ### Does Threeward send anything anywhere?
 
 No. It never connects to the internet, not even to look for a new version or to check a licence. There
-is no account, and nothing is counted.
+is no account, and nothing is counted. Only when you press **Sync phone**, and then **Allow**, does your
+vault go anywhere: over Bluetooth, encrypted, to your own phone.
 
 [Privacy](PRIVACY.md#what-threeward-collects)
 

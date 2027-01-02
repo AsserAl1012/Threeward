@@ -23,14 +23,15 @@ Everything else in this manual can be undone. Losing those cannot.
 7. [The terminal app (Linux)](#the-terminal-app-linux)
 8. [Settings](#settings)
 9. [Backing up](#backing-up)
-10. [When something goes wrong](#when-something-goes-wrong)
-11. [Using a second PC](#using-a-second-pc)
-12. [Updating and removing](#updating-and-removing)
-13. [Screen readers](#screen-readers)
-14. [The licence](#the-licence)
-15. [Where your files live](#where-your-files-live)
-16. [Linux's extra protections](#linuxs-extra-protections)
-17. [What it protects you from, and what it does not](#what-it-protects-you-from-and-what-it-does-not)
+10. [Your phone](#your-phone)
+11. [When something goes wrong](#when-something-goes-wrong)
+12. [Using a second PC](#using-a-second-pc)
+13. [Updating and removing](#updating-and-removing)
+14. [Screen readers](#screen-readers)
+15. [The licence](#the-licence)
+16. [Where your files live](#where-your-files-live)
+17. [Linux's extra protections](#linuxs-extra-protections)
+18. [What it protects you from, and what it does not](#what-it-protects-you-from-and-what-it-does-not)
 
 ---
 
@@ -45,7 +46,8 @@ that file you need **three things at once**:
 3. **Your PIN** — 4 to 12 digits, in your head
 
 Missing any one of them and it does not open. There is no account, no cloud, and no server.
-Nothing is ever sent anywhere — no telemetry, nothing.
+Nothing is ever sent anywhere — no telemetry, nothing. Only if you want it does your vault go
+[to your own phone](#your-phone), over Bluetooth.
 
 If your stick is lost or broken, your **12-word phrase** gets everything back.
 
@@ -851,6 +853,39 @@ contain the USB secret, so a cloud breach gets a cloud provider nothing but nois
 Threeward also keeps a **spare copy** of your vault on each PC automatically, updated every
 time you unlock or save. That is what saves you if the stick snaps.
 
+---
+
+## Your phone
+
+New after version 1.3.0. Threeward on your phone shows your passwords there. It only reads: you add and
+change them on the PC. **Sync phone** then brings the newest vault to the phone over Bluetooth, straight from
+one to the other. No internet, no account, no server, and no pairing in the Bluetooth settings.
+
+**The first time**, bring the vault over as a file: press **Back up**, copy that file to the phone, and open it
+there with your 12 words. A phone without your vault has nothing to prove that it is yours.
+
+**After that:**
+
+1. Open your vault on both. On the phone press **Sync**, on the PC **Sync phone**.
+2. The phone says "Press Allow on your computer", and the PC asks: "Pixel 8 wants to sync. Allow it only if
+   your phone says so now."
+3. Look at your phone. Does it say so? Then press **Allow**.
+4. Both say when the phone has the newest vault.
+
+What you were typing on the PC is saved first, so it goes along.
+
+- **Look at the phone before you press Allow.** The name is only what a phone says about itself. What tells
+  yours from a stolen one is that yours asks at that very moment.
+- **Nothing has changed until the phone has all of it.** If it breaks off, press it again on both.
+- **The phone does not take an older vault** than one it has already opened. Somebody may have put an old copy
+  back on your stick, to undo a password change.
+- **It asks first if the phone has more than the PC**, and names what would be gone. That can happen when you went
+  back to an older backup on the PC and changed things from there.
+- **After Replace stick**, the phone needs the new vault as a file once, as the first time.
+- **On Windows** it needs Windows 10 version 2004 or newer. **On Linux** it needs BlueZ, Linux's own Bluetooth
+  service, which nearly every desktop has. The terminal app cannot do it.
+
+Not found? See [My phone is not found](HELP.md#my-phone-is-not-found-when-i-press-sync-phone).
 
 ---
 

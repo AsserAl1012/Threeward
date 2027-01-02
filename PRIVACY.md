@@ -17,6 +17,9 @@ Nothing at all.
 - **No network.** Threeward never connects to the internet or to any server — not to check your
   licence, not to look for updates, not for anything. It works with the network cable pulled
   out.
+- **Bluetooth only when you press Sync phone** (new after version 1.3.0). Then your vault goes straight
+  from this PC to your own phone, encrypted, and only after you press **Allow**. Threeward uses Bluetooth
+  for nothing else. Somebody nearby can see that a sync is going on, but not what is in it.
 - **No icons fetched.** The little logos next to sites like GitHub are built into the app.
   Fetching them would tell someone which sites you have passwords for.
 - **On Linux it blocks itself from the network.** The setting `linux.block_network` is on unless

@@ -9,7 +9,7 @@ Try it with a made-up vault first, not with your real one. Press **Forget this p
 ## What it does
 
 Version 1 **only reads.** You bring over a copy of your vault, open it, search, show and copy. You
-make changes on the computer and bring the vault file over again.
+make changes on the computer, and **Sync** gets the newest vault from there over Bluetooth.
 
 Three ways in:
 
@@ -30,15 +30,20 @@ open it from a USB stick with an adapter. In the app, press **Choose your vault 
 encrypted, but do not send it by email or put it in a cloud: then somebody else has a copy to try
 words on.
 
-To get newer passwords on the phone, do the same again. The app refuses a copy that is older than one
-it has already opened. It keeps the copy from before until the new one has opened, in case the file was
-cut off on the way. It also refuses a different vault, so that a wrong tap cannot replace yours: press
-**Forget this phone** first if you want that.
+To get newer passwords on the phone, press **Sync** there and **Sync phone** on the computer, with the
+vault open on both. [The manual](../MANUAL.md#your-phone) says how it goes, and what to do when it does not.
+Or bring the file over again.
+
+The app refuses a copy that is older than one it has already opened. It keeps the copy from before until
+the new one has opened, in case the file was cut off on the way. It also refuses a different vault, so that
+a wrong tap cannot replace yours: press **Forget this phone** first if you want that.
 
 ## What protects it on the phone
 
 - **No internet.** The app does not have the permission, and GitHub fails the build if a library
   brings it along.
+- **Bluetooth only on the Sync page.** Android asks you the first time. Only a computer that has your vault
+  open gets any further than finding the phone: [../DESIGN.md](../DESIGN.md), "Sync".
 - **No backups.** The vault copy stays out of Google's cloud backup and does not move to a new phone.
 - **It locks** when it leaves the screen, and after five minutes without a touch. What was typed but
   not used yet, like half of your 12 words, goes when the app leaves the screen.
@@ -68,6 +73,8 @@ Uninstall the old one first. That deletes the vault copy in it, but nothing on y
 ```
 format/        the vault format in plain Kotlin, no Android in it - reads the SAME vectors.json
                and fixture vaults as the C# and Swift tests
+sync/          the phone's side of the sync in plain Kotlin, no Android and no Bluetooth in it - reads
+               the same sync-vectors.json as C# and Swift
 app/           the app
   MainActivity.kt      the start, the lock when it leaves the screen, the colours
   PhoneVault.kt        the vault copy, the ways in, the check for older copies
@@ -78,6 +85,9 @@ app/           the app
   Rules.kt             the app's own rules, tested on any PC (RulesTests.kt)
   UnlockScreen.kt      first run, the ways in, "Forget this phone"
   VaultScreen.kt       search, the list, one credential, the clipboard
+  SyncScreen.kt        gets the newest vault from the computer
+  SyncRules.kt         what a vault from the computer has to pass first, tested on any PC (SyncRulesTests.kt)
+  BluetoothServer.kt   the phone's Bluetooth, for the sync
 playtest/      a second app that taps through the first one and checks every screen (PlayTest.kt)
 playtest.sh    runs it on a test phone and fetches the pictures
 ```
