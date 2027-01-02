@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
+using PassVault.Core.Usb;
+using PassVault.Core.Vault;
 
 namespace PassVault.Core.Sync;
 
@@ -22,12 +24,13 @@ public sealed class PhoneSync(IAsyncEnumerable<Link> phones, byte[] masterKey)
     public byte[]? PrivateKey { get; init; }
 
     /// <summary>
-    /// Returns what to tell the person at the end. IOException, also with words for them, when it did not work.
+    /// Returns once the phone has the vault, with what to tell the person. Null when they did not allow it.
+    /// IOException, with words for the person too, when it did not work.
     /// </summary>
     /// <param name="say">Gets what to show meanwhile.</param>
     /// <param name="allow">Asks whether the phone with this name may have the vault.</param>
     /// <param name="vault">Reads it from the stick, once that is allowed.</param>
-    public async Task<string> Run(Action<string> say, Func<string, Task<bool>> allow, Func<byte[]> vault, CancellationToken stop)
+    public async Task<string?> Run(Action<string> say, Func<string, Task<bool>> allow, Func<byte[]> vault, CancellationToken stop)
     {
         say("Looking for your phone. Open Threeward on it and press Sync there.");
         using var search = CancellationTokenSource.CreateLinkedTokenSource(stop);
@@ -38,13 +41,36 @@ public sealed class PhoneSync(IAsyncEnumerable<Link> phones, byte[] masterKey)
             {
                 await using var _ = link;
                 if (await Meet(link, say, stop) is not var (noise, name)) continue;
-                return await allow(name) ? await HandOver(link, noise, name, vault(), say, stop) : "Nothing was sent.";
+                return await allow(name) ? await HandOver(link, noise, name, vault(), say, stop) : null;
             }
         }
         catch (OperationCanceledException) when (!stop.IsCancellationRequested)
         {
         }
         throw new IOException("Your phone was not found. Open Threeward on it, press Sync there, and keep it near this computer.");
+    }
+
+    /// <summary>
+    /// The vault as it is on the stick now. IOException when it is not the one that is open here any more:
+    /// somebody can have put an old one there meanwhile, and the phone would get that.
+    /// </summary>
+    /// <param name="revision">How new the one is that is open here.</param>
+    public static byte[] FromStick(string stickRoot, byte[] masterKey, long revision)
+    {
+        byte[] vault;
+        bool same;
+        try
+        {
+            vault = VaultStorage.ReadVault(stickRoot);
+            same = VaultFile.IsAuthentic(vault, masterKey) && VaultFile.ReadHeader(vault).Revision >= revision;
+        }
+        catch (Exception ex)
+        {
+            // Every failure: a damaged vault file does not fail with an IOException.
+            throw new IOException("The vault on your stick could not be read, so nothing was sent.", ex);
+        }
+        return same ? vault
+            : throw new IOException("The vault on your stick is not the one you have open, so nothing was sent. Lock and unlock, then try again.");
     }
 
     /// <summary>
@@ -87,6 +113,7 @@ public sealed class PhoneSync(IAsyncEnumerable<Link> phones, byte[] masterKey)
 
     private async Task<string> HandOver(Link link, Noise noise, string name, byte[] vault, Action<string> say, CancellationToken stop)
     {
+        byte answer;
         var lost = "The connection to the phone was lost, and nothing has changed on it. Try again.";
         using var time = CancellationTokenSource.CreateLinkedTokenSource(stop);
         Task Send(byte[] message)
@@ -107,18 +134,19 @@ public sealed class PhoneSync(IAsyncEnumerable<Link> phones, byte[] masterKey)
             say($"Look at {name}: it checks the vault now.");
             lost = "The phone has not said whether it took the vault. Look at its screen.";
             time.CancelAfter(ToAnswer);
-            return noise.Open(await link.Read(1 + Noise.Tag, time.Token))[0] switch
-            {
-                1 => $"{name} has the newest vault now.",
-                2 => $"{name} has already had a newer vault than the one on this stick, so it did not take this one. "
-                     + "Someone may have put an old copy back on the stick.",
-                _ => $"{name} did not take the vault. Its screen says why.",
-            };
+            answer = noise.Open(await link.Read(1 + Noise.Tag, time.Token))[0];
         }
         catch (Exception ex) when (Lost(ex, stop))
         {
             throw new IOException(lost, ex);
         }
+        return answer switch
+        {
+            1 => $"{name} has the newest vault now.",
+            2 => throw new IOException($"{name} has already had a newer vault than the one on this stick, so it did not take this one. "
+                                       + "Someone may have put an old copy back on the stick."),
+            _ => throw new IOException($"{name} did not take the vault. Its screen says why."),
+        };
     }
 
     /// <summary>The other side went, said nothing in time, or said something wrong. Not when somebody pressed Cancel here.</summary>

@@ -20,9 +20,10 @@
                         <Button x:Name="LicenceButton" Click="OnLicence" Background="Transparent" BorderBrush="Transparent" Margin="0">
                             <TextBlock x:Name="LicenceName" Opacity="{DynamicResource FadeMore}" MaxWidth="{DynamicResource Size150}" TextTrimming="CharacterEllipsis" />
                         </Button>
+                        <Button Content="Sync phone" Click="OnSync" Margin="0" />
                         <Button Content="Import" Click="OnImport" Margin="0" />
                         <Button Content="Back up" Click="OnBackup" Margin="0" />
-                        <Button x:Name="Gear" Click="OnSettings" Margin="0" VerticalAlignment="Stretch" AutomationProperties.Name="Settings" ToolTip.Tip="Settings">
+                        <Button Click="OnSettings" Margin="0" VerticalAlignment="Stretch" AutomationProperties.Name="Settings" ToolTip.Tip="Settings">
                             <PathIcon Width="{DynamicResource Size16}" Height="{DynamicResource Size16}" Data="M8.1,3.1 8.4,0.5 11.6,0.5 11.9,3.1 13.5,3.7 15.5,2.2 17.8,4.5 16.3,6.5 16.9,8.1 19.5,8.4 19.5,11.6 16.9,11.9 16.3,13.5 17.8,15.5 15.5,17.8 13.5,16.3 11.9,16.9 11.6,19.5 8.4,19.5 8.1,16.9 6.5,16.3 4.5,17.8 2.2,15.5 3.7,13.5 3.1,11.9 0.5,11.6 0.5,8.4 3.1,8.1 3.7,6.5 2.2,4.5 4.5,2.2 6.5,3.7Z M13,10A3,3,0,1,0,7,10A3,3,0,1,0,13,10Z" />
                         </Button>
                     </WrapPanel>
@@ -33,7 +34,7 @@
 
         <TextBlock x:Name="Message" DockPanel.Dock="Bottom" Classes="Message" Margin="20,0,20,14" />
 
-        <!-- One of the three is up: see Show. -->
+        <!-- One of the four is up: see Show. -->
         <Panel>
             <Grid x:Name="Panes" ColumnDefinitions="320,*" Margin="20,12,20,0">
                 <DockPanel x:Name="ListPane">
@@ -110,8 +111,10 @@
 
             <local:SettingsView x:Name="SettingsPane" IsVisible="False" Margin="20,12,0,0" />
 
-            <!-- Whose copy this is, and where a licence goes in. Two things open it: the button at the top, and saving
-                 a look that comes with one. -->
+            <ContentControl x:Name="SyncPane" IsVisible="False" Margin="20,12,20,0" />
+
+            <!-- Whose copy this is, and where a licence goes in. Three things open it: the button at the top, saving
+                 a look that comes with one, and Sync phone without one. -->
             <ScrollViewer x:Name="LicencePane" IsVisible="False" Margin="20,12,20,0">
                 <StackPanel MaxWidth="534" HorizontalAlignment="Left">
                     <!-- Takes the focus when the panel opens, so a screen reader starts here. Tab does not stop at it. -->

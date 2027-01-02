@@ -151,8 +151,12 @@ public static class LicenceText
 
     public const string Adds = "Your name in the app · eight more colour schemes, and one made from any colour you like · "
                                + "eight unlock drawings that move while your vault opens · "
+                               + "sync, which brings your vault to your phone over Bluetooth · "
                                + "and, as they are built: more ways to make it yours, auto-type, "
-                               + "more than one vault, the browser extension and sync";
+                               + "more than one vault and the browser extension";
+
+    /// <summary>What the licence screens say when somebody presses Sync phone without one.</summary>
+    public const string ForSync = "Sync comes with the licence. Once yours is added here, press Sync phone again.";
 
     public const string Price = "One payment of £5 including VAT - about the price of a coffee - or more if you like. Not a subscription. "
                                 + "It never expires, works offline, and pays for what is built next. "

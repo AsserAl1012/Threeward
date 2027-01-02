@@ -1,0 +1,26 @@
+<Window x:Class="PassVault.App.SyncWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:PassVault.App"
+        Title="Threeward" Width="460" SizeToContent="Height"
+        Icon="passvault.ico" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="{StaticResource Void}" FontFamily="{StaticResource UiFont}" FontSize="13"
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        Loaded="OnLoaded">
+
+    <StackPanel Margin="30,26,30,24">
+        <local:StateBand x:Name="Band" Height="60" Glyph="&#xE8EA;" State="Sync phone" Mood="Working"
+                         Detail="Over Bluetooth, straight from this PC to your phone"/>
+
+        <!-- Room for four lines, so the window keeps its size while the words in it change. -->
+        <TextBlock x:Name="Words" Style="{StaticResource Sub}" TextWrapping="Wrap" MinHeight="76" Margin="2,20,2,16"
+                   AutomationProperties.LiveSetting="Assertive"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="AllowButton" Style="{StaticResource Primary}" Content="Allow" Margin="0,0,8,0"
+                    Visibility="Collapsed" Click="OnAllow"/>
+            <Button x:Name="CloseButton" Content="Cancel" IsCancel="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

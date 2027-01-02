@@ -106,7 +106,7 @@ public partial class SettingsWindow : Window
         if (OwnScheme is { } own) ((RadioButton)Cards.Children[^1]).DataContext = new Card("Colours", Own, Own, false, Look.For(own)!);
 
         // The preview is as big as the vault window can get here, and this window has grown itself.
-        double times = TextSize.Times(_size, 820, 520);
+        double times = TextSize.Times(_size, 880, 520);
         SizeNote.Visibility = times < TextSize.Times(_size) ? Visibility.Visible : Visibility.Collapsed;
         if (Scheme is { } scheme)
             Preview.Show(Look.For(scheme) ?? Look.Standard, ListSide, Band, Rows, times / ((FrameworkElement)Content).LayoutTransform.Value.M11);
@@ -190,7 +190,7 @@ public partial class SettingsWindow : Window
 
     // ---- saving ----
 
-    private static bool Licensed => LicenceStore.Load(MachineStore.DefaultFolder) is not null;
+    internal static bool Licensed => LicenceStore.Load(MachineStore.DefaultFolder) is not null;
 
     private void OnSave(object sender, RoutedEventArgs e)
     {

@@ -45,7 +45,7 @@ public sealed class BluetoothLink : Link
     /// Phones that show the service, one after the other, until stop. One that came up already comes up again
     /// only when no other shows itself, so a stranger's phone cannot keep yours from its turn.
     /// </summary>
-    public static async IAsyncEnumerable<Link> Phones([EnumeratorCancellation] CancellationToken stop)
+    public static async IAsyncEnumerable<Link> Phones([EnumeratorCancellation] CancellationToken stop = default)
     {
         var seen = new HashSet<ulong>();
         while (true)

@@ -440,6 +440,9 @@ both, both hold the same master key, and that is what they prove to each other.
    "Pixel 8 wants to sync. Allow it only if your phone says so now."
 3. **Allow**: the phone gets the computer's copy. **Cancel**: nothing changes on either side.
 
+Sync comes with the licence ([LICENCE.md](LICENCE.md)). The computer asks for it: without one, **Sync phone**
+opens the licence screen. The phone never asks. Carrying the vault over as a file is free.
+
 ### The radio
 
 | | |

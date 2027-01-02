@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using PassVault.Core.Machine;
 using PassVault.Core.Model;
+using PassVault.Core.Sync;
 using PassVault.Core.Usb;
 
 namespace PassVault.Core.Vault;
@@ -97,6 +98,10 @@ public sealed class OpenVault
         e.Username = e.Email = e.Password = e.Notes = null;
         e.Extra = null;
     });
+
+    /// <summary>Gives a phone the vault on the stick. What the parameters are for, and what comes back: PhoneSync.Run.</summary>
+    public Task<string?> Sync(IAsyncEnumerable<Link> phones, Action<string> say, Func<string, Task<bool>> allow, CancellationToken stop)
+        => new PhoneSync(phones, _masterKey).Run(say, allow, () => PhoneSync.FromStick(StickRoot, _masterKey, _revision), stop);
 
     /// <summary>Forget the key. Nothing can be read or saved after this.</summary>
     public void Close()

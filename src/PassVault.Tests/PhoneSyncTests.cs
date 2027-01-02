@@ -3,7 +3,10 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using PassVault.Core.Model;
 using PassVault.Core.Sync;
+using PassVault.Core.Usb;
+using PassVault.Core.Vault;
 
 namespace PassVault.Tests;
 
@@ -15,7 +18,7 @@ public class PhoneSyncTests
     private string? _asked;
 
     /// <summary>Syncs with the phones behind these links, one after the other. Then no other comes.</summary>
-    private Task<string> Sync(IEnumerable<Link> phones, byte[]? key = null, byte[]? privateKey = null, bool allow = true, byte[]? vault = null)
+    private Task<string?> Sync(IEnumerable<Link> phones, byte[]? key = null, byte[]? privateKey = null, bool allow = true, byte[]? vault = null)
         => new PhoneSync(OneByOne(phones), key ?? Key)
         {
             // Long enough for a computer that is busy with other tests too.
@@ -96,7 +99,7 @@ public class PhoneSyncTests
     {
         var (computer, phone) = Wire.Pair();
         _ = Phone(phone, Key, answer);
-        Assert.Contains(expected, await Sync([computer]));
+        Assert.Contains(expected, (await Assert.ThrowsAsync<IOException>(() => Sync([computer]))).Message);
     }
 
     [Fact]
@@ -104,7 +107,7 @@ public class PhoneSyncTests
     {
         var (computer, phone) = Wire.Pair();
         var got = Phone(phone, Key);
-        Assert.Equal("Nothing was sent.", await Sync([computer], allow: false));
+        Assert.Null(await Sync([computer], allow: false));
         Assert.Equal(49 + 16, computer.Sent.Count);
         await Assert.ThrowsAsync<IOException>(() => got);
     }
@@ -200,6 +203,65 @@ public class PhoneSyncTests
         var (computer, phone) = Wire.Pair();
         _ = Phone(phone, Key, answer: null);
         Assert.Contains("Look at its screen", (await Assert.ThrowsAsync<IOException>(() => Sync([computer]))).Message);
+    }
+
+    [Fact]
+    public void Only_the_vault_that_is_open_here_goes_to_the_phone()
+    {
+        var stick = Directory.CreateTempSubdirectory("pv-sync-").FullName;
+        try
+        {
+            string Refused(byte[] key, long revision) => Assert.Throws<IOException>(() => PhoneSync.FromStick(stick, key, revision)).Message;
+            var (first, key, _) = VaultFile.Create();
+            var second = VaultFile.Save(first, key, [new Entry { Name = "bank.com" }]);
+            Assert.Contains("could not be read", Refused(key, 1));   // nothing there
+
+            Directory.CreateDirectory(Path.GetDirectoryName(VaultStorage.VaultPathOn(stick))!);
+            VaultStorage.WriteVault(stick, second);
+            long open = VaultFile.ReadHeader(second).Revision;
+            Assert.Equal(second, PhoneSync.FromStick(stick, key, open));
+            Assert.Equal(second, PhoneSync.FromStick(stick, key, open - 1));   // somebody saved something newer
+            Assert.Contains("not the one you have open", Refused(key, open + 1));   // an old one put back
+            Assert.Contains("not the one you have open", Refused(VaultFile.Create().MasterKey, open));   // another vault
+            VaultStorage.WriteVault(stick, [.. second[..^1], (byte)(second[^1] ^ 1)]);
+            Assert.Contains("nothing was sent", Refused(key, open));   // a damaged one
+        }
+        finally
+        {
+            Directory.Delete(stick, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task An_open_vault_sends_what_is_on_its_stick_and_nothing_once_it_is_locked()
+    {
+        var stick = Directory.CreateTempSubdirectory("pv-sync-").FullName;
+        try
+        {
+            var (file, key, _) = VaultFile.Create();
+            Directory.CreateDirectory(Path.GetDirectoryName(VaultStorage.VaultPathOn(stick))!);
+            VaultStorage.WriteVault(stick, file);
+            var open = new OpenVault(stick, stick, [.. key]);
+            open.Add(new Entry { Name = "bank.com" });
+
+            var (computer, phone) = Wire.Pair();
+            var got = Phone(phone, key);
+            Assert.Contains("has the newest vault", await open.Sync(OneByOne([computer]), _said.Add, _ => Task.FromResult(true), default));
+            Assert.Equal("bank.com", Assert.Single(VaultFile.ReadEntries(await got, key)).Name);
+
+            (computer, phone) = Wire.Pair();
+            _ = Phone(phone, key);
+            await Assert.ThrowsAsync<IOException>(() => open.Sync(OneByOne([computer]), _said.Add, _ =>
+            {
+                open.Close();
+                return Task.FromResult(true);
+            }, default));
+            Assert.Equal(49 + 16, computer.Sent.Count);
+        }
+        finally
+        {
+            Directory.Delete(stick, recursive: true);
+        }
     }
 
     [Fact]

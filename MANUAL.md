@@ -1171,7 +1171,8 @@ costs money.
 - your name in the app, because you own it
 - eight more [colour schemes](#colours), and one made from any colour you like
 - eight [unlock drawings](#while-your-vault-opens) that move while your vault opens
-- more ways to make the app yours, auto-type, more than one vault, the browser extension and sync —
+- sync: your vault goes from your PC to your phone over Bluetooth (new after version 1.3.0)
+- more ways to make the app yours, auto-type, more than one vault and the browser extension —
   each as it is built
 
 Help is the same for everybody, with a licence or without. [HELP.md](HELP.md) says where to get it.

@@ -31,5 +31,7 @@
   <Capabilities>
     <!-- A full desktop app. The Store lists this as "uses all system resources" for every such app. -->
     <rescap:Capability Name="runFullTrust" />
+    <!-- Sync phone. -->
+    <DeviceCapability Name="bluetooth" />
   </Capabilities>
 </Package>
