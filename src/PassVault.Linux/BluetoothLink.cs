@@ -64,7 +64,7 @@ public sealed class BluetoothLink : Link
     {
         await Ask(adapter, Adapter, "SetDiscoveryFilter", stop, "a{sv}", (ref MessageWriter to) => to.WriteDictionary(
             new Dictionary<string, VariantValue> { ["Transport"] = "le", ["UUIDs"] = VariantValue.Array(new[] { Service }) }));
-        await Ask(adapter, Adapter, "StartDiscovery", stop);
+        await Ask(adapter, Adapter, "StartDiscovery", default);   // not given up halfway, or nothing below would end the search
         try
         {
             for (int i = 0; i < 10; i++)
@@ -85,21 +85,29 @@ public sealed class BluetoothLink : Link
 
     public override async Task Connect(CancellationToken stop)
     {
-        _news = await Bus.AddMatchAsync(
-            new MatchRule { Type = MessageType.Signal, Sender = "org.bluez", PathNamespace = _phone, Member = "PropertiesChanged" },
-            static (message, _) =>
-            {
-                var reader = message.GetBodyReader();
-                reader.ReadString();
-                return (Path: message.PathAsString, Changed: reader.ReadDictionaryOfStringToVariantValue());
-            },
-            news =>
-            {
-                if (!news.HasValue) { Gone(); return; }   // D-Bus itself ended
-                var (path, changed) = news.Value;
-                if (path == _phone && changed.TryGetValue("Connected", out var connected) && !connected.GetBool()) Gone();
-                else if (path == _fromPhone && changed.TryGetValue("Value", out var came)) Received(came.GetArray<byte>());
-            }, emitOnCapturedContext: false);
+        try
+        {
+            // Of every device, and sorted out below: "only from this path on" comes out of the library with a word D-Bus does not know.
+            _news = await Bus.AddMatchAsync(
+                new MatchRule { Type = MessageType.Signal, Sender = "org.bluez", Member = "PropertiesChanged" },
+                static (message, _) =>
+                {
+                    var reader = message.GetBodyReader();
+                    reader.ReadString();
+                    return (Path: message.PathAsString, Changed: reader.ReadDictionaryOfStringToVariantValue());
+                },
+                news =>
+                {
+                    if (!news.HasValue) { Gone(); return; }   // D-Bus itself ended
+                    var (path, changed) = news.Value;
+                    if (path == _phone && changed.TryGetValue("Connected", out var connected) && !connected.GetBool()) Gone();
+                    else if (path == _fromPhone && changed.TryGetValue("Value", out var came)) Received(came.GetArray<byte>());
+                }, emitOnCapturedContext: false);
+        }
+        catch (DBusExceptionBase ex)
+        {
+            throw Failed(ex);
+        }
 
         await Ask(_phone, Device, "Connect", stop);
         while (!(await Phone() ?? throw new IOException("The phone is gone again."))["ServicesResolved"].GetBool())
