@@ -392,8 +392,10 @@ jobs:
           echo no | "$sdk/avdmanager" create avd -n phone -k "$IMAGE" -d "$MODEL"
           "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
             -memory 4096 -cores 4 -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.txt" 2>&1 &
+          # First, as soon as it can be done: no "System UI isn't responding" over the app. A slow phone says so while it starts.
           timeout 300 adb wait-for-device shell \
-            'while [ "$(getprop sys.boot_completed)" != 1 ] || [ ! -d /sdcard/Download ]; do sleep 2; done' ||
+            'until settings put global hide_error_dialogs 1 2> /dev/null; do sleep 1; done
+             while [ "$(getprop sys.boot_completed)" != 1 ] || [ ! -d /sdcard/Download ]; do sleep 2; done' ||
             { cat "$RUNNER_TEMP/emulator.txt"; exit 1; }
           adb shell settings put system font_scale "$TEXT"
       - name: Play-test it, with pictures

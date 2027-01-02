@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Only for the moment before the app draws by itself: its own dark (MainActivity.kt), not Android's grey. -->
+    <!-- Only for the moment before the app draws by itself: its own dark (MainActivity.kt), not Android's grey.
+         The colour needs a name: from Android 12 on the start screen stays white when it is written below. -->
+    <color name="start">#0E0F12</color>
     <style name="Threeward" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">#0E0F12</item>
+        <item name="android:windowBackground">@color/start</item>
     </style>
 </resources>

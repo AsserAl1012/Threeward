@@ -41,6 +41,8 @@ class MainActivity : FragmentActivity() {
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         // Light clock and battery signs, whatever the phone's own theme: the app is always dark.
         SystemBarStyle.dark(android.graphics.Color.TRANSPARENT).let { enableEdgeToEdge(it, it) }
+        // Android 8 gives the focus of a text box that goes away to the next one, and that opens the keyboard. Now it finds the page's frame first.
+        if (Build.VERSION.SDK_INT < 28) findViewById<View>(android.R.id.content).isFocusableInTouchMode = true
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Brass, onPrimary = Void, background = Void, surface = Void)) {
                 Root(vault, this)

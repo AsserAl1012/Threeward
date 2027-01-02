@@ -8,6 +8,7 @@ export ANDROID_SERIAL=$(adb -e get-serialno)
 
 app=$1 pictures=$2 here=$(dirname "$0")
 tests=$here/../tests
+mkdir -p "$pictures"
 
 adb install -r "$app"
 adb install -r "$here/playtest/build/outputs/apk/debug/playtest-debug.apk"
@@ -22,10 +23,11 @@ cp "$tests/fixture-vault.pv" "$files/vault.pv"
 cp "$tests/fixture-vault-2.pv" "$files/another-vault.pv"
 head -c -50 "$tests/fixture-vault.pv" > "$files/cut-off.pv"
 LC_ALL=C sed 's/"revision":2/"revision":1/' "$tests/fixture-vault.pv" > "$files/older.pv"
-adb push "$files"/* //data/local/tmp/
+adb shell rm -rf //sdcard/playtest
+adb shell mkdir -p //sdcard/playtest/pictures
+adb push "$files"/* //sdcard/playtest/
 rm -r "$files"
 
-mkdir -p "$pictures"
 adb shell am instrument -w io.github.asseral1012.threeward.playtest/androidx.test.runner.AndroidJUnitRunner | tee "$pictures/result.txt"
-adb pull //sdcard/Download/playtest/. "$pictures"
+adb pull //sdcard/playtest/pictures/. "$pictures"
 grep -q '^OK (1 test)' "$pictures/result.txt"   # "am" itself says all is well, whatever the test said

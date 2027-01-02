@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "io.github.asseral1012.threeward"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     // The one installed on the build PC. Without it the plugin wants its own default (36.0.0).
     buildToolsVersion = "37.0.0"
 
@@ -52,7 +52,7 @@ kotlin { jvmToolchain(21) }
 dependencies {
     implementation(project(":format"))
 
-    implementation(platform("androidx.compose:compose-bom:2026.06.01"))
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.biometric:biometric:1.4.0")
