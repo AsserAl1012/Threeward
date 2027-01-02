@@ -4,6 +4,7 @@ import io.github.asseral1012.threeward.format.Entry
 import io.github.asseral1012.threeward.format.VaultFile
 import io.github.asseral1012.threeward.format.VaultHeader
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.InputStream
 
 // The app's own rules, kept free of Android so the tests run on any PC (RulesTests).
@@ -35,6 +36,8 @@ class Records(private val seen: Map<String, Pair<Int, Long>> = emptyMap()) {
     fun toText() = seen.entries.joinToString("") { (id, at) -> "$id ${at.first} ${at.second}\n" }
 
     companion object {
+        fun read(file: File) = if (file.exists()) parse(file.readText()) else Records()
+
         fun parse(text: String) = Records(
             text.lines().filter { it.isNotBlank() }.associate { line ->
                 val parts = line.split(' ')

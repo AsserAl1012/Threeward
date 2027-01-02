@@ -65,6 +65,11 @@ import kotlinx.coroutines.delay
 fun VaultScreen(vault: PhoneVault) {
     var open by remember { mutableStateOf<Entry?>(null) }
     val place = remember(vault.search) { LazyListState() } // here, so that Back returns to the same place. A new search starts at the top.
+    var sync by remember { mutableStateOf(false) }
+    if (sync) {
+        SyncScreen(vault) { sync = false }
+        return
+    }
     val entry = open
     if (entry != null) BackHandler { open = null }
     // A screen reader's taps do not reach the app as touches, so going somewhere counts as use too.
@@ -75,7 +80,10 @@ fun VaultScreen(vault: PhoneVault) {
             TopAppBar(
                 title = { Text(entry?.name ?: "Threeward", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = { if (entry != null) TextButton({ open = null }) { Text("Back") } },
-                actions = { TextButton({ vault.lock() }) { Text("Lock") } },
+                actions = {
+                    if (entry == null) TextButton({ sync = true }) { Text("Sync") }
+                    TextButton({ vault.lock() }) { Text("Lock") }
+                },
             )
         },
     ) { padding ->
@@ -132,7 +140,7 @@ private fun EntryDetails(entry: Entry) {
         entry.notes?.ifEmpty { null }?.let { Field("Notes", it) {} }
         Text(
             "What you copy leaves the clipboard again within a minute.\n\n" +
-                "Read only on the phone. Change credentials on your computer, then bring the vault file over again.",
+                "Read only on the phone. Change credentials on your computer, then press Sync on both.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

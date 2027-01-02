@@ -1,7 +1,9 @@
 package io.github.asseral1012.threeward
 
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +13,7 @@ import io.github.asseral1012.threeward.format.Entry
 import io.github.asseral1012.threeward.format.KeyWrap
 import io.github.asseral1012.threeward.format.Mnemonic
 import io.github.asseral1012.threeward.format.VaultFile
+import io.github.asseral1012.threeward.sync.ComputerSync
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -18,13 +21,17 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import javax.crypto.AEADBadTagException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 
 /**
  * The phone's copy of the vault and the ways into it.
  *
- * Version 1 only reads. Changes are made on the computer and brought over by importing the vault
- * file again, which skips the whole question of merging two edits.
+ * Version 1 only reads. Changes are made on the computer and brought over by a sync, or by importing
+ * the vault file again, which skips the whole question of merging two edits.
  *
  * Everything lives in one folder in noBackupFilesDir: never in a cloud backup, never moved to a new phone.
  */
@@ -96,6 +103,32 @@ class PhoneVault(private val app: Context) {
     } finally {
         hasVault = vaultFile.exists()
         look()
+    }
+
+    /** A sync that is going on. lock() ends it: the screen it belongs to does not hear of a lock before it is shown again. */
+    private var sync: Job? = null
+
+    /**
+     * Waits for a computer with this vault open and takes the vault it sends: DESIGN.md, "Sync". [coming] and [replace] are
+     * called on another thread. The one hears how much of it is here, 0 % while somebody still has to press Allow there. The
+     * other says whether credentials that the computer's vault lacks may go.
+     */
+    suspend fun syncFromComputer(coming: (percent: Int) -> Unit, replace: (lost: List<Entry>) -> Boolean): Unit = coroutineScope {
+        sync = coroutineContext.job
+        val here = entries
+        val phone = Settings.Global.getString(app.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
+        lateinit var taken: Taken
+        withMasterKey { key ->
+            runInterruptible(Dispatchers.IO) {
+                BluetoothServer(app).use { bluetooth ->
+                    ComputerSync(bluetooth::accept, key, phone).run(coming) { sent ->
+                        taken = takeOver(sent, key, vaultFile, recordsFile, here, replace)
+                        taken.answer
+                    }
+                }
+            }
+        }
+        entries = taken.entries ?: throw PhoneException(taken.words)
     }
 
     // ---- the ways in ----
@@ -175,6 +208,7 @@ class PhoneVault(private val app: Context) {
     }
 
     fun lock() {
+        sync?.cancel()
         generation++
         masterKey?.fill(0)
         masterKey = null
@@ -230,7 +264,7 @@ class PhoneVault(private val app: Context) {
         timer.touch()
     }
 
-    private fun records() = if (recordsFile.exists()) Records.parse(recordsFile.readText()) else Records()
+    private fun records() = Records.read(recordsFile)
 }
 
 /** Write the whole file or nothing: being killed halfway leaves the old file, never half a new one. */

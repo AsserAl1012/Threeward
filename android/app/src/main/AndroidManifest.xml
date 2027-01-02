@@ -6,6 +6,15 @@
     <!-- Lets MainActivity send away windows that other apps lay over it. Android does not ask you about this one. -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
 
+    <!-- For Sync, and only then: the vault comes straight from your computer over Bluetooth. Android asks you first. The
+         second two are the same for Android 11 and older, which does not ask. A phone without Bluetooth is fine too. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+
     <!-- Out of cloud backups and phone-to-phone transfers: allowBackup for Android 11 and older,
          the two rule files for the rest (allowBackup alone does not stop a transfer to a new phone).
          largeHeap: making a key from the 12 words takes 64 MB at once, and DESIGN.md allows up to 256. -->
