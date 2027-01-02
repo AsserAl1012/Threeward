@@ -1,9 +1,10 @@
 # Privacy
 
 **Threeward collects nothing.** No account, no telemetry, no network. Your passwords stay on
-your USB stick and on the PCs you set up, and nowhere else.
+your USB stick, on the PCs you set up, and on your phone if you bring them there. Nowhere else.
 
-Last changed 24 December 2026. This covers Threeward 1.1.0 and later, on Windows and Linux.
+Last changed 2 January 2027. This covers Threeward 1.1.0 and later, on Windows and Linux, and its apps
+for Android and iPhone.
 Threeward was called PassVault up to version 1.0.2.
 
 ---
@@ -40,6 +41,7 @@ Everything Threeward keeps is on your own things. Threeward keeps its files in a
 |---|---|
 | Your USB stick, in the `PassVault` folder | Your vault (`vault.pv`), encrypted. The stick's part of the key (`keyfile.pvk`). The previous save of the vault, kept in case a save is cut short, encrypted too. |
 | Each PC you set up: `%USERPROFILE%\PassVault` on Windows, `~/.local/share/threeward` on Linux | This PC's set-up (`machine.pvm`: the PIN's lock, the count of wrong PINs, and a secret sealed by the PC's chip). A spare copy of your vault, encrypted, in case the stick dies. Older spare copies that Threeward put aside (`vault-….pv`), encrypted too. |
+| Your phone, if you bring your vault there (new after version 1.3.0) | A copy of your vault, encrypted. What lets your fingerprint, your face or a PIN open it on that phone, locked by the phone's own chip. The number of the newest copy it has seen. **Forget this phone** in the app deletes all of it. |
 | Your PC's security chip (TPM) | A key that never leaves the chip. Without a TPM, this PC's secret is kept by Windows' own protection instead, or on Linux in a file only you can read. |
 | Your settings, once you have saved any | `~/.config/threeward/config.toml` on Linux, `%USERPROFILE%\PassVault\config.toml` on Windows. |
 | Your licence, only if you buy one | `licence.txt` in `%USERPROFILE%\PassVault` on Windows, in `~/.local/share/threeward` on Linux. It holds the name you gave when you bought it. |

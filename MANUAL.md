@@ -861,6 +861,9 @@ New after version 1.3.0. Threeward on your phone shows your passwords there. It 
 change them on the PC. **Sync phone** then brings the newest vault to the phone over Bluetooth, straight from
 one to the other. No internet, no account, no server, and no pairing in the Bluetooth settings.
 
+**Sync phone** comes with [the licence](#the-licence). Only the PC asks for it, the phone never does. Without
+one you can always bring a newer file over, the way you did the first time.
+
 **The first time**, bring the vault over as a file: press **Back up**, copy that file to the phone, and open it
 there with your 12 words. A phone without your vault has nothing to prove that it is yours.
 
