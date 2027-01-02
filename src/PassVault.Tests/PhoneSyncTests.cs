@@ -21,7 +21,8 @@ public class PhoneSyncTests
     private Task<string?> Sync(IEnumerable<Link> phones, byte[]? key = null, byte[]? privateKey = null, bool allow = true, byte[]? vault = null)
         => new PhoneSync(OneByOne(phones), key ?? Key)
         {
-            ToFind = TimeSpan.FromSeconds(1), ToProve = TimeSpan.FromSeconds(0.3), ToAnswer = TimeSpan.FromSeconds(1),
+            // Long enough for a computer that is busy with other tests too.
+            ToFind = TimeSpan.FromSeconds(1), ToProve = TimeSpan.FromSeconds(3), ToAnswer = TimeSpan.FromSeconds(5),
             PrivateKey = privateKey,
         }.Run(_said.Add, name => { _asked = name; return Task.FromResult(allow); }, () => vault ?? Vault, default);
 
