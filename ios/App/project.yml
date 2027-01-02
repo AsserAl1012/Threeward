@@ -22,6 +22,8 @@ targets:
     sources:
       - path: Sources
       - path: Assets.xcassets
+      - path: NOTICES.txt
+        buildPhase: resources
     dependencies:
       - package: PassVaultKit
         product: PassVaultKit

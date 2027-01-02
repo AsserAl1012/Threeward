@@ -786,7 +786,8 @@ every copy.** `NOTICES.txt` is for that. It names everything that is in a downlo
 used to build or to test. After a new package, or a new version that brings others with it, compare it
 with `dotnet list <project> package --include-transitive`. Its last two parts are files out of the packages
 themselves, copied whole: `THIRD-PARTY-NOTICES` of `skiasharp.nativeassets.win32` and of
-`microsoft.netcore.app.runtime.win-x64`. Copy them again when those two move on.
+`microsoft.netcore.app.runtime.win-x64`. Copy them again when those two move on. The iPhone app has other
+things inside, so it has a list of its own: `ios/App/NOTICES.txt`.
 
 **A new look makes everything in the vault window again, from its XAML** (`MainWindow.Redraw`). So what
 has to last belongs in a field of `MainWindow` and not only in a control. And what a control gets from

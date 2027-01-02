@@ -199,12 +199,18 @@ final class ThreewardUITests: XCTestCase {
         tap(app.buttons["Choose your vault file"])
         XCTAssertTrue(app.buttons["Open my vault"].waitForExistence(timeout: 10))
 
-        // 29. The icon among the other apps. They fill the first page, so it is on the second.
+        // 29. Which version this is, and whose work is inside.
+        tap(app.buttons["About Threeward"])
+        step("29-about", shows: text(in: app, "Version 1"))
+        XCTAssertTrue(text(in: app, "Frank Denis").exists)
+        tap(app.buttons["Done"])
+
+        // 30. The icon among the other apps. They fill the first page, so it is on the second.
         XCUIDevice.shared.press(.home)
         let icon = iOS.icons["Threeward"].firstMatch
         XCTAssertTrue(icon.waitForExistence(timeout: 30))
         if !icon.isHittable { iOS.swipeLeft() }
-        step("29-icon", shows: icon)
+        step("30-icon", shows: icon)
     }
 
     /// The tightest fit there is: an iPhone SE, with its small screen, home button and Touch ID, and the largest
